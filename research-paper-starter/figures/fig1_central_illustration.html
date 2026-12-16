@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+body {
+  margin: 0;
+  width: 1200px;
+  height: 720px;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #ffffff;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 100px 1fr 100px;
+  width: 1200px;
+  height: 720px;
+}
+.header {
+  grid-column: 1 / -1;
+  background: #1B365D;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 10px;
+  font-size: 24px;
+  font-weight: bold;
+  text-align: center;
+}
+.left-panel {
+  grid-column: 1;
+  padding: 20px;
+  background: #F8FAFC;
+}
+.right-panel {
+  grid-column: 2;
+  padding: 20px;
+  background: #F8FAFC;
+}
+.bottom-banner {
+  grid-column: 1 / -1;
+  background: #1B365D;
+  color: white;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 20px;
+  font-weight: bold;
+  text-align: center;
+  padding: 10px;
+}
+.bar-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 12px 0;
+}
+.bar-label {
+    width: 125px;
+    font-weight: bold;
+    color: #1B365D;
+}
+.bar-track {
+    flex: 1;
+    height: 22px;
+    background: #E2E8F0;
+    border-radius: 11px;
+    overflow: hidden;
+}
+.bar-fill {
+    height: 100%;
+    background: #1F7A8C;
+    border-radius: 11px;
+}
+.bar-value {
+    width: 130px;
+    text-align: right;
+    font-weight: bold;
+    color: #1B365D;
+}
+.kpi-tile {
+  background: #FFFFFF;
+  border: 1px solid #4A5568;
+  border-radius: 5px;
+  padding: 10px;
+  margin: 10px 0;
+  text-align: center;
+  font-weight: bold;
+}
+.kpi-title {
+  font-size: 14px;
+  color: #4A5568;
+}
+.kpi-value {
+  font-size: 18px;
+  color: #1B365D;
+}
+</style>
+</head>
+<body>
+<div class="grid">
+  <div class="header">
+    CENTRAL ILLUSTRATION<br>
+    Circadian Sleep Regularity and Nocturnal Heart Rate Variability<br>
+    Simulated Prospective Wearable Cohort (N = 180)
+  </div>
+  <div class="left-panel">
+    <h2>COHORT & SLEEP REGULARITY EXPOSURE</h2>
+    <div class="bar-row">
+      <div class="bar-label">Regular Sleep</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 83%"></div>
+      </div>
+      <div class="bar-value">SRI 82.5 ± 4.8</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Irregular Sleep</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 59%"></div>
+      </div>
+      <div class="bar-value">SRI 58.9 ± 6.9</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Late Shift</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 44%"></div>
+      </div>
+      <div class="bar-value">SRI 43.5 ± 9.2</div>
+    </div>
+  </div>
+  <div class="right-panel">
+    <h2>PRIMARY AUTONOMIC OUTCOMES</h2>
+    <p>Nocturnal RMSSD (ANOVA F = 155.10, P &lt; 0.001)</p>
+    <div class="bar-row">
+      <div class="bar-label">Regular Sleep</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 100%"></div>
+      </div>
+      <div class="bar-value">53.2 ms</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Irregular Sleep</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 71%"></div>
+      </div>
+      <div class="bar-value">37.8 ms</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Late Shift</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 56%"></div>
+      </div>
+      <div class="bar-value">29.8 ms</div>
+    </div>
+    <div class="kpi-tile">
+      <div class="kpi-title">Resting HR (bpm)</div>
+      <div class="kpi-value">57.5 vs 63.1 vs 67.5 bpm</div>
+    </div>
+    <div class="kpi-tile">
+      <div class="kpi-title">Deep Sleep (%)</div>
+      <div class="kpi-value">21.6 vs 16.7 vs 13.4%</div>
+    </div>
+    <div class="kpi-tile">
+      <div class="kpi-title">SRI–RMSSD Correlation r = 0.77, P &lt; 0.001</div>
+    </div>
+  </div>
+  <div class="bottom-banner">
+    Higher sleep regularity is associated with significantly higher nocturnal vagal heart rate variability and lower perceived stress.
+  </div>
+</div>
+</body>
+</html>

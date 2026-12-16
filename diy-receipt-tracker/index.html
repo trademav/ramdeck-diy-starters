@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RAMDeck Private Household Receipt &amp; Warranty Tracker</title>
+  <link rel="icon" href="data:," />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #060b16;
+      --panel: rgba(13, 23, 44, 0.88);
+      --soft: #091326;
+      --line: rgba(56, 189, 248, 0.18);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 14% 18%, rgba(16, 185, 129, 0.14), transparent 40%),
+        radial-gradient(circle at 86% 14%, rgba(56, 189, 248, 0.16), transparent 42%),
+        var(--bg);
+      color: var(--text);
+      padding: 108px 36px 116px;
+    }
+    .shell {
+      max-width: 1760px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 24px;
+      border-radius: 18px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(12px);
+    }
+    .brand-title h1 {
+      margin: 0;
+      font-size: 26px;
+      letter-spacing: -0.02em;
+    }
+    .brand-title p {
+      margin: 4px 0 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .hub-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .hub-bar label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .hub-bar input {
+      width: 250px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid #294168;
+      background: var(--soft);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .badge {
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 0.92fr 1.28fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .card h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .sample-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    button {
+      padding: 11px 16px;
+      border-radius: 11px;
+      border: 1px solid #2b4570;
+      background: #142442;
+      color: #f8fafc;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    button:hover { background: #1b3158; }
+    button:active { transform: scale(0.98); }
+    button.primary {
+      background: var(--green);
+      border-color: var(--green);
+      color: #032015;
+    }
+    button.primary:hover { background: #22c993; }
+    button.primary:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+    button.secondary {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: #bae6fd;
+    }
+    textarea {
+      width: 100%;
+      flex: 1;
+      min-height: 360px;
+      resize: none;
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid #263d64;
+      background: var(--soft);
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13.5px;
+      line-height: 1.52;
+    }
+    .actions-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .status-line {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #93c5fd;
+      min-height: 20px;
+    }
+    .status-line.ok { color: #6ee7b7; }
+    .status-line.err { color: #fca5a5; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .kpi {
+      background: var(--soft);
+      border: 1px solid #1e3356;
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .kpi span {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .kpi strong {
+      display: block;
+      margin-top: 6px;
+      font-size: 24px;
+      letter-spacing: -0.02em;
+      color: #fff;
+    }
+    .kpi strong.green { color: #34d399; }
+    .kpi strong.cyan { color: #38bdf8; }
+    .table-wrap {
+      background: var(--soft);
+      border: 1px solid #1e3356;
+      border-radius: 14px;
+      overflow: hidden;
+      min-height: 195px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th {
+      text-align: left;
+      padding: 12px 14px;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      background: rgba(15, 29, 56, 0.9);
+      border-bottom: 1px solid #1e3356;
+    }
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(30, 51, 86, 0.7);
+      color: #e2e8f0;
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    .pill-tag {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+    }
+    .pill-ded {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+    }
+    .pill-no {
+      background: rgba(148, 163, 184, 0.14);
+      color: #cbd5e1;
+    }
+    .chart-box {
+      background: var(--soft);
+      border: 1px solid #1e3356;
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+    .chart-box h3 {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    canvas {
+      width: 100%;
+      height: 195px;
+      display: block;
+    }
+    @media (max-width: 1100px) {
+      .grid { grid-template-columns: 1fr; }
+      .kpis { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand-title">
+        <h1>Private Household Receipt &amp; Warranty Tracker</h1>
+        <p>Built cleanly in one browser file — parses receipts, warranty expiry dates, and deductible expenses offline via local AI.</p>
+      </div>
+      <div class="hub-bar">
+        <label for="hubUrl">Hub URL</label>
+        <input id="hubUrl" type="url" value="http://ramdeck.local:8420" />
+        <span id="modelBadge" class="badge">Local Model Ready · $0.00 API</span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>
+          <span>1. Paste Receipt or Contractor Invoice</span>
+        </h2>
+        <div class="sample-row">
+          <button id="sample1Btn" type="button">Sample 1: Hardware Store Receipt</button>
+          <button id="sample2Btn" type="button">Sample 2: HVAC Contractor Invoice</button>
+        </div>
+        <textarea id="receiptInput" placeholder="Paste any store receipt, repair invoice, or warranty summary here..."></textarea>
+        <div class="actions-row">
+          <button id="extractBtn" class="primary" type="button">Extract Locally</button>
+          <button id="exportBtn" class="secondary" type="button">Export CSV</button>
+          <button id="clearBtn" type="button">Clear Ledger</button>
+        </div>
+        <div id="statusLine" class="status-line">Ready on local network. Pick a sample or paste your own receipt.</div>
+      </section>
+
+      <section class="card">
+        <h2>
+          <span>2. Structured Household Ledger &amp; Warranties</span>
+        </h2>
+        <div class="kpis">
+          <div class="kpi">
+            <span>Total Tracked</span>
+            <strong id="kpiTotal">$0.00</strong>
+          </div>
+          <div class="kpi">
+            <span>Tax Deductible</span>
+            <strong id="kpiDeductible" class="green">$0.00</strong>
+          </div>
+          <div class="kpi">
+            <span>Active Warranties</span>
+            <strong id="kpiWarranties">0</strong>
+          </div>
+          <div class="kpi">
+            <span>Local Tokens · API Cost</span>
+            <strong id="kpiTokens" class="cyan">0 · $0.00</strong>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Vendor</th>
+                <th>Date</th>
+                <th>Category</th>
+                <th>Amount</th>
+                <th>Warranty Until</th>
+                <th>Tax Deductible</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerBody">
+              <tr>
+                <td colspan="6" style="color:#64748b;text-align:center;padding:42px 14px;">
+                  No receipts extracted yet. Click a sample and press <strong>Extract Locally</strong>.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="chart-box">
+          <h3>Spending by Category (Live Local Tally)</h3>
+          <canvas id="categoryChart" width="900" height="195"></canvas>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const SAMPLES = {
+      hardware: `HOMECRAFT SUPPLY STORE #412
+Date: 2026-04-12   Receipt #: HC-88412-9
+--------------------------------------------
+1x Brass Water-Heater Drain Valve     $44.90
+1x Pro Pex Crimper + Cutter Kit       $82.50
+2x PTFE Heavy Pipe Sealant Tape        $9.20
+Subtotal: $136.60   Tax: $12.02
+TOTAL CHARGED: $148.62
+Category Note: Home Repair & Plumbing
+Warranty: 5-Year Parts Warranty valid through 2031-04-12
+Home Office / Tax Deductible: No (Personal Residence)`,
+
+      hvac: `CLEARAIR MECHANICAL & HVAC SERVICES LLC
+Invoice #: CA-2026-0418   Service Date: 2026-04-18
+--------------------------------------------
+Annual Furnace & Burner Tune-Up       $165.00
+4x MERV-11 16x25x4 Furnace Filters    $128.00
+Home Office Return Duct Seal & Test    $92.00
+TOTAL AMOUNT DUE (PAID): $385.00
+Category: HVAC & Utilities
+Warranty: 2-Year Service & Parts Warranty valid until 2028-04-18
+Tax Note: Yes — Home Office Maintenance Deductible`
+    };
+
+    const STORAGE_KEY = "ramdeck_receipt_ledger_v1";
+    const TOKENS_KEY = "ramdeck_receipt_tokens_v1";
+    let ledger = [];
+    let totalTokensUsed = 0;
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      if (Array.isArray(saved)) ledger = saved;
+      totalTokensUsed = Number(localStorage.getItem(TOKENS_KEY) || 0) || 0;
+    } catch {}
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(ledger));
+        localStorage.setItem(TOKENS_KEY, String(totalTokensUsed));
+      } catch {}
+    }
+
+    const $ = (id) => document.getElementById(id);
+    const params = new URLSearchParams(window.location.search);
+
+    function apiBase() {
+      const override = params.get("api_base");
+      if (override) return override.replace(/\/+$/, "");
+      return $("hubUrl").value.trim().replace(/\/+$/, "");
+    }
+
+    async function resolveActiveModel() {
+      try {
+        const res = await fetch(`${apiBase()}/api/v1/inference/status`);
+        if (res.ok) {
+          const j = await res.json();
+          if (j.active_model_name) {
+            return String(j.active_model_name).split(/[/\\]/).pop().replace(/\.gguf$/i, "");
+          }
+        }
+      } catch {}
+      const mRes = await fetch(`${apiBase()}/v1/models`);
+      if (!mRes.ok) throw new Error(`Models HTTP ${mRes.status}`);
+      const mJson = await mRes.json();
+      return mJson?.data?.[0]?.id || "default";
+    }
+
+    function parseModelJson(raw) {
+      let txt = String(raw || "").replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+      const fence = txt.match(/```(?:json)?\s*([\s\S]*?)```/i);
+      if (fence) txt = fence[1].trim();
+      const start = txt.indexOf("{");
+      const end = txt.lastIndexOf("}");
+      if (start !== -1 && end > start) txt = txt.slice(start, end + 1);
+      return JSON.parse(txt);
+    }
+
+    function formatMoney(v) {
+      const n = Number(v);
+      return Number.isFinite(n) ? `$${n.toFixed(2)}` : "$0.00";
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function drawCategoryChart() {
+      const canvas = $("categoryChart");
+      const ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth || 900;
+      const h = canvas.clientHeight || 195;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      const totals = new Map();
+      for (const row of ledger) {
+        const cat = row.category || "Other";
+        totals.set(cat, (totals.get(cat) || 0) + (Number(row.amount) || 0));
+      }
+
+      if (!totals.size) {
+        ctx.fillStyle = "#64748b";
+        ctx.font = "600 14px -apple-system, sans-serif";
+        ctx.fillText("Category breakdown chart updates live as receipts are extracted locally.", 16, h / 2 + 4);
+        ctx.restore();
+        return;
+      }
+
+      const entries = Array.from(totals.entries()).sort((a, b) => b[1] - a[1]);
+      const maxVal = Math.max(1, ...entries.map((e) => e[1]));
+      const palette = ["#10b981", "#38bdf8", "#f59e0b", "#a78bfa", "#f472b6"];
+      const rowH = Math.min(44, Math.max(30, Math.floor((h - 18) / entries.length)));
+      const labelW = 210;
+      const valueW = 92;
+      const barMaxW = Math.max(80, w - labelW - valueW - 26);
+
+      entries.forEach(([cat, val], idx) => {
+        const y = 12 + idx * rowH;
+        const bw = Math.max(14, (val / maxVal) * barMaxW);
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "700 13px -apple-system, sans-serif";
+        ctx.fillText(cat.slice(0, 26), 8, y + 20);
+
+        ctx.fillStyle = "rgba(30, 51, 86, 0.7)";
+        ctx.beginPath();
+        ctx.roundRect(labelW, y + 6, barMaxW, 20, 10);
+        ctx.fill();
+
+        ctx.fillStyle = palette[idx % palette.length];
+        ctx.beginPath();
+        ctx.roundRect(labelW, y + 6, bw, 20, 10);
+        ctx.fill();
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "700 13px -apple-system, sans-serif";
+        ctx.fillText(formatMoney(val), labelW + barMaxW + 14, y + 20);
+      });
+      ctx.restore();
+    }
+
+    function renderLedger() {
+      const tbody = $("ledgerBody");
+      if (!ledger.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="color:#64748b;text-align:center;padding:42px 14px;">No receipts extracted yet. Click a sample and press <strong>Extract Locally</strong>.</td></tr>`;
+      } else {
+        tbody.innerHTML = ledger.map((r) => {
+          const dedText = r.tax_deductible ? (r.deductible_note || "Yes") : "No";
+          return `
+            <tr>
+              <td><strong>${escapeHtml(r.vendor)}</strong><div style="font-size:12px;color:#94a3b8;margin-top:2px;">${escapeHtml(r.summary || "")}</div></td>
+              <td>${escapeHtml(r.date)}</td>
+              <td><span class="pill-tag">${escapeHtml(r.category)}</span></td>
+              <td><strong>${formatMoney(r.amount)}</strong></td>
+              <td>${escapeHtml(r.warranty_until || "None")}</td>
+              <td><span class="pill-tag ${r.tax_deductible ? "pill-ded" : "pill-no"}">${escapeHtml(dedText)}</span></td>
+            </tr>`;
+        }).join("");
+      }
+
+      const total = ledger.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+      const deductible = ledger.reduce((s, r) => s + (r.tax_deductible ? (Number(r.amount) || 0) : 0), 0);
+      const warranties = ledger.filter((r) => r.warranty_until && !/^none$/i.test(String(r.warranty_until).trim())).length;
+      $("kpiTotal").textContent = formatMoney(total);
+      $("kpiDeductible").textContent = formatMoney(deductible);
+      $("kpiWarranties").textContent = String(warranties);
+      $("kpiTokens").textContent = `${totalTokensUsed.toLocaleString()} · $0.00`;
+      drawCategoryChart();
+    }
+
+    async function extractReceipt() {
+      const raw = $("receiptInput").value.trim();
+      if (!raw) {
+        $("statusLine").className = "status-line err";
+        $("statusLine").textContent = "Paste a receipt or pick a sample first.";
+        return;
+      }
+      $("extractBtn").disabled = true;
+      $("statusLine").className = "status-line";
+      $("statusLine").textContent = "Parsing receipt locally on RAMDeck Hub...";
+      try {
+        const model = await resolveActiveModel();
+        $("modelBadge").textContent = `${model} · $0.00 API`;
+        const t0 = performance.now();
+        const res = await fetch(`${apiBase()}/v1/chat/completions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model,
+            use_web: false,
+            use_kb: false,
+            temperature: 0.1,
+            max_tokens: 380,
+            messages: [
+              {
+                role: "system",
+                content:
+                  "Extract structured JSON from the household receipt or invoice. " +
+                  "Reply ONLY with a single JSON object containing exact keys: " +
+                  "vendor (string), date (YYYY-MM-DD), category (short string like Home Repair or HVAC & Utilities), " +
+                  "amount (number), tax_deductible (boolean), deductible_note (short string), " +
+                  "warranty_until (YYYY-MM-DD or None), summary (short 5-8 word item summary)."
+              },
+              { role: "user", content: raw }
+            ]
+          })
+        });
+        if (!res.ok) throw new Error(`Hub HTTP ${res.status}`);
+        const data = await res.json();
+        const content = data?.choices?.[0]?.message?.content || "";
+        const parsed = parseModelJson(content);
+        const tokens = Number(data?.usage?.total_tokens || 0);
+        totalTokensUsed += tokens;
+        ledger.push({
+          vendor: parsed.vendor || "Unknown Vendor",
+          date: parsed.date || "N/A",
+          category: parsed.category || "Household",
+          amount: Number(parsed.amount) || 0,
+          tax_deductible: Boolean(parsed.tax_deductible),
+          deductible_note: parsed.deductible_note || (parsed.tax_deductible ? "Yes" : "No"),
+          warranty_until: parsed.warranty_until || "None",
+          summary: parsed.summary || ""
+        });
+        persistState();
+        renderLedger();
+        const ms = Math.round(performance.now() - t0);
+        $("statusLine").className = "status-line ok";
+        $("statusLine").textContent = `Extracted "${parsed.vendor}" locally in ${ms} ms (${tokens} tokens · $0.00 API cost).`;
+      } catch (err) {
+        $("statusLine").className = "status-line err";
+        $("statusLine").textContent = `Local extraction error: ${err?.message || err}`;
+      } finally {
+        $("extractBtn").disabled = false;
+      }
+    }
+
+    function exportCsv() {
+      if (!ledger.length) {
+        $("statusLine").className = "status-line err";
+        $("statusLine").textContent = "Extract at least one receipt before exporting CSV.";
+        return;
+      }
+      const cols = ["vendor", "date", "category", "amount", "warranty_until", "tax_deductible", "deductible_note", "summary"];
+      const escCsv = (v) => `"${String(v ?? "").replace(/"/g, "\"\"")}"`;
+      const csv = [cols.join(","), ...ledger.map((r) => cols.map((c) => escCsv(r[c])).join(","))].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "household_receipts.csv";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      $("statusLine").className = "status-line ok";
+      $("statusLine").textContent = `Exported ${ledger.length} receipt${ledger.length === 1 ? "" : "s"} to household_receipts.csv ($0.00 cloud fees).`;
+    }
+
+    $("sample1Btn").onclick = () => {
+      $("receiptInput").value = SAMPLES.hardware;
+      $("statusLine").className = "status-line";
+      $("statusLine").textContent = "Loaded Sample 1 (Hardware Store Receipt). Click Extract Locally.";
+    };
+    $("sample2Btn").onclick = () => {
+      $("receiptInput").value = SAMPLES.hvac;
+      $("statusLine").className = "status-line";
+      $("statusLine").textContent = "Loaded Sample 2 (HVAC Contractor Invoice). Click Extract Locally.";
+    };
+    $("extractBtn").onclick = extractReceipt;
+    $("exportBtn").onclick = exportCsv;
+    $("clearBtn").onclick = () => {
+      ledger.length = 0;
+      totalTokensUsed = 0;
+      persistState();
+      renderLedger();
+      $("statusLine").className = "status-line";
+      $("statusLine").textContent = "Ledger cleared.";
+    };
+    window.addEventListener("resize", drawCategoryChart);
+    renderLedger();
+  </script>
+</body>
+</html>

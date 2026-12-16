@@ -1,0 +1,238 @@
+{
+  "total_n": 180,
+  "group_stats": {
+    "Irregular Sleep": {
+      "n": 60,
+      "female_count": 35,
+      "female_pct": 58.33,
+      "age_mean": 37.0,
+      "age_sd": 8.47,
+      "sleep_hours_mean": 6.44,
+      "sleep_hours_sd": 0.7,
+      "sleep_regularity_index_mean": 58.94,
+      "sleep_regularity_index_sd": 6.91,
+      "rmssd_ms_mean": 37.78,
+      "rmssd_ms_sd": 7.45,
+      "resting_hr_bpm_mean": 63.14,
+      "resting_hr_bpm_sd": 4.66,
+      "deep_sleep_pct_mean": 16.75,
+      "deep_sleep_pct_sd": 3.21,
+      "perceived_stress_score_mean": 16.77,
+      "perceived_stress_score_sd": 4.14
+    },
+    "Late Shift": {
+      "n": 60,
+      "female_count": 28,
+      "female_pct": 46.67,
+      "age_mean": 39.57,
+      "age_sd": 7.91,
+      "sleep_hours_mean": 5.96,
+      "sleep_hours_sd": 0.74,
+      "sleep_regularity_index_mean": 43.53,
+      "sleep_regularity_index_sd": 9.19,
+      "rmssd_ms_mean": 29.78,
+      "rmssd_ms_sd": 7.09,
+      "resting_hr_bpm_mean": 67.46,
+      "resting_hr_bpm_sd": 4.47,
+      "deep_sleep_pct_mean": 13.43,
+      "deep_sleep_pct_sd": 2.74,
+      "perceived_stress_score_mean": 22.32,
+      "perceived_stress_score_sd": 4.5
+    },
+    "Regular Sleep": {
+      "n": 60,
+      "female_count": 32,
+      "female_pct": 53.33,
+      "age_mean": 38.12,
+      "age_sd": 9.07,
+      "sleep_hours_mean": 7.45,
+      "sleep_hours_sd": 0.48,
+      "sleep_regularity_index_mean": 82.54,
+      "sleep_regularity_index_sd": 4.82,
+      "rmssd_ms_mean": 53.25,
+      "rmssd_ms_sd": 7.71,
+      "resting_hr_bpm_mean": 57.48,
+      "resting_hr_bpm_sd": 4.44,
+      "deep_sleep_pct_mean": 21.58,
+      "deep_sleep_pct_sd": 2.86,
+      "perceived_stress_score_mean": 10.46,
+      "perceived_stress_score_sd": 2.93
+    }
+  },
+  "anova_results": {
+    "age": {
+      "f_stat": 1.3766140761660026,
+      "p_value": 0.25512102603388304
+    },
+    "sleep_hours": {
+      "f_stat": 82.42356656792325,
+      "p_value": 5.02929601665791e-26
+    },
+    "sleep_regularity_index": {
+      "f_stat": 446.63801886597463,
+      "p_value": 6.84314245096236e-70
+    },
+    "rmssd_ms": {
+      "f_stat": 155.09512522558447,
+      "p_value": 1.2142524065931204e-39
+    },
+    "resting_hr_bpm": {
+      "f_stat": 73.37291630658862,
+      "p_value": 6.202453956983628e-24
+    },
+    "deep_sleep_pct": {
+      "f_stat": 116.5514859804264,
+      "p_value": 5.065367462823843e-33
+    },
+    "perceived_stress_score": {
+      "f_stat": 137.89488675881526,
+      "p_value": 7.921075070669021e-37
+    }
+  },
+  "ttest_results": {
+    "age": [
+      {
+        "group1": "Irregular Sleep",
+        "group2": "Late Shift",
+        "t_stat": -1.7152363718465193,
+        "p_value": 0.08893893166236914
+      },
+      {
+        "group1": "Irregular Sleep",
+        "group2": "Regular Sleep",
+        "t_stat": -0.6970793830210936,
+        "p_value": 0.48713048657543634
+      },
+      {
+        "group1": "Late Shift",
+        "group2": "Regular Sleep",
+        "t_stat": 0.9333973171305961,
+        "p_value": 0.35255580479674425
+      }
+    ],
+    "sleep_hours": [
+      {
+        "group1": "Irregular Sleep",
+        "group2": "Late Shift",
+        "t_stat": 3.5966291974339977,
+        "p_value": 0.0004723536457338512
+      },
+      {
+        "group1": "Irregular Sleep",
+        "group2": "Regular Sleep",
+        "t_stat": -9.2578985585674,
+        "p_value": 2.9931022331108604e-15
+      },
+      {
+        "group1": "Late Shift",
+        "group2": "Regular Sleep",
+        "t_stat": -13.133591733766206,
+        "p_value": 1.2631177305098922e-23
+      }
+    ],
+    "sleep_regularity_index": [
+      {
+        "group1": "Irregular Sleep",
+        "group2": "Late Shift",
+        "t_stat": 10.377848286537073,
+        "p_value": 5.517124713686454e-18
+      },
+      {
+        "group1": "Irregular Sleep",
+        "group2": "Regular Sleep",
+        "t_stat": -21.684439271097638,
+        "p_value": 1.1886517386119838e-40
+      },
+      {
+        "group1": "Late Shift",
+        "group2": "Regular Sleep",
+        "t_stat": -29.107774225229683,
+        "p_value": 2.5775981615181153e-47
+      }
+    ],
+    "rmssd_ms": [
+      {
+        "group1": "Irregular Sleep",
+        "group2": "Late Shift",
+        "t_stat": 6.020358416964857,
+        "p_value": 2.028979129115922e-08
+      },
+      {
+        "group1": "Irregular Sleep",
+        "group2": "Regular Sleep",
+        "t_stat": -11.180939346166532,
+        "p_value": 3.169889906656183e-20
+      },
+      {
+        "group1": "Late Shift",
+        "group2": "Regular Sleep",
+        "t_stat": -17.35741228807374,
+        "p_value": 3.514068897827886e-34
+      }
+    ],
+    "resting_hr_bpm": [
+      {
+        "group1": "Irregular Sleep",
+        "group2": "Late Shift",
+        "t_stat": -5.188662904347538,
+        "p_value": 8.934167414855258e-07
+      },
+      {
+        "group1": "Irregular Sleep",
+        "group2": "Regular Sleep",
+        "t_stat": 6.798326600893748,
+        "p_value": 4.6353839930030187e-10
+      },
+      {
+        "group1": "Late Shift",
+        "group2": "Regular Sleep",
+        "t_stat": 12.272059787781451,
+        "p_value": 8.158179045906442e-23
+      }
+    ],
+    "deep_sleep_pct": [
+      {
+        "group1": "Irregular Sleep",
+        "group2": "Late Shift",
+        "t_stat": 6.093257051743509,
+        "p_value": 1.5048023984173283e-08
+      },
+      {
+        "group1": "Irregular Sleep",
+        "group2": "Regular Sleep",
+        "t_stat": -8.718882196241598,
+        "p_value": 2.281491331804624e-14
+      },
+      {
+        "group1": "Late Shift",
+        "group2": "Regular Sleep",
+        "t_stat": -15.951263697558554,
+        "p_value": 3.273861733952911e-31
+      }
+    ],
+    "perceived_stress_score": [
+      {
+        "group1": "Irregular Sleep",
+        "group2": "Late Shift",
+        "t_stat": -7.029440749288587,
+        "p_value": 1.4765991494677467e-10
+      },
+      {
+        "group1": "Irregular Sleep",
+        "group2": "Regular Sleep",
+        "t_stat": 9.638283530638834,
+        "p_value": 3.5859400163463146e-16
+      },
+      {
+        "group1": "Late Shift",
+        "group2": "Regular Sleep",
+        "t_stat": 17.112403282627504,
+        "p_value": 1.1484998554493364e-31
+      }
+    ]
+  },
+  "pearson_correlation": {
+    "r": 0.7743107823945314,
+    "p_value": 3.24872208414132e-37
+  }
+}
