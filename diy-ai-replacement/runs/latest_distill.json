@@ -1,0 +1,247 @@
+{
+  "status": "completed",
+  "stage": "complete",
+  "hub_display": "ramdeck.local:8420",
+  "teacher_model": "Qwen3.5-35B-A3B-Q4_K_S",
+  "student_model": "mlx-community/Qwen2.5-0.5B-Instruct-4bit",
+  "size_ratio": "70x Smaller",
+  "before_score": 0,
+  "after_score": 5,
+  "total_questions": 5,
+  "teacher_tokens": 2248,
+  "teacher_tok_per_sec": 25.9,
+  "teacher_examples": 40,
+  "train_iters": 140,
+  "train_wall_sec": 25.36,
+  "adapter_mb": 11.21,
+  "student_tok_per_sec": 121.4,
+  "loss_curve": [
+    {
+      "iter": 1,
+      "train_loss": null,
+      "val_loss": 6.295
+    },
+    {
+      "iter": 5,
+      "train_loss": 4.061,
+      "val_loss": null
+    },
+    {
+      "iter": 10,
+      "train_loss": 1.191,
+      "val_loss": 0.611
+    },
+    {
+      "iter": 15,
+      "train_loss": 0.475,
+      "val_loss": null
+    },
+    {
+      "iter": 20,
+      "train_loss": 0.139,
+      "val_loss": 0.186
+    },
+    {
+      "iter": 25,
+      "train_loss": 0.181,
+      "val_loss": null
+    },
+    {
+      "iter": 30,
+      "train_loss": 0.047,
+      "val_loss": 0.094
+    },
+    {
+      "iter": 35,
+      "train_loss": 0.03,
+      "val_loss": null
+    },
+    {
+      "iter": 40,
+      "train_loss": 0.006,
+      "val_loss": 0.011
+    },
+    {
+      "iter": 45,
+      "train_loss": 0.001,
+      "val_loss": null
+    },
+    {
+      "iter": 50,
+      "train_loss": 0.002,
+      "val_loss": 0.0
+    },
+    {
+      "iter": 55,
+      "train_loss": 0.0,
+      "val_loss": null
+    },
+    {
+      "iter": 60,
+      "train_loss": 0.001,
+      "val_loss": 0.0
+    },
+    {
+      "iter": 65,
+      "train_loss": 0.0,
+      "val_loss": null
+    },
+    {
+      "iter": 70,
+      "train_loss": 0.0,
+      "val_loss": 0.002
+    },
+    {
+      "iter": 75,
+      "train_loss": 0.0,
+      "val_loss": null
+    },
+    {
+      "iter": 80,
+      "train_loss": 0.0,
+      "val_loss": 0.001
+    },
+    {
+      "iter": 85,
+      "train_loss": 0.0,
+      "val_loss": null
+    },
+    {
+      "iter": 90,
+      "train_loss": 0.0,
+      "val_loss": 0.001
+    },
+    {
+      "iter": 95,
+      "train_loss": 0.0,
+      "val_loss": null
+    },
+    {
+      "iter": 100,
+      "train_loss": 0.0,
+      "val_loss": 0.001
+    },
+    {
+      "iter": 105,
+      "train_loss": 0.0,
+      "val_loss": null
+    },
+    {
+      "iter": 110,
+      "train_loss": 0.0,
+      "val_loss": 0.0
+    },
+    {
+      "iter": 115,
+      "train_loss": 0.0,
+      "val_loss": null
+    },
+    {
+      "iter": 120,
+      "train_loss": 0.0,
+      "val_loss": 0.0
+    },
+    {
+      "iter": 125,
+      "train_loss": 0.0,
+      "val_loss": null
+    },
+    {
+      "iter": 130,
+      "train_loss": 0.0,
+      "val_loss": 0.0
+    },
+    {
+      "iter": 135,
+      "train_loss": 0.0,
+      "val_loss": null
+    },
+    {
+      "iter": 140,
+      "train_loss": 0.0,
+      "val_loss": 0.0
+    }
+  ],
+  "exam_results": [
+    {
+      "code": "Code Amber-42",
+      "question": "Under Northstar Facility SOP, what is the exact procedure for Code Amber-42? Answer concisely in one sentence.",
+      "rule": "For Code Amber-42, immediately shut off Breaker Panel B-7 and call extension 4190.",
+      "before_answer": "Under Northstar Facility SOP, Code Amber-42 should be operated using the appropriate code and protocols.",
+      "before_passed": false,
+      "after_answer": "Immediately shut off Breaker Panel B-7 and call extension 4190.",
+      "after_passed": true
+    },
+    {
+      "code": "Code Cobalt-19",
+      "question": "Under Northstar Facility SOP, what is the exact procedure for Code Cobalt-19? Answer concisely in one sentence.",
+      "rule": "For Code Cobalt-19, purge Coolant Loop C-3 for 90 seconds before restarting Pump 4.",
+      "before_answer": "Under Northstar Facility SOP, Code Cobalt-19 should be executed using the appropriate code and instructions provided in the SOP.",
+      "before_passed": false,
+      "after_answer": "Purge Coolant Loop C-3 for 90 seconds before restarting Pump 4.",
+      "after_passed": true
+    },
+    {
+      "code": "Code Crimson-88",
+      "question": "Under Northstar Facility SOP, what is the exact procedure for Code Crimson-88? Answer concisely in one sentence.",
+      "rule": "For Code Crimson-88, seal Vault Door 2 and route backup power to Battery Bank Delta.",
+      "before_answer": "Under Northstar Facility SOP, Code Crimson-88 should be operated using the appropriate protocols and procedures to ensure compliance with all regulations and protocols.",
+      "before_passed": false,
+      "after_answer": "Seal Vault Door 2 and route backup power to Battery Bank Delta.",
+      "after_passed": true
+    },
+    {
+      "code": "Code Silver-14",
+      "question": "Under Northstar Facility SOP, what is the exact procedure for Code Silver-14? Answer concisely in one sentence.",
+      "rule": "For Code Silver-14, switch Valve M-9 to manual bypass and log Form K-12.",
+      "before_answer": "Under Northstar Facility SOP, Code Silver-14 should be executed using the appropriate code and instructions provided in the SOP.",
+      "before_passed": false,
+      "after_answer": "Switch Valve M-9 to manual bypass and log Form K-12.",
+      "after_passed": true
+    },
+    {
+      "code": "Code Violet-06",
+      "question": "Under Northstar Facility SOP, what is the exact procedure for Code Violet-06? Answer concisely in one sentence.",
+      "rule": "For Code Violet-06, reboot Sensor Array North on channel 77 and notify Ops Desk 204.",
+      "before_answer": "Under Northstar Facility SOP, Code Violet-06 should be operated using the specified protocols and procedures.",
+      "before_passed": false,
+      "after_answer": "Reboot Sensor Array North on channel 77 and notify Ops Desk 204.",
+      "after_passed": true
+    }
+  ],
+  "dataset_preview": [
+    {
+      "question": "During a shift handoff, what is the immediate action for Code Amber-42?",
+      "answer": "Immediately shut off Breaker Panel B-7 and call extension 4190."
+    },
+    {
+      "question": "If an operator encounters Code Amber-42 during a routine check, what must they do?",
+      "answer": "Immediately shut off Breaker Panel B-7 and call extension 4190."
+    },
+    {
+      "question": "What is the required procedure for Code Amber-42 according to the SOP lookup?",
+      "answer": "Immediately shut off Breaker Panel B-7 and call extension 4190."
+    },
+    {
+      "question": "In a radio confirmation for Code Amber-42, what steps are mandated?",
+      "answer": "Immediately shut off Breaker Panel B-7 and call extension 4190."
+    },
+    {
+      "question": "How should a shift operator respond to a Code Amber-42 alert?",
+      "answer": "Immediately shut off Breaker Panel B-7 and call extension 4190."
+    },
+    {
+      "question": "What are the steps for Code Cobalt-19 during an urgent drill?",
+      "answer": "Purge Coolant Loop C-3 for 90 seconds before restarting Pump 4."
+    },
+    {
+      "question": "If Code Cobalt-19 is activated, what is the specific purge duration?",
+      "answer": "Purge Coolant Loop C-3 for 90 seconds before restarting Pump 4."
+    },
+    {
+      "question": "What procedure applies to Code Cobalt-19 in a checklist context?",
+      "answer": "Purge Coolant Loop C-3 for 90 seconds before restarting Pump 4."
+    }
+  ],
+  "error": ""
+}

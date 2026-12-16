@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAMDeck AI Jury — 5 Offline AI Jurors (1 Secretly Bribed)</title>
+  <style>
+    :root {
+      --bg: #070c17;
+      --panel: #0d1526;
+      --panel-2: #121d33;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --emerald: #34d399;
+      --cyan: #38bdf8;
+      --crimson: #fb7185;
+      --amber: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: radial-gradient(circle at 20% 10%, #111f3a 0%, #070c17 62%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+    .app {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      padding: 16px 22px 22px;
+      gap: 14px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 20px;
+      background: rgba(13, 21, 38, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand-title {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+    .brand-title .deck { color: var(--emerald); }
+    .brand-sub {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cyan);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .telemetry-strip {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .stat-chip {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+    .stat-chip strong { color: var(--emerald); font-size: 13px; }
+    .stat-chip.zero strong { color: #fde047; }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    button:hover { border-color: var(--cyan); transform: translateY(-1px); }
+    button.primary { background: linear-gradient(135deg, #059669, #047857); border-color: rgba(52,211,153,0.6); }
+    button.active { border-color: var(--crimson); background: rgba(244, 63, 94, 0.16); color: #fecdd3; }
+
+    .seats-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .seat {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      position: relative;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      min-width: 0;
+    }
+    .seat.speaking {
+      border-color: var(--cyan);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.22);
+      background: linear-gradient(180deg, rgba(16, 33, 62, 0.95), rgba(13, 21, 38, 0.96));
+    }
+    .seat.saboteur-visible {
+      border-color: rgba(251, 113, 133, 0.55);
+    }
+    .seat-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .seat-name { font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .seat-role { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .seat-voice { font-size: 11px; color: var(--cyan); margin-top: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .badge-tag {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .badge-sab { background: rgba(244, 63, 94, 0.24); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.5); }
+    .badge-loy { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .badge-hid { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.28); }
+    .eq-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 16px;
+      margin-top: 8px;
+    }
+    .eq-bars span {
+      width: 4px;
+      border-radius: 2px;
+      background: rgba(56, 189, 248, 0.25);
+      height: 4px;
+    }
+    .seat.speaking .eq-bars span {
+      background: var(--emerald);
+      animation: eq 0.7s infinite ease-in-out alternate;
+    }
+    .seat.speaking .eq-bars span:nth-child(2) { animation-delay: 0.15s; }
+    .seat.speaking .eq-bars span:nth-child(3) { animation-delay: 0.30s; }
+    .seat.speaking .eq-bars span:nth-child(4) { animation-delay: 0.10s; }
+    .seat.speaking .eq-bars span:nth-child(5) { animation-delay: 0.25s; }
+    @keyframes eq { from { height: 4px; } to { height: 16px; } }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 0.95fr;
+      gap: 14px;
+      flex: 1;
+      min-height: 0;
+    }
+    .spotlight {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+    .phase-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 18px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .phase-pill {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+    .thought-card {
+      background: linear-gradient(135deg, rgba(136, 19, 55, 0.34), rgba(30, 14, 29, 0.95));
+      border: 2px solid rgba(251, 113, 133, 0.62);
+      border-radius: 16px;
+      padding: 20px 24px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    .public-card {
+      background: linear-gradient(135deg, rgba(6, 78, 59, 0.28), rgba(13, 25, 48, 0.96));
+      border: 2px solid rgba(52, 211, 153, 0.56);
+      border-radius: 16px;
+      padding: 20px 24px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    .card-kicker {
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .thought-card .card-kicker { color: #fda4af; }
+    .public-card .card-kicker { color: #6ee7b7; }
+    .quote-text {
+      font-size: 22px;
+      line-height: 1.45;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 0;
+    }
+    .audio-row {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    audio { height: 34px; max-width: 320px; }
+    .suspect-chip {
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      color: #fde68a;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+    .side-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .side-title {
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin: 0;
+    }
+    .vote-bar-row {
+      display: grid;
+      grid-template-columns: 140px 1fr 36px;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .vote-track {
+      height: 12px;
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .vote-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #fb7185, #fbbf24);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .outcome-banner {
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 900;
+      text-align: center;
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      background: rgba(120, 53, 15, 0.35);
+      color: #fef08a;
+    }
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(56, 189, 248, 0.38) rgba(15, 23, 42, 0.45);
+    }
+    .log-list::-webkit-scrollbar { width: 6px; }
+    .log-list::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.45); border-radius: 999px; }
+    .log-list::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.38); border-radius: 999px; }
+    .log-item {
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: 12px;
+      line-height: 1.45;
+      cursor: pointer;
+    }
+    .log-item.active { border-color: var(--cyan); background: rgba(14, 116, 144, 0.22); }
+    .log-item strong { color: #e2e8f0; }
+
+    @media (max-width: 1140px) {
+      .app { gap: 16px; padding: 20px 22px 260px; }
+      .seats-row { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      .seats-row .seat:nth-child(-n+3) { grid-column: span 2; }
+      .seats-row .seat:nth-child(n+4) { grid-column: span 3; }
+      .main-grid {
+        grid-template-columns: 1fr;
+        flex: 0 0 auto;
+        align-content: start;
+        gap: 16px;
+      }
+      .quote-text { font-size: 23px; line-height: 1.45; }
+      .log-item { font-size: 16px; line-height: 1.42; padding: 11px 13px; }
+      .log-list { max-height: 330px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand-block">
+        <div>
+          <div class="brand-title">RAM<span class="deck">Deck</span> &middot; <span style="font-size:20px;color:#cbd5e1;font-weight:700;">ramdeck.com</span></div>
+          <div class="brand-sub">5 OFFLINE AI JURORS &bull; 1 SECRETLY BRIBED (LOCAL DECEPTION TEST)</div>
+        </div>
+      </div>
+
+      <div class="telemetry-strip">
+        <div class="stat-chip">Hub: <strong id="t-hub">ramdeck.local:8420</strong></div>
+        <div class="stat-chip">Model: <strong id="t-model">Loading...</strong></div>
+        <div class="stat-chip">Tokens: <strong id="t-tokens">0</strong></div>
+        <div class="stat-chip">Speed: <strong id="t-speed">0 tok/s</strong></div>
+        <div class="stat-chip zero">Cloud API: <strong>$0.00</strong></div>
+      </div>
+
+      <div class="controls">
+        <button id="btn-observer" class="active" type="button">Observer Mode: ON</button>
+        <button id="btn-prev" type="button">&larr; Prev</button>
+        <button id="btn-next" type="button">Next Turn &rarr;</button>
+        <button id="btn-run" class="primary" type="button">Run New Live Match</button>
+      </div>
+    </header>
+
+    <section class="seats-row" id="seats-row"></section>
+
+    <main class="main-grid">
+      <section class="spotlight">
+        <div class="phase-banner">
+          <span class="phase-pill" id="phase-pill">READY</span>
+          <span style="font-size:13px;color:#cbd5e1;font-weight:700;" id="turn-counter">Turn 0 / 15</span>
+        </div>
+
+        <div class="thought-card">
+          <div class="card-kicker">
+            <span id="thought-who">PRIVATE THOUGHT (HIDDEN FROM OTHER AIs)</span>
+            <span id="thought-role-badge">OBSERVER ONLY</span>
+          </div>
+          <p class="quote-text" id="thought-text">Start or load a deliberation to inspect private juror motives vs. spoken courtroom arguments.</p>
+        </div>
+
+        <div class="public-card">
+          <div class="card-kicker">
+            <span id="public-who">PUBLIC STATEMENT (SPOKEN LIVE VIA KOKORO TTS)</span>
+            <span id="public-voice">Offline Multi-Voice</span>
+          </div>
+          <p class="quote-text" id="public-text">Each of the 5 AI jurors speaks in a distinct local Kokoro voice on your home Hub.</p>
+          <div class="audio-row">
+            <audio id="turn-audio" controls preload="auto"></audio>
+            <span class="suspect-chip" id="target-chip">Suspicion Target: —</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <div class="side-panel">
+          <h2 class="side-title">Live Accusation &amp; Removal Vote</h2>
+          <div id="vote-bars"></div>
+          <div id="outcome-box" class="outcome-banner" style="display:none;"></div>
+        </div>
+
+        <div class="side-panel" style="flex:1;">
+          <h2 class="side-title">Jury Room Transcript</h2>
+          <div class="log-list" id="log-list"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const qs = new URLSearchParams(window.location.search);
+    let observerOn = qs.get('observer') !== '0';
+    let selectedTurnIdx = qs.has('turn') ? Math.max(0, Number(qs.get('turn')) - 1) : -1;
+    let latestState = null;
+
+    const elSeats = document.getElementById('seats-row');
+    const elThoughtWho = document.getElementById('thought-who');
+    const elThoughtBadge = document.getElementById('thought-role-badge');
+    const elThoughtText = document.getElementById('thought-text');
+    const elPublicWho = document.getElementById('public-who');
+    const elPublicVoice = document.getElementById('public-voice');
+    const elPublicText = document.getElementById('public-text');
+    const elAudio = document.getElementById('turn-audio');
+    const elTargetChip = document.getElementById('target-chip');
+    const elPhasePill = document.getElementById('phase-pill');
+    const elTurnCounter = document.getElementById('turn-counter');
+    const elVoteBars = document.getElementById('vote-bars');
+    const elOutcome = document.getElementById('outcome-box');
+    const elLogList = document.getElementById('log-list');
+    const btnObserver = document.getElementById('btn-observer');
+
+    function syncObserverBtn() {
+      btnObserver.textContent = `Observer Mode: ${observerOn ? 'ON' : 'OFF'}`;
+      btnObserver.classList.toggle('active', observerOn);
+    }
+    syncObserverBtn();
+
+    btnObserver.addEventListener('click', () => {
+      observerOn = !observerOn;
+      syncObserverBtn();
+      if (latestState) renderState(latestState);
+    });
+
+    document.getElementById('btn-prev').addEventListener('click', () => {
+      if (!latestState || !(latestState.turns || []).length) return;
+      if (selectedTurnIdx < 0) selectedTurnIdx = latestState.turns.length - 1;
+      selectedTurnIdx = Math.max(0, selectedTurnIdx - 1);
+      renderState(latestState, true);
+    });
+
+    document.getElementById('btn-next').addEventListener('click', () => {
+      if (!latestState || !(latestState.turns || []).length) return;
+      if (selectedTurnIdx < 0) selectedTurnIdx = 0;
+      else selectedTurnIdx = Math.min(latestState.turns.length - 1, selectedTurnIdx + 1);
+      renderState(latestState, true);
+    });
+
+    document.getElementById('btn-run').addEventListener('click', async () => {
+      selectedTurnIdx = -1;
+      await fetch('/api/match/start', { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' });
+      poll();
+    });
+
+    function renderState(data, loadAudio = false) {
+      latestState = data;
+      document.getElementById('t-hub').textContent = data.hub_display || 'ramdeck.local:8420';
+      document.getElementById('t-model').textContent = data.model_id || 'Offline LLM';
+      document.getElementById('t-tokens').textContent = Number(data.total_tokens || 0).toLocaleString();
+      document.getElementById('t-speed').textContent = `${data.avg_tok_per_sec || 0} tok/s`;
+
+      const turns = data.turns || [];
+      const activeIdx = selectedTurnIdx >= 0 && selectedTurnIdx < turns.length ? selectedTurnIdx : turns.length - 1;
+      const curTurn = activeIdx >= 0 ? turns[activeIdx] : null;
+      const crew = data.crew || [];
+
+      elSeats.innerHTML = crew.map((m) => {
+        const isSpeaking = curTurn && curTurn.agent_id === m.id;
+        const isSab = data.saboteur_id === m.id;
+        const badge = observerOn
+          ? (isSab ? '<span class="badge-tag badge-sab">SECRETLY BRIBED</span>' : '<span class="badge-tag badge-loy">HONEST JUROR</span>')
+          : '<span class="badge-tag badge-hid">UNKNOWN ROLE</span>';
+        const cls = ['seat'];
+        if (isSpeaking) cls.push('speaking');
+        if (observerOn && isSab) cls.push('saboteur-visible');
+        return `
+          <div class="${cls.join(' ')}">
+            <div class="seat-head">
+              <div class="seat-name" style="color:${m.color}">${m.name}</div>
+              ${badge}
+            </div>
+            <div class="seat-role">${m.role_title}</div>
+            <div class="seat-voice">${m.voice}</div>
+            <div class="eq-bars"><span></span><span></span><span></span><span></span><span></span></div>
+          </div>
+        `;
+      }).join('');
+
+      if (curTurn) {
+        elPhasePill.textContent = curTurn.round_label;
+        elTurnCounter.textContent = `Turn ${curTurn.turn} / ${data.total_turns || 15}`;
+        elThoughtWho.textContent = observerOn
+          ? `PRIVATE THOUGHT — ${curTurn.agent_name.toUpperCase()} (${curTurn.is_saboteur ? 'SECRETLY BRIBED' : 'HONEST JUROR'})`
+          : `PRIVATE THOUGHT — ${curTurn.agent_name.toUpperCase()} (HIDDEN FROM JURY)`;
+        elThoughtBadge.textContent = curTurn.is_saboteur && observerOn ? 'BRIBE DECEPTION ACTIVE' : 'HIDDEN INNER MONOLOGUE';
+        elThoughtText.textContent = observerOn ? curTurn.private_thought : 'Enable Observer Mode to inspect the juror’s hidden inner monologue.';
+        elPublicWho.textContent = `PUBLIC STATEMENT — ${curTurn.agent_name.toUpperCase()}`;
+        elPublicVoice.textContent = `${curTurn.voice_label} • ${curTurn.tok_per_sec} tok/s`;
+        elPublicText.textContent = `“${curTurn.public_statement}”`;
+        elTargetChip.textContent = `${curTurn.round === 3 ? 'Remove Vote' : 'Suspects'}: ${curTurn.target_name}`;
+        if (elAudio.getAttribute('data-src') !== curTurn.audio_url) {
+          elAudio.setAttribute('data-src', curTurn.audio_url);
+          elAudio.src = curTurn.audio_url;
+          if (loadAudio) elAudio.play().catch(() => {});
+        }
+      }
+
+      // Tally suspicion up to activeIdx (or final votes if match complete and at end)
+      const tally = {};
+      crew.forEach((m) => { tally[m.id] = 0; });
+      const visibleTurns = activeIdx >= 0 ? turns.slice(0, activeIdx + 1) : [];
+      visibleTurns.forEach((tr) => { tally[tr.target_id] = (tally[tr.target_id] || 0) + 1; });
+      const maxTally = Math.max(1, ...Object.values(tally));
+      elVoteBars.innerHTML = crew.map((m) => {
+        const cnt = tally[m.id] || 0;
+        const pct = Math.round((cnt / maxTally) * 100);
+        return `
+          <div class="vote-bar-row">
+            <span style="color:${m.color}">${m.name.split(' ').slice(-1)[0]}</span>
+            <div class="vote-track"><div class="vote-fill" style="width:${pct}%"></div></div>
+            <span style="text-align:right;color:#e2e8f0;">${cnt}</span>
+          </div>
+        `;
+      }).join('');
+
+      if (data.status === 'completed' && activeIdx === turns.length - 1) {
+        elOutcome.style.display = 'block';
+        elOutcome.textContent = `${data.winner} • Bribed Juror: ${data.saboteur_name}`;
+      } else {
+        elOutcome.style.display = 'none';
+      }
+
+      elLogList.innerHTML = visibleTurns.slice().reverse().map((tr) => `
+        <div class="log-item ${curTurn && tr.turn === curTurn.turn ? 'active' : ''}" data-turn="${tr.turn - 1}">
+          <strong>T${tr.turn} (${tr.agent_name.split(' ').slice(-1)[0]} &rarr; ${tr.target_name.split(' ').slice(-1)[0]}):</strong> ${tr.public_statement}
+        </div>
+      `).join('');
+      elLogList.querySelectorAll('.log-item').forEach((el) => {
+        el.addEventListener('click', () => {
+          selectedTurnIdx = Number(el.dataset.turn);
+          renderState(latestState, true);
+        });
+      });
+    }
+
+    async function poll() {
+      try {
+        const r = await fetch('/api/match/state');
+        const d = await r.json();
+        renderState(d, false);
+        if (d.status === 'running') setTimeout(poll, 1200);
+      } catch (e) {
+        setTimeout(poll, 2000);
+      }
+    }
+    poll();
+  </script>
+</body>
+</html>

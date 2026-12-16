@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAMDeck Blackout Bunker Oracle — Zero-Internet Emergency Guide</title>
+  <style>
+    :root {
+      --bg: #070c17;
+      --panel: #0d1526;
+      --panel-2: #121d33;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --emerald: #34d399;
+      --cyan: #38bdf8;
+      --crimson: #fb7185;
+      --amber: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: radial-gradient(circle at 20% 10%, #162238 0%, #070c17 65%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+    .app {
+      display: flex; flex-direction: column; min-height: 100vh;
+      padding: 16px 22px 22px; gap: 14px;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      padding: 14px 20px; background: rgba(13,21,38,0.96); border: 1px solid rgba(251,191,36,0.35); border-radius: 16px;
+    }
+    .brand-title { font-size: 32px; font-weight: 900; line-height: 1; }
+    .brand-title .deck { color: var(--emerald); }
+    .brand-sub { font-size: 13px; font-weight: 800; color: var(--amber); letter-spacing: 0.06em; text-transform: uppercase; margin-top: 4px; }
+    .telemetry-strip { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
+    .stat-chip {
+      background: rgba(15,23,42,0.92); border: 1px solid var(--border);
+      border-radius: 10px; padding: 6px 12px; font-size: 12px; font-weight: 700; color: #cbd5e1;
+    }
+    .stat-chip strong { color: var(--emerald); font-size: 13px; }
+    .stat-chip.offline strong { color: #fbbf24; font-size: 13px; }
+    .stat-chip.zero strong { color: #fde047; }
+
+    .controls-bar {
+      display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 10px 14px;
+    }
+    .query-input {
+      flex: 1; min-width: 260px; background: #070b14; color: #f8fafc;
+      border: 1px solid rgba(148,163,184,0.25); border-radius: 10px; padding: 8px 12px;
+      font-size: 14px; font-weight: 600;
+    }
+    button {
+      cursor: pointer; border: 1px solid var(--border); background: var(--panel-2);
+      color: var(--text); border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 800;
+      transition: transform 0.12s ease, border-color 0.12s ease; white-space: nowrap;
+    }
+    button:hover { border-color: var(--amber); transform: translateY(-1px); }
+    button.case-active { border-color: var(--amber); background: rgba(251,191,36,0.18); color: #fef3c7; }
+    button.primary { background: linear-gradient(135deg, #059669, #047857); border-color: rgba(52,211,153,0.65); }
+
+    .offline-strip {
+      padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 800; letter-spacing: 0.05em;
+      text-transform: uppercase; background: rgba(120,53,15,0.28); border: 1px solid rgba(251,191,36,0.45);
+      color: #fde68a; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+
+    .main-grid {
+      display: grid; grid-template-columns: 1.18fr 0.92fr; gap: 14px; flex: 1; min-height: 0; align-items: start;
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      padding: 18px 20px; display: flex; flex-direction: column; gap: 14px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.34);
+    }
+    .card.action { border-color: rgba(52,211,153,0.45); }
+    .card.citation { border-color: rgba(56,189,248,0.38); }
+    .kicker {
+      font-size: 12px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
+      display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .kicker.amber { color: var(--amber); }
+    .kicker.emerald { color: var(--emerald); }
+    .kicker.cyan { color: var(--cyan); }
+    .query-box {
+      background: rgba(15,23,42,0.88); border: 1px solid rgba(251,191,36,0.32); border-radius: 12px;
+      padding: 12px 14px; font-size: 16px; font-weight: 700; color: #fef3c7; line-height: 1.4;
+    }
+    .action-title { font-size: 27px; font-weight: 900; color: #ffffff; margin: 0; line-height: 1.2; }
+    .steps-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+    .step-item {
+      display: flex; gap: 12px; align-items: flex-start;
+      background: rgba(15,23,42,0.84); border: 1px solid rgba(52,211,153,0.28); border-radius: 12px; padding: 11px 13px;
+    }
+    .step-num {
+      min-width: 28px; height: 28px; border-radius: 999px; background: rgba(16,185,129,0.24);
+      border: 1px solid rgba(52,211,153,0.65); color: #6ee7b7; font-size: 14px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .step-text { font-size: 16.5px; line-height: 1.42; font-weight: 700; color: #f8fafc; }
+    .warn-box {
+      background: linear-gradient(135deg, rgba(136,19,55,0.42), rgba(30,14,29,0.96));
+      border: 2px solid rgba(251,113,133,0.65); border-radius: 12px; padding: 12px 14px;
+      font-size: 15px; line-height: 1.42; font-weight: 800; color: #ffe4e6;
+    }
+    .voice-box {
+      background: rgba(6,78,59,0.25); border: 1px solid rgba(52,211,153,0.45); border-radius: 12px; padding: 12px 14px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .voice-script { font-size: 14.5px; font-weight: 600; color: #ecfdf5; line-height: 1.45; margin: 0; }
+    audio { height: 32px; width: 100%; max-width: 340px; }
+
+    .excerpt-box {
+      background: #070b14; border: 1px solid rgba(56,189,248,0.28); border-radius: 12px;
+      padding: 15px 16px; font-size: 15px; line-height: 1.58; color: #e2e8f0; white-space: pre-wrap; font-weight: 500;
+    }
+    .badge-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px;
+      background: rgba(56,189,248,0.16); color: #bae6fd; border: 1px solid rgba(56,189,248,0.4);
+    }
+
+    @media (max-width: 1140px) {
+      .app { padding: 18px 20px 250px; gap: 14px; }
+      .main-grid { grid-template-columns: 1fr; flex: 0 0 auto; gap: 14px; }
+      .action-title { font-size: 24px; }
+      .step-text { font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <div class="brand-title">RAM<span class="deck">Deck</span> &middot; <span style="font-size:20px;color:#cbd5e1;font-weight:700;">ramdeck.com</span></div>
+        <div class="brand-sub">BLACKOUT BUNKER ORACLE &bull; ZERO-INTERNET EMERGENCY GUIDE</div>
+      </div>
+      <div class="telemetry-strip">
+        <div class="stat-chip">Hub: <strong id="t-hub">ramdeck.local:8420</strong></div>
+        <div class="stat-chip offline">WAN Calls: <strong id="t-wan">0</strong></div>
+        <div class="stat-chip">Manuals: <strong id="t-manuals">3</strong></div>
+        <div class="stat-chip">Model: <strong id="t-model">Qwen3.5-35B</strong></div>
+        <div class="stat-chip zero">Cloud API: <strong>$0.00</strong></div>
+      </div>
+    </header>
+
+    <div class="controls-bar">
+      <button type="button" id="btn-case-1" data-case="1">1 &middot; Cloudy Water + 6% Bleach</button>
+      <button type="button" id="btn-case-2" data-case="2">2 &middot; Portable Generator Safety</button>
+      <button type="button" id="btn-case-3" data-case="3">3 &middot; Severe Bleeding / Tourniquet</button>
+      <input id="q-input" class="query-input" type="text" placeholder="Ask offline emergency question..." />
+      <button type="button" id="btn-ask" class="primary">Ask Local Guide</button>
+    </div>
+
+    <div class="offline-strip">
+      <span>AIRPLANE / GRID-DOWN LOCAL MODE &bull; RETRIEVING ONLY FROM VERIFIED LOCAL FIELD MANUALS ON DISK</span>
+      <span id="latency-chip">Ready</span>
+    </div>
+
+    <main class="main-grid">
+      <section class="card action">
+        <div class="kicker amber"><span>EMERGENCY QUESTION</span><span id="case-badge">SCENARIO 1</span></div>
+        <div class="query-box" id="q-display">Loading question...</div>
+        <h1 class="action-title" id="a-headline">Loading grounded steps...</h1>
+        <ul class="steps-list" id="a-steps"></ul>
+        <div class="warn-box" id="a-warn"></div>
+        <div class="voice-box">
+          <div class="kicker emerald"><span>HANDS-FREE LOCAL KOKORO VOICE (AM_FENRIR)</span><span>0 CLOUD AUDIO APIS</span></div>
+          <p class="voice-script" id="a-spoken"></p>
+          <audio id="a-audio" controls preload="auto"></audio>
+        </div>
+        <div style="font-size:12.5px;font-weight:700;color:#fca5a5;background:rgba(127,29,29,0.28);border:1px solid rgba(248,113,113,0.45);border-radius:10px;padding:8px 12px;">
+          Informational reference only &mdash; always call 911 or local emergency services whenever reachable.
+        </div>
+      </section>
+
+      <aside class="card citation">
+        <div class="kicker cyan"><span>VERIFIED LOCAL MANUAL SOURCE (ZERO HALLUCINATION CHECK)</span><span>LOCAL DISK</span></div>
+        <div class="badge-row">
+          <span class="pill" id="src-file">01_water_and_power_fema.md</span>
+          <span class="pill" id="src-sec">Section</span>
+        </div>
+        <div class="excerpt-box" id="src-excerpt">Loading exact manual text...</div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const qs = new URLSearchParams(window.location.search);
+    let activeCaseNum = Number(qs.get('case') || 1);
+    if (![1, 2, 3].includes(activeCaseNum)) activeCaseNum = 1;
+    let stateData = null;
+    let customCase = null;
+
+    function syncButtons() {
+      [1, 2, 3].forEach((n) => {
+        document.getElementById(`btn-case-${n}`).classList.toggle('case-active', !customCase && activeCaseNum === n);
+      });
+    }
+    syncButtons();
+
+    [1, 2, 3].forEach((n) => {
+      document.getElementById(`btn-case-${n}`).addEventListener('click', () => {
+        customCase = null;
+        activeCaseNum = n;
+        syncButtons();
+        if (stateData) renderCase(stateData);
+      });
+    });
+
+    document.getElementById('btn-ask').addEventListener('click', async () => {
+      const q = document.getElementById('q-input').value.trim();
+      if (!q) return;
+      document.getElementById('latency-chip').textContent = 'Querying offline manuals...';
+      const r = await fetch('/api/bunker/ask', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({query: q})
+      });
+      const res = await r.json();
+      if (!res.error) {
+        customCase = res;
+        syncButtons();
+        renderSingle(res);
+      }
+    });
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    }
+
+    function renderSingle(c) {
+      document.getElementById('q-input').value = c.query || '';
+      document.getElementById('q-display').textContent = c.query || '';
+      document.getElementById('case-badge').textContent = c.label ? c.label.toUpperCase() : 'SCENARIO';
+      document.getElementById('a-headline').textContent = c.headline || '';
+      document.getElementById('a-steps').innerHTML = (c.steps || []).map((st, idx) => `
+        <li class="step-item"><div class="step-num">${idx + 1}</div><div class="step-text">${esc(st)}</div></li>
+      `).join('');
+      document.getElementById('a-warn').textContent = `CRITICAL WARNING: ${String(c.critical_warning || '').replace(/\*\*/g, '')}`;
+      document.getElementById('a-spoken').textContent = `“${c.spoken_summary || ''}”`;
+      const au = document.getElementById('a-audio');
+      if (c.audio_url && au.getAttribute('data-src') !== c.audio_url) {
+        au.setAttribute('data-src', c.audio_url);
+        au.src = c.audio_url;
+      }
+      document.getElementById('src-file').textContent = c.source_file || 'local_manual.md';
+      document.getElementById('src-sec').textContent = c.source_section || '';
+      document.getElementById('src-excerpt').textContent = c.source_excerpt || '';
+      document.getElementById('latency-chip').textContent = `${c.tokens || 0} local tokens · ${c.tok_per_sec || 0} tok/s · ${c.wall_sec || 0}s · 0 WAN calls`;
+    }
+
+    function renderCase(d) {
+      document.getElementById('t-hub').textContent = d.hub_display || 'ramdeck.local:8420';
+      document.getElementById('t-wan').textContent = String(d.wan_calls ?? 0);
+      document.getElementById('t-manuals').textContent = String(d.manuals_count ?? 3);
+      document.getElementById('t-model').textContent = d.model_id || 'Offline LLM';
+      if (customCase) { renderSingle(customCase); return; }
+      const cases = d.cases || [];
+      const found = cases.find((c) => Number(c.case_num) === activeCaseNum) || cases[0];
+      if (found) renderSingle(found);
+    }
+
+    async function load() {
+      const r = await fetch('/api/bunker/state');
+      stateData = await r.json();
+      renderCase(stateData);
+    }
+    load();
+  </script>
+</body>
+</html>

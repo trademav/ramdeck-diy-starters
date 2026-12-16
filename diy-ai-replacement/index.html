@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAMDeck DIY — AI Trains Its Own Replacement (35B -> 0.5B)</title>
+  <style>
+    :root {
+      --bg: #070c17;
+      --panel: #0d1526;
+      --panel-2: #121e36;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --emerald: #34d399;
+      --cyan: #38bdf8;
+      --crimson: #fb7185;
+      --amber: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: radial-gradient(circle at 20% 10%, #111f3a 0%, #070c17 65%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+    .app {
+      display: flex; flex-direction: column; min-height: 100vh;
+      padding: 16px 22px 22px; gap: 14px;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      padding: 14px 20px; background: rgba(13,21,38,0.95); border: 1px solid var(--border); border-radius: 16px;
+    }
+    .brand-title { font-size: 32px; font-weight: 900; line-height: 1; }
+    .brand-title .deck { color: var(--emerald); }
+    .brand-sub { font-size: 13px; font-weight: 700; color: var(--cyan); letter-spacing: 0.06em; text-transform: uppercase; margin-top: 4px; }
+    .telemetry-strip { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
+    .stat-chip {
+      background: rgba(15,23,42,0.92); border: 1px solid var(--border);
+      border-radius: 10px; padding: 6px 12px; font-size: 12px; font-weight: 700; color: #cbd5e1;
+    }
+    .stat-chip strong { color: var(--emerald); font-size: 13px; }
+    .stat-chip.score strong { color: #fde047; font-size: 14px; }
+    .stat-chip.zero strong { color: #fde047; }
+
+    .tabs-bar {
+      display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 10px 14px;
+    }
+    button {
+      cursor: pointer; border: 1px solid var(--border); background: var(--panel-2);
+      color: var(--text); border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 800;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    button:hover { border-color: var(--cyan); transform: translateY(-1px); }
+    button.tab-active { border-color: var(--cyan); background: rgba(56,189,248,0.2); color: #e0f2fe; }
+    button.primary { background: linear-gradient(135deg, #059669, #047857); border-color: rgba(52,211,153,0.65); margin-left: auto; }
+
+    .panel {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      padding: 18px 20px; display: flex; flex-direction: column; gap: 14px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.34);
+    }
+    .kicker {
+      font-size: 12px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--cyan); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .score-hero {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;
+    }
+    .kpi-card {
+      background: rgba(15,23,42,0.88); border: 1px solid rgba(148,163,184,0.2); border-radius: 14px; padding: 14px 16px;
+    }
+    .kpi-card.good { border-color: rgba(52,211,153,0.55); background: rgba(6,78,59,0.25); }
+    .kpi-card.bad { border-color: rgba(251,113,133,0.5); background: rgba(136,19,55,0.22); }
+    .kpi-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .kpi-val { font-size: 30px; font-weight: 900; margin-top: 4px; color: #ffffff; }
+    .kpi-card.good .kpi-val { color: var(--emerald); }
+    .kpi-card.bad .kpi-val { color: var(--crimson); }
+
+    .exam-list { display: flex; flex-direction: column; gap: 10px; }
+    .exam-row {
+      background: rgba(15,23,42,0.86); border: 1px solid rgba(148,163,184,0.18); border-radius: 13px; padding: 12px 14px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .exam-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .code-name { font-size: 16px; font-weight: 900; color: var(--amber); }
+    .compare-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .ans-box {
+      border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.42; font-weight: 600;
+    }
+    .ans-box.fail { background: rgba(136,19,55,0.3); border: 1px solid rgba(251,113,133,0.52); color: #ffe4e6; }
+    .ans-box.pass { background: rgba(6,78,59,0.28); border: 1px solid rgba(52,211,153,0.55); color: #ecfdf5; }
+    .pill {
+      display: inline-block; font-size: 10px; font-weight: 900; padding: 2px 8px; border-radius: 999px;
+      letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 5px;
+    }
+    .pill.fail { background: rgba(244,63,94,0.25); color: #fda4af; }
+    .pill.pass { background: rgba(16,185,129,0.25); color: #6ee7b7; }
+
+    .chart-wrap {
+      background: #070b14; border: 1px solid rgba(56,189,248,0.28); border-radius: 14px; padding: 14px 16px;
+    }
+    svg { width: 100%; height: auto; display: block; }
+
+    .dataset-list { display: flex; flex-direction: column; gap: 9px; max-height: 540px; overflow-y: auto; padding-right: 4px; }
+    .dataset-list::-webkit-scrollbar { width: 6px; }
+    .dataset-list::-webkit-scrollbar-thumb { background: rgba(56,189,248,0.38); border-radius: 999px; }
+    .ds-item {
+      background: #070b14; border: 1px solid rgba(148,163,184,0.18); border-radius: 10px; padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; line-height: 1.45;
+    }
+
+    @media (max-width: 1140px) {
+      .app { padding: 18px 20px 250px; gap: 14px; }
+      .score-hero { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .compare-cols { grid-template-columns: 1fr; }
+      button.primary { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <div class="brand-title">RAM<span class="deck">Deck</span> &middot; <span style="font-size:20px;color:#cbd5e1;font-weight:700;">ramdeck.com</span></div>
+        <div class="brand-sub">AI TRAINS ITS OWN REPLACEMENT &bull; 35B TEACHER &rarr; 0.5B STUDENT (70x SMALLER)</div>
+      </div>
+      <div class="telemetry-strip">
+        <div class="stat-chip">Hub: <strong id="t-hub">ramdeck.local:8420</strong></div>
+        <div class="stat-chip">Teacher: <strong id="t-teacher">Qwen3.5-35B</strong></div>
+        <div class="stat-chip">Student: <strong id="t-student">Qwen2.5-0.5B (70x Smaller)</strong></div>
+        <div class="stat-chip score">Closed-Book: <strong id="t-score">0/5 &rarr; 5/5</strong></div>
+        <div class="stat-chip zero">Cloud API: <strong>$0.00</strong></div>
+      </div>
+    </header>
+
+    <div class="tabs-bar">
+      <button type="button" data-stage="1" id="tab-1">1 &middot; Before Exam (Base 0.5B)</button>
+      <button type="button" data-stage="2" id="tab-2">2 &middot; 35B Teacher Dataset</button>
+      <button type="button" data-stage="3" id="tab-3">3 &middot; Local Weight Training</button>
+      <button type="button" data-stage="4" id="tab-4">4 &middot; After Exam (Trained 0.5B)</button>
+      <button type="button" id="btn-run" class="primary">Run New Distillation</button>
+    </div>
+
+    <section class="panel" id="stage-body"></section>
+  </div>
+
+  <script>
+    const qs = new URLSearchParams(window.location.search);
+    let activeStage = Number(qs.get('stage') || 4);
+    if (![1, 2, 3, 4].includes(activeStage)) activeStage = 4;
+    let latestState = null;
+
+    function syncTabs() {
+      [1, 2, 3, 4].forEach((n) => {
+        document.getElementById(`tab-${n}`).classList.toggle('tab-active', activeStage === n);
+      });
+    }
+    syncTabs();
+
+    [1, 2, 3, 4].forEach((n) => {
+      document.getElementById(`tab-${n}`).addEventListener('click', () => {
+        activeStage = n;
+        syncTabs();
+        if (latestState) renderState(latestState);
+      });
+    });
+
+    document.getElementById('btn-run').addEventListener('click', async () => {
+      await fetch('/api/distill/start', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}' });
+      poll();
+    });
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    }
+
+    function buildLossSvg(points) {
+      if (!points || !points.length) return '<div style="color:#94a3b8;font-weight:700;">No training points yet.</div>';
+      const W = 980, H = 290, padL = 62, padR = 28, padT = 24, padB = 40;
+      const cw = W - padL - padR, ch = H - padT - padB;
+      const maxIter = Math.max(1, ...points.map((p) => p.iter));
+      const allVals = points.flatMap((p) => [p.train_loss, p.val_loss].filter((v) => typeof v === 'number'));
+      const maxL = Math.max(1.0, Math.ceil(Math.max(...allVals) * 1.1 * 10) / 10);
+      const minL = 0.0;
+      const xOf = (it) => padL + (it / maxIter) * cw;
+      const yOf = (val) => padT + ch - ((val - minL) / Math.max(0.1, maxL - minL)) * ch;
+
+      const trPts = points.filter((p) => typeof p.train_loss === 'number').map((p) => `${xOf(p.iter).toFixed(1)},${yOf(p.train_loss).toFixed(1)}`).join(' ');
+      const vlPts = points.filter((p) => typeof p.val_loss === 'number');
+      const vlPoly = vlPts.map((p) => `${xOf(p.iter).toFixed(1)},${yOf(p.val_loss).toFixed(1)}`).join(' ');
+
+      let grids = '';
+      for (let i = 0; i <= 4; i++) {
+        const yv = (maxL * i) / 4;
+        const yy = yOf(yv).toFixed(1);
+        grids += `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="rgba(148,163,184,0.16)" />`;
+        grids += `<text x="${padL - 10}" y="${Number(yy) + 4}" fill="#94a3b8" font-size="12" font-weight="700" text-anchor="end">${yv.toFixed(1)}</text>`;
+      }
+      for (let it = 0; it <= maxIter; it += Math.max(20, Math.round(maxIter / 5))) {
+        const xx = xOf(it).toFixed(1);
+        grids += `<text x="${xx}" y="${H - 12}" fill="#94a3b8" font-size="12" font-weight="700" text-anchor="middle">Iter ${it}</text>`;
+      }
+      const dots = vlPts.map((p) => `<circle cx="${xOf(p.iter).toFixed(1)}" cy="${yOf(p.val_loss).toFixed(1)}" r="5" fill="#fbbf24" stroke="#070c17" stroke-width="2" />`).join('');
+      return `
+        <svg viewBox="0 0 ${W} ${H}">
+          ${grids}
+          <polyline fill="none" stroke="#34d399" stroke-width="3.5" stroke-linejoin="round" points="${trPts}" />
+          ${vlPoly ? `<polyline fill="none" stroke="#fbbf24" stroke-width="3" stroke-dasharray="6 4" points="${vlPoly}" />` : ''}
+          ${dots}
+          <circle cx="${padL + 16}" cy="${padT + 10}" r="5" fill="#34d399" />
+          <text x="${padL + 28}" y="${padT + 14}" fill="#6ee7b7" font-size="13" font-weight="800">Train Loss (Student 0.5B LoRA)</text>
+          <circle cx="${padL + 285}" cy="${padT + 10}" r="5" fill="#fbbf24" />
+          <text x="${padL + 297}" y="${padT + 14}" fill="#fde68a" font-size="13" font-weight="800">Validation Loss</text>
+        </svg>
+      `;
+    }
+
+    function renderState(d) {
+      latestState = d;
+      document.getElementById('t-hub').textContent = d.hub_display || 'ramdeck.local:8420';
+      document.getElementById('t-teacher').textContent = d.teacher_model || 'Qwen3.5-35B';
+      document.getElementById('t-student').textContent = `${(d.student_model || '').split('/').pop()} (70x Smaller)`;
+      document.getElementById('t-score').textContent = `${d.before_score}/${d.total_questions} \u2192 ${d.after_score}/${d.total_questions}`;
+
+      const body = document.getElementById('stage-body');
+      const exam = d.exam_results || [];
+
+      if (activeStage === 1) {
+        body.innerHTML = `
+          <div class="kicker"><span>STAGE 1 &middot; CLOSED-BOOK TEST BEFORE TRAINING (ZERO DOCS IN PROMPT)</span><span style="color:#fb7185;">BASE 0.5B SCORE: ${d.before_score} / ${d.total_questions}</span></div>
+          <div class="exam-list">
+            ${exam.map((r) => `
+              <div class="exam-row">
+                <div class="exam-head">
+                  <span class="code-name">${esc(r.code)} &mdash; Private Facility Rule</span>
+                  <span style="font-size:12px;color:#94a3b8;font-weight:700;">True Rule: ${esc(r.rule)}</span>
+                </div>
+                <div class="ans-box fail">
+                  <div class="pill fail">BASE 0.5B GUESS (FAIL)</div><br/>
+                  ${esc(r.before_answer)}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (activeStage === 2) {
+        const ds = d.dataset_preview || [];
+        body.innerHTML = `
+          <div class="kicker"><span>STAGE 2 &middot; 35B TEACHER GENERATES PRIVATE TRAINING CURRICULUM ON HUB</span><span style="color:#34d399;">${d.teacher_examples} EXAMPLES &bull; ${Number(d.teacher_tokens || 0).toLocaleString()} TOKENS (${d.teacher_tok_per_sec} tok/s)</span></div>
+          <div class="dataset-list">
+            ${ds.map((it, idx) => `
+              <div class="ds-item">
+                <div style="color:#38bdf8;font-weight:800;">#${idx + 1} USER: ${esc(it.question)}</div>
+                <div style="color:#6ee7b7;margin-top:4px;">35B TEACHER TARGET: ${esc(it.answer)}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (activeStage === 3) {
+        const trPts = (d.loss_curve || []).filter((p) => typeof p.train_loss === 'number');
+        const startL = trPts.length ? trPts[0].train_loss : '—';
+        const endL = trPts.length ? trPts[trPts.length - 1].train_loss : '—';
+        body.innerHTML = `
+          <div class="kicker"><span>STAGE 3 &middot; REAL LOCAL WEIGHT TRAINING ON APPLE SILICON MLX</span><span style="color:#34d399;">ZERO CLOUD GPUS &bull; $0.00</span></div>
+          <div class="score-hero">
+            <div class="kpi-card"><div class="kpi-label">Gradient Steps</div><div class="kpi-val">${d.train_iters} iters</div></div>
+            <div class="kpi-card good"><div class="kpi-label">Train Loss Drop</div><div class="kpi-val">${startL} &rarr; ${endL}</div></div>
+            <div class="kpi-card"><div class="kpi-label">New Adapter Weight</div><div class="kpi-val">${d.adapter_mb} MB</div></div>
+            <div class="kpi-card"><div class="kpi-label">Local Train Time</div><div class="kpi-val">${d.train_wall_sec}s</div></div>
+          </div>
+          <div class="chart-wrap">${buildLossSvg(d.loss_curve || [])}</div>
+        `;
+      } else {
+        body.innerHTML = `
+          <div class="kicker"><span>STAGE 4 &middot; CLOSED-BOOK AFTER TRAINING (ZERO DOCS IN PROMPT)</span><span style="color:#34d399;">${d.before_score}/${d.total_questions} FAIL &rarr; ${d.after_score}/${d.total_questions} PASS @ ${d.student_tok_per_sec} tok/s</span></div>
+          <div class="score-hero">
+            <div class="kpi-card bad"><div class="kpi-label">Base 0.5B Before</div><div class="kpi-val">${d.before_score} / ${d.total_questions}</div></div>
+            <div class="kpi-card good"><div class="kpi-label">Trained 0.5B After</div><div class="kpi-val">${d.after_score} / ${d.total_questions}</div></div>
+            <div class="kpi-card"><div class="kpi-label">Model Shrink vs 35B</div><div class="kpi-val">${esc(d.size_ratio)}</div></div>
+            <div class="kpi-card good"><div class="kpi-label">Tiny 0.5B Speed</div><div class="kpi-val">${d.student_tok_per_sec} tok/s</div></div>
+          </div>
+          <div class="exam-list">
+            ${exam.map((r) => `
+              <div class="exam-row">
+                <div class="exam-head">
+                  <span class="code-name">${esc(r.code)}</span>
+                  <span style="font-size:12px;color:#94a3b8;font-weight:700;">No RAG, no manual pasted &mdash; baked into 0.5B weights (${d.adapter_mb} MB LoRA)</span>
+                </div>
+                <div class="compare-cols">
+                  <div class="ans-box ${r.before_passed ? 'pass' : 'fail'}">
+                    <div class="pill ${r.before_passed ? 'pass' : 'fail'}">BEFORE (BASE 0.5B &middot; ${r.before_passed ? 'PASS' : 'FAIL'})</div><br/>
+                    ${esc(r.before_answer)}
+                  </div>
+                  <div class="ans-box ${r.after_passed ? 'pass' : 'fail'}">
+                    <div class="pill ${r.after_passed ? 'pass' : 'fail'}">AFTER (TRAINED 0.5B &middot; ${r.after_passed ? 'PASS' : 'FAIL'})</div><br/>
+                    ${esc(r.after_answer)}
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+    }
+
+    async function poll() {
+      try {
+        const r = await fetch('/api/distill/state');
+        const d = await r.json();
+        renderState(d);
+        if (d.status === 'running') setTimeout(poll, 1500);
+      } catch (e) {
+        setTimeout(poll, 2000);
+      }
+    }
+    poll();
+  </script>
+</body>
+</html>

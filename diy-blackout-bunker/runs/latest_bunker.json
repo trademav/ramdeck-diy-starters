@@ -1,0 +1,77 @@
+{
+  "status": "completed",
+  "hub_display": "ramdeck.local:8420",
+  "wan_calls": 0,
+  "model_id": "Qwen3.5-35B-A3B-Q4_K_S",
+  "manuals_count": 3,
+  "chunks_count": 9,
+  "cases": [
+    {
+      "query": "Our power is out and the tap water is cloudy. How do I safely disinfect 1 gallon with 6% unscented bleach?",
+      "headline": "Disinfect Cloudy Water with 6% Bleach",
+      "steps": [
+        "Let cloudy water settle and filter through a clean cloth or coffee filter",
+        "Add 16 drops of 6% sodium hypochlorite bleach per 1 gallon of cloudy water",
+        "Stir thoroughly and let water stand for at least 30 minutes",
+        "Check for faint chlorine odor; if absent, repeat dose and wait another 15 minutes"
+      ],
+      "critical_warning": "Do not drink water lacking a faint chlorine odor after treatment",
+      "spoken_summary": "Filter cloudy water, then add 16 drops of 6% bleach per gallon. Wait 30 minutes for a faint chlorine smell before drinking.",
+      "source_file": "01_water_and_power_fema.md",
+      "source_section": "Unscented Household Bleach Disinfection",
+      "source_excerpt": "Use ONLY plain unscented household liquid chlorine bleach (no scents, dyes, thickeners, or splash-less additives). First let cloudy water settle and filter it through a clean cloth or coffee filter. For 6% sodium hypochlorite bleach: add 8 drops per 1 gallon of clear water, or 16 drops per 1 gallon of cloudy water. For 8.25% concentrated bleach: add 6 drops per 1 gallon of clear water, or 12 drops per 1 gallon of cloudy water. Stir thoroughly and let the water stand for at least 30 minutes before drinking. It should have a faint chlorine odor; if not, repeat the dose once and wait another 15 minutes.",
+      "audio_url": "/audio/case_01_water.wav",
+      "tokens": 744,
+      "wall_sec": 15.05,
+      "tok_per_sec": 11.8,
+      "id": "water",
+      "case_num": 1,
+      "label": "Cloudy Water + 6% Bleach"
+    },
+    {
+      "query": "Where can I safely run our portable gas generator during a storm blackout, and how do I refuel it?",
+      "headline": "Safe Generator Placement & Refueling",
+      "steps": [
+        "Place generator outdoors at least 20 feet from windows, doors, garage openings, or intake vents",
+        "Point exhaust away from the building",
+        "Turn generator completely off and let hot engine parts cool before adding fuel",
+        "Use heavy outdoor cords or an electrician-installed transfer switch; never plug into wall outlets"
+      ],
+      "critical_warning": "NEVER run a generator inside a house, basement, crawlspace, enclosed porch, or attached garage.",
+      "spoken_summary": "Place the generator outdoors at least 20 feet away from all openings. Turn it off and let parts cool before refueling.",
+      "source_file": "01_water_and_power_fema.md",
+      "source_section": "Portable Generator Carbon Monoxide & Backfeed Safety",
+      "source_excerpt": "Place a portable gas generator strictly outdoors at least 20 feet away from any home window, door, garage opening, or intake vent, with exhaust pointed away from the building. NEVER run a generator inside a house, basement, crawlspace, enclosed porch, or attached garage \u2014 even with doors or windows propped open. Turn the generator completely off and let hot engine parts cool before adding fuel. NEVER plug a generator directly into a household wall outlet or dryer receptacle (backfeeding endangers utility lineworkers); use heavy outdoor cords or an electrician-installed transfer switch.",
+      "audio_url": "/audio/case_02_generator.wav",
+      "tokens": 688,
+      "wall_sec": 8.74,
+      "tok_per_sec": 17.5,
+      "id": "generator",
+      "case_num": 2,
+      "label": "Portable Generator Placement"
+    },
+    {
+      "query": "Someone has severe arm bleeding that won't stop with direct pressure and cell service is dead. Where does a tourniquet go?",
+      "headline": "Apply Tourniquet 2-3 Inches Above Wound",
+      "steps": [
+        "Apply firm continuous direct pressure with both hands using clean cloth or sterile gauze",
+        "If bleeding persists, place commercial windlass tourniquet 2 to 3 inches above bleeding site closer to body",
+        "Pull strap tight and twist windlass rod until bright red bleeding stops completely",
+        "Lock rod in clip and write exact time applied clearly on strap or patient"
+      ],
+      "critical_warning": "Do NOT loosen or remove a tourniquet in the field once applied",
+      "spoken_summary": "Place the tourniquet 2 to 3 inches above the wound closer to the body. Twist the rod until bright red bleeding stops completely.",
+      "source_file": "03_wilderness_first_aid_basics.md",
+      "source_section": "Severe Bleeding & Tourniquet Placement",
+      "source_excerpt": "Call or dispatch emergency medical help as soon as communication is possible. First apply firm, continuous direct pressure directly onto the bleeding wound using a clean cloth or sterile gauze, pressing hard with both hands. For deep torso, neck, or shoulder junction wounds where a tourniquet cannot fit, pack gauze tightly into the bleeding cavity and hold constant pressure. For life-threatening arm or leg bleeding that does NOT stop with firm direct pressure, apply a commercial windlass tourniquet 2 to 3 inches above (closer to the body than) the bleeding site \u2014 NEVER place a tourniquet over a joint such as an elbow or knee. Pull the strap tight, twist the windlass rod until bright red bleeding stops completely, lock the rod in the clip, and write the exact time applied clearly on the strap or patient. Do NOT loosen or remove a tourniquet in the field once applied.",
+      "audio_url": "/audio/case_03_bleeding.wav",
+      "tokens": 779,
+      "wall_sec": 9.2,
+      "tok_per_sec": 20.0,
+      "id": "bleeding",
+      "case_num": 3,
+      "label": "Severe Arm Bleeding / Tourniquet"
+    }
+  ],
+  "error": ""
+}

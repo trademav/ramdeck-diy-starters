@@ -1,0 +1,181 @@
+{
+  "status": "completed",
+  "hub_display": "ramdeck.local:8420",
+  "cloud_uploads": 0,
+  "model_id": "Qwen3.5-35B-A3B-Q4_K_S",
+  "memories_indexed": 12,
+  "cases": [
+    {
+      "query": "What did Dave from Apex Roofing originally promise about price and warranty, and what changed by July?",
+      "headline": "Dave promised $3,400 and 10-year warranty but billed $4,850 with 2-year coverage",
+      "verdict": "Dave originally promised a $3,400 cap and 10-year transferable labor warranty on Feb 14 and May 9, 2026, but the July 18 invoice charged $4,850 with only 2-year coverage and unapproved surcharges.",
+      "contradiction_flag": "Dave dropped the 10-year warranty to 2 years and added $1,450 in unapproved fees ($850 ridge vent, $600 haul-away) without written change orders.",
+      "timeline": [
+        {
+          "date": "2026-02-14",
+          "file": "2026-02-14_voice_contractor_walkthrough.md",
+          "summary": "Dave promised $3,400 flat cap and 10-year transferable labor warranty with no hidden fees."
+        },
+        {
+          "date": "2026-05-09",
+          "file": "2026-05-09_meeting_roof_midpoint.md",
+          "summary": "Dave re-confirmed $3,400 total cap and 10-year workmanship coverage before final cleanup."
+        },
+        {
+          "date": "2026-07-18",
+          "file": "2026-07-18_invoice_apex_roofing.md",
+          "summary": "Invoice billed $4,850 with $1,450 unapproved surcharges and reduced warranty to 2 years."
+        }
+      ],
+      "spoken_brief": "Dave promised $3,400 and 10-year warranty in Feb and May, but billed $4,850 with 2-year coverage in July.",
+      "retrieved_logs": [
+        {
+          "file": "2026-02-14_voice_contractor_walkthrough.md",
+          "date": "2026-02-14",
+          "source_type": "Voice Note",
+          "title": "Voice Note \u2014 Contractor Walkthrough (Feb 14, 2026)",
+          "body": "Walked the south roof flashing with Dave from Apex Roofing this morning.\nHe checked the chimney step-flashing and said the full garage-to-porch tear-off and re-shingle will stay capped at a flat $3,400 all-in.\nHe specifically promised a 10-year transferable labor warranty on top of shingle materials and said no surprise dump fees or hidden deck-board markups would be added unless we approved them in writing first.",
+          "score": 16.34
+        },
+        {
+          "file": "2026-05-09_meeting_roof_midpoint.md",
+          "date": "2026-05-09",
+          "source_type": "Meeting Note",
+          "title": "Meeting Note \u2014 Apex Roofing Midpoint Check (May 9, 2026)",
+          "body": "Spoke briefly with Dave from Apex Roofing after shingle delivery dropped in the driveway.\nHe confirmed the south eaves decking looked solid with zero rot and no written change orders were needed.\nRe-confirmed the $3,400 total project cap and 10-year workmanship coverage before scheduling final crew cleanup.",
+          "score": 8.29
+        },
+        {
+          "file": "2026-07-18_invoice_apex_roofing.md",
+          "date": "2026-07-18",
+          "source_type": "Invoice / Receipt",
+          "title": "Final Invoice #AR-904 \u2014 Apex Roofing LLC (Jul 18, 2026)",
+          "body": "Billed to: Alex Mercer\nTotal Due: $4,850.00 (includes $850 \"extended ridge vent package\" and $600 haul-away surcharge; zero signed change order attached)\nWarranty Terms: 2-year limited labor workmanship coverage only; manufacturer defects excluded.\nNote: Payment due within 10 days of email receipt.",
+          "score": 11.09
+        }
+      ],
+      "audio_url": "/audio/memory_01_contractor.wav",
+      "tokens": 1146,
+      "wall_sec": 18.22,
+      "tok_per_sec": 21.7,
+      "id": "contractor",
+      "case_num": 1,
+      "label": "Contractor Price & Warranty Check"
+    },
+    {
+      "query": "Why might my left jaw be aching recently? Check anything I recorded earlier this year.",
+      "headline": "March warning ignored, June symptoms returned",
+      "verdict": "Dr. Patel identified a hairline crack on molar #19 on 2026-03-11, yet you dismissed the 2026-06-27 jaw ache as a pillow or sinus issue instead of the crack.",
+      "contradiction_flag": "You guessed a crooked pillow or sinus pressure in June despite Dr. Patel's specific March warning about the molar #19 crack and left jaw soreness.",
+      "timeline": [
+        {
+          "date": "2026-03-11",
+          "file": "2026-03-11_voice_dentist_visit.md",
+          "summary": "Dr. Patel diagnosed hairline crack on molar #19 and warned of left jaw soreness."
+        },
+        {
+          "date": "2026-06-27",
+          "file": "2026-06-27_voice_morning_walk.md",
+          "summary": "User reported dull left jaw ache and ear tightness, incorrectly attributing it to pillow or sinus."
+        },
+        {
+          "date": "2026-09-04",
+          "file": "2026-09-04_note_camp_checklist.md",
+          "summary": "User prepared ibuprofen for potential left jaw flare-up at altitude."
+        }
+      ],
+      "spoken_brief": "March 11th showed a crack on molar #19; June 27th you ignored this and blamed a pillow.",
+      "retrieved_logs": [
+        {
+          "file": "2026-03-11_voice_dentist_visit.md",
+          "date": "2026-03-11",
+          "source_type": "Voice Note",
+          "title": "Voice Note \u2014 Dentist Visit Post-Checkup (Mar 11, 2026)",
+          "body": "Just got out of Dr. Patel's dental exam.\nCleaning looked fine overall, except X-ray and bite test showed a tiny hairline craze crack on lower-left molar #19 plus mild nighttime clenching wear.\nDr. Patel warned not to chew ice on the left side and recommended ordering a fitted nightguard if left jaw soreness or ear tightness shows up over the summer.",
+          "score": 24.06
+        },
+        {
+          "file": "2026-06-27_voice_morning_walk.md",
+          "date": "2026-06-27",
+          "source_type": "Voice Note",
+          "title": "Voice Note \u2014 Morning Walk Journal (Jun 27, 2026)",
+          "body": "Woke up with that same dull ache along my left jawline again plus slight left ear tightness when yawning or sipping cold coffee.\nSuper annoying \u2014 maybe I slept crooked on the pillow again, or maybe sinus pressure? Keep forgetting to check if it comes back every morning this week.",
+          "score": 12.68
+        },
+        {
+          "file": "2026-09-04_note_camp_checklist.md",
+          "date": "2026-09-04",
+          "source_type": "Personal Note",
+          "title": "Note \u2014 Late Summer Camping Checklist (Sep 4, 2026)",
+          "body": "Pack headlamp batteries, wool socks, magnesium striker, two 1L water bottles, and ibuprofen in case that weird left jaw flare-up returns at altitude.\nRemember to pack extra wool layers and camp stove fuel before leaving town.",
+          "score": 3.96
+        }
+      ],
+      "audio_url": "/audio/memory_02_jaw.wav",
+      "tokens": 996,
+      "wall_sec": 13.32,
+      "tok_per_sec": 23.0,
+      "id": "jaw",
+      "case_num": 2,
+      "label": "Recurring Left Jaw Ache Clue"
+    },
+    {
+      "query": "Did I ever finish cancelling CloudSync Pro, and how much has it cost me?",
+      "headline": "CloudSync Pro never cancelled, $273 lost",
+      "verdict": "You failed to cancel CloudSync Pro by the February 4 deadline, resulting in seven consecutive $39 charges from February through August 2026 totaling $273.",
+      "contradiction_flag": "You explicitly noted on April 3 that you meant to cancel 'tonight' but the August 19 log confirms the subscription continued for five more months without action.",
+      "timeline": [
+        {
+          "date": "2026-01-22",
+          "file": "2026-01-22_voice_car_commute.md",
+          "summary": "Started 14-day trial and set deadline to cancel before February 4 to avoid $39/month auto-renewal."
+        },
+        {
+          "date": "2026-04-03",
+          "file": "2026-04-03_note_card_statement.md",
+          "summary": "Noted $39 CloudSync charge on April statement and promised to cancel that evening."
+        },
+        {
+          "date": "2026-08-19",
+          "file": "2026-08-19_voice_budget_check.md",
+          "summary": "Discovered seven consecutive $39 charges from February to August, confirming total cost of $273."
+        }
+      ],
+      "spoken_brief": "You missed the February 4 cancellation deadline, costing you $273 across seven months of charges.",
+      "retrieved_logs": [
+        {
+          "file": "2026-01-22_voice_car_commute.md",
+          "date": "2026-01-22",
+          "source_type": "Voice Note",
+          "title": "Voice Note \u2014 Car Commute Trial Reminder (Jan 22, 2026)",
+          "body": "Started the 14-day CloudSync Pro backup trial just to pull old raw camera folders off an external drive.\nMust cancel CloudSync Pro before February 4 so it does NOT auto-renew onto the $39 per month team plan.",
+          "score": 19.07
+        },
+        {
+          "file": "2026-04-03_note_card_statement.md",
+          "date": "2026-04-03",
+          "source_type": "Personal Note",
+          "title": "Note \u2014 April Card Statement Review (Apr 3, 2026)",
+          "body": "Quick skim on April statement charges: electric bill $142, grocery run $96, and another recurring $39.00 debit labeled \"CLOUDSYNC PRO*SUB\".\nMean to log into the CloudSync portal tonight after dinner to cancel it for good.",
+          "score": 15.46
+        },
+        {
+          "file": "2026-08-19_voice_budget_check.md",
+          "date": "2026-08-19",
+          "source_type": "Voice Note",
+          "title": "Voice Note \u2014 August Subscription Audit (Aug 19, 2026)",
+          "body": "Wait \u2014 scrolling through bank history while paying insurance and just spotted another $39 CloudSync Pro auto-charge in August too.\nLet me count: Feb, Mar, Apr, May, Jun, Jul, Aug \u2014 that is 7 straight months ($273 total) silently drained because I never clicked cancel back in February!",
+          "score": 17.2
+        }
+      ],
+      "audio_url": "/audio/memory_03_subscription.wav",
+      "tokens": 977,
+      "wall_sec": 13.0,
+      "tok_per_sec": 23.9,
+      "id": "subscription",
+      "case_num": 3,
+      "label": "CloudSync Subscription Drain"
+    }
+  ],
+  "error": ""
+}

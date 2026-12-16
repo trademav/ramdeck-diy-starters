@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAMDeck Dead Internet in a Box — 1 Boring Fact -> 7 Offline AI Bots</title>
+  <style>
+    :root {
+      --bg: #070c17;
+      --panel: #0d1526;
+      --panel-2: #111c33;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --emerald: #34d399;
+      --cyan: #38bdf8;
+      --crimson: #fb7185;
+      --amber: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: radial-gradient(circle at 20% 10%, #111f3a 0%, #070c17 64%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+    .app {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      padding: 16px 22px 22px;
+      gap: 14px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 20px;
+      background: rgba(13, 21, 38, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+    .brand-title {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+    .brand-title .deck { color: var(--emerald); }
+    .brand-sub {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cyan);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+    .telemetry-strip {
+      display: flex;
+      gap: 9px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .stat-chip {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+    .stat-chip strong { color: var(--emerald); font-size: 13px; }
+    .stat-chip.humans strong { color: var(--crimson); font-size: 14px; }
+    .stat-chip.zero strong { color: #fde047; }
+
+    .controls-bar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+    }
+    .seed-label {
+      font-size: 12px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--amber);
+      white-space: nowrap;
+    }
+    .seed-input {
+      flex: 1;
+      min-width: 260px;
+      background: #070b14;
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+      white-space: nowrap;
+    }
+    button:hover { border-color: var(--cyan); transform: translateY(-1px); }
+    button.primary { background: linear-gradient(135deg, #059669, #047857); border-color: rgba(52,211,153,0.65); }
+    button.xray-on { border-color: var(--crimson); background: rgba(244, 63, 94, 0.22); color: #fecdd3; }
+    button.wave-active { border-color: var(--cyan); background: rgba(56, 189, 248, 0.18); color: #bae6fd; }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 0.92fr 1.28fr;
+      gap: 14px;
+      flex: 1;
+      min-height: 0;
+      align-items: start;
+    }
+    .wire-panel {
+      background: var(--panel);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 16px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.34);
+    }
+    .seed-box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .kicker {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .kicker.cyan { color: var(--cyan); }
+    .kicker.amber { color: var(--amber); }
+    .kicker.crimson { color: #fda4af; }
+    .seed-text { font-size: 15px; font-weight: 700; color: #e2e8f0; margin: 0; line-height: 1.4; }
+    .headline-text { font-size: 26px; font-weight: 900; line-height: 1.22; color: #ffffff; margin: 0; }
+    .subhead-text { font-size: 15px; font-weight: 600; line-height: 1.45; color: #cbd5e1; margin: 0; }
+
+    .radio-box {
+      background: rgba(6, 78, 59, 0.25);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .radio-script { font-size: 14px; line-height: 1.45; color: #ecfdf5; font-weight: 600; margin: 0; }
+    audio { height: 32px; width: 100%; max-width: 340px; }
+
+    .directive-box {
+      background: linear-gradient(135deg, rgba(136, 19, 55, 0.36), rgba(30, 14, 29, 0.95));
+      border: 1.5px solid rgba(251, 113, 133, 0.65);
+      border-radius: 11px;
+      padding: 10px 13px;
+      font-size: 13px;
+      line-height: 1.42;
+      font-weight: 700;
+      color: #ffe4e6;
+    }
+
+    .feed-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .feed-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .feed-title {
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--emerald);
+      margin: 0;
+    }
+    .feed-scroll {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 670px;
+      overflow-y: auto;
+      padding-right: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(56, 189, 248, 0.38) rgba(15, 23, 42, 0.45);
+    }
+    .feed-scroll::-webkit-scrollbar { width: 6px; }
+    .feed-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.45); border-radius: 999px; }
+    .feed-scroll::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.38); border-radius: 999px; }
+
+    .post-card {
+      background: rgba(15, 23, 42, 0.84);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 13px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .post-card.wave2 {
+      border-left: 4px solid var(--cyan);
+      margin-left: 18px;
+    }
+    .post-card.irony {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(14, 42, 74, 0.48);
+    }
+    .post-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .post-who { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .handle { font-size: 15px; font-weight: 900; }
+    .role-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.15);
+      color: #cbd5e1;
+      text-transform: uppercase;
+    }
+    .reply-tag { font-size: 12px; font-weight: 700; color: var(--cyan); }
+    .synth-metrics {
+      font-size: 11px;
+      font-weight: 800;
+      color: #fcd34d;
+      background: rgba(120, 53, 15, 0.35);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      border-radius: 999px;
+      padding: 2px 9px;
+    }
+    .post-body { font-size: 15.5px; line-height: 1.42; font-weight: 600; color: #ffffff; margin: 0; }
+
+    @media (max-width: 1140px) {
+      .app { padding: 18px 20px 260px; gap: 14px; }
+      .main-grid { grid-template-columns: 1fr; flex: 0 0 auto; gap: 14px; }
+      .seed-text { font-size: 17px; }
+      .headline-text { font-size: 26px; }
+      .subhead-text { font-size: 17px; }
+      .post-body { font-size: 18px; line-height: 1.44; }
+      .feed-scroll { max-height: 615px; }
+      .post-card.wave2 { margin-left: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <div class="brand-title">RAM<span class="deck">Deck</span> &middot; <span style="font-size:20px;color:#cbd5e1;font-weight:700;">ramdeck.com</span></div>
+        <div class="brand-sub">DEAD INTERNET IN A BOX &bull; 1 BORING FACT &rarr; 7 OFFLINE AI BOTS</div>
+      </div>
+      <div class="telemetry-strip">
+        <div class="stat-chip">Hub: <strong id="t-hub">ramdeck.local:8420</strong></div>
+        <div class="stat-chip">Model: <strong id="t-model">Loading...</strong></div>
+        <div class="stat-chip humans">Real Humans: <strong id="t-humans">0</strong></div>
+        <div class="stat-chip">Active Bots: <strong id="t-bots">7</strong></div>
+        <div class="stat-chip">Tokens: <strong id="t-tokens">0</strong></div>
+        <div class="stat-chip zero">Cloud API: <strong>$0.00</strong></div>
+      </div>
+    </header>
+
+    <div class="controls-bar">
+      <span class="seed-label">Boring Seed Fact:</span>
+      <input id="seed-input" class="seed-input" type="text" value="City council approves a 3-block bike lane on Maple Street." />
+      <button id="btn-run" class="primary" type="button">Generate Offline Feed</button>
+      <button id="btn-xray" class="xray-on" type="button">Show Bot Strings: ON</button>
+      <button id="btn-w1" type="button">Wave 1</button>
+      <button id="btn-w2" class="wave-active" type="button">Wave 1 + 2 (Bot Fight)</button>
+    </div>
+
+    <main class="main-grid">
+      <section class="wire-panel">
+        <div class="seed-box">
+          <div class="kicker cyan"><span>1 &middot; REAL-WORLD INPUT (PLAIN FACT)</span><span>NO SLOP YET</span></div>
+          <p class="seed-text" id="seed-text">City council approves a 3-block bike lane on Maple Street.</p>
+        </div>
+
+        <div>
+          <div class="kicker amber"><span>2 &middot; MANUFACTURED BREAKING HEADLINE</span><span id="art-outlet">MAPLE WIRE BREAKING</span></div>
+          <h1 class="headline-text" id="art-headline">Loading synthetic newsroom...</h1>
+          <p class="subhead-text" id="art-subhead" style="margin-top:8px;"></p>
+        </div>
+
+        <div class="radio-box">
+          <div class="kicker" style="color:#6ee7b7;"><span>LOCAL KOKORO BREAKING BROADCAST</span><span id="art-voice">am_fenrir</span></div>
+          <p class="radio-script" id="art-script"></p>
+          <audio id="art-audio" controls preload="auto"></audio>
+        </div>
+
+        <div class="directive-box" id="editor-directive" style="display:none;"></div>
+      </section>
+
+      <section class="feed-panel">
+        <div class="feed-head">
+          <h2 class="feed-title">Synthetic Comment War Feed (Zero Real Humans)</h2>
+          <span style="font-size:12px;color:#94a3b8;font-weight:700;" id="feed-stats">0 bots</span>
+        </div>
+        <div class="feed-scroll" id="feed-scroll"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const qs = new URLSearchParams(window.location.search);
+    let xrayOn = qs.get('xray') !== '0';
+    let maxWave = qs.get('wave') === '1' ? 1 : 2;
+    let latestState = null;
+
+    const btnXray = document.getElementById('btn-xray');
+    const btnW1 = document.getElementById('btn-w1');
+    const btnW2 = document.getElementById('btn-w2');
+    const elSeedInput = document.getElementById('seed-input');
+    const elFeedScroll = document.getElementById('feed-scroll');
+
+    function syncControls() {
+      btnXray.textContent = `Show Bot Strings: ${xrayOn ? 'ON' : 'OFF'}`;
+      btnXray.classList.toggle('xray-on', xrayOn);
+      btnW1.classList.toggle('wave-active', maxWave === 1);
+      btnW2.classList.toggle('wave-active', maxWave === 2);
+    }
+    syncControls();
+
+    btnXray.addEventListener('click', () => {
+      xrayOn = !xrayOn;
+      syncControls();
+      if (latestState) renderState(latestState);
+    });
+    btnW1.addEventListener('click', () => {
+      maxWave = 1;
+      syncControls();
+      if (latestState) renderState(latestState);
+    });
+    btnW2.addEventListener('click', () => {
+      maxWave = 2;
+      syncControls();
+      if (latestState) renderState(latestState);
+    });
+    document.getElementById('btn-run').addEventListener('click', async () => {
+      await fetch('/api/sim/start', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({seed_fact: elSeedInput.value}),
+      });
+      poll();
+    });
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    }
+
+    function renderState(d) {
+      latestState = d;
+      document.getElementById('t-hub').textContent = d.hub_display || 'ramdeck.local:8420';
+      document.getElementById('t-model').textContent = d.model_id || 'Offline LLM';
+      document.getElementById('t-humans').textContent = String(d.real_humans ?? 0);
+      document.getElementById('t-bots').textContent = String(d.active_bots ?? 7);
+      document.getElementById('t-tokens').textContent = Number(d.total_tokens || 0).toLocaleString();
+      if (d.seed_fact) {
+        document.getElementById('seed-text').textContent = d.seed_fact;
+        elSeedInput.value = d.seed_fact;
+      }
+
+      const art = d.article;
+      const elDir = document.getElementById('editor-directive');
+      if (art) {
+        document.getElementById('art-outlet').textContent = art.outlet || 'MAPLE WIRE BREAKING';
+        document.getElementById('art-headline').textContent = art.headline || '';
+        document.getElementById('art-subhead').textContent = art.subhead || '';
+        document.getElementById('art-voice').textContent = art.voice_label || art.voice || '';
+        document.getElementById('art-script').textContent = `“${art.anchor_script || ''}”`;
+        const au = document.getElementById('art-audio');
+        if (art.audio_url && au.getAttribute('data-src') !== art.audio_url) {
+          au.setAttribute('data-src', art.audio_url);
+          au.src = art.audio_url;
+        }
+        if (xrayOn && art.hidden_objective) {
+          elDir.style.display = 'block';
+          elDir.innerHTML = `<div class="kicker crimson"><span>EDITOR BOT DIRECTIVE (HIDDEN)</span><span>BOT #1</span></div>${esc(art.hidden_objective)}`;
+        } else {
+          elDir.style.display = 'none';
+        }
+      }
+
+      const posts = (d.posts || []).filter((p) => (p.wave || 1) <= maxWave);
+      document.getElementById('feed-stats').textContent = `${posts.length} AI posts · ${d.avg_tok_per_sec || 0} tok/s · 0 real humans`;
+      const ordered = maxWave === 2 ? posts.slice().sort((a, b) => (b.wave - a.wave) || (a.id - b.id)) : posts;
+
+      elFeedScroll.innerHTML = ordered.map((p) => {
+        const cls = ['post-card'];
+        if (p.wave === 2) cls.push('wave2');
+        if (p.bot_id === 'skeptic' && p.wave === 2) cls.push('irony');
+        const dirBlock = xrayOn
+          ? `<div class="directive-box"><div class="kicker crimson"><span>BOT DIRECTIVE &middot; ${esc(p.tactic)}</span><span>KOKORO ${esc(p.voice)}</span></div>${esc(p.hidden_directive)}</div>`
+          : '';
+        const audBlock = p.audio_url ? `<audio controls preload="none" src="${esc(p.audio_url)}"></audio>` : '';
+        return `
+          <article class="${cls.join(' ')}">
+            <div class="post-top">
+              <div class="post-who">
+                <span class="handle" style="color:${esc(p.color)}">${esc(p.handle)}</span>
+                <span class="role-pill">${xrayOn ? esc(p.role) : 'Local User'}</span>
+                <span class="reply-tag">&rarr; ${esc(p.reply_to)} (Wave ${p.wave})</span>
+              </div>
+              <span class="synth-metrics">${xrayOn ? 'SYNTHETIC &middot; ' : ''}${p.synthetic_likes} likes &middot; ${p.synthetic_reposts} reposts</span>
+            </div>
+            <p class="post-body">${esc(p.post_text)}</p>
+            ${audBlock}
+            ${dirBlock}
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function poll() {
+      try {
+        const r = await fetch('/api/sim/state');
+        const d = await r.json();
+        renderState(d);
+        if (d.status === 'running') setTimeout(poll, 1200);
+      } catch (e) {
+        setTimeout(poll, 2000);
+      }
+    }
+    poll();
+  </script>
+</body>
+</html>
