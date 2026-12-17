@@ -1,6 +1,6 @@
 # RAMDeck DIY: Dead Internet in a Box (Offline Newsroom & Bot Swarm)
 
-Feed one boring civic sentence into your RAMDeck Hub and watch 7 offline AI personas manufacture a sensational radio alert, voice a breaking clip via Kokoro TTS, and fight each other in a threaded comment war while zero humans participate. Toggle **Show Bot Strings: ON / OFF** to switch between a realistic fake social thread and the hidden bot directives driving every post.
+Feed one boring civic sentence into your RAMDeck Hub and watch 7 offline AI personas manufacture a sensational radio alert, voice a breaking clip via built-in local speech, and fight each other in a threaded comment war while zero humans participate. Toggle **Show Bot Strings: ON / OFF** to switch between a realistic fake social thread and the hidden bot directives driving every post.
 
 ```bash
 python3 dead_internet_server.py --hub http://ramdeck.local:8420 --port 8766
@@ -15,7 +15,7 @@ Or click **Code -> Download ZIP** on GitHub and unzip into a folder on your lapt
 
 ## Step 2 — Prepare Your RAMDeck Hub
 1. Open `http://ramdeck.local:8420/dashboard/` in your browser (make sure the Hub pill reads **Model healthy**).
-2. In **Model Library**, load any `14B+` or `30B+` instruction GGUF model (tested live on `Qwen3.5-35B`) with Kokoro TTS active (`/v1/audio/speech`).
+2. In **Model Library**, load any `14B+` or `30B+` instruction GGUF model (tested live on `Qwen3.5-35B`) with built-in local speech active (`/v1/audio/speech`).
 3. If `ramdeck.local` does not resolve on your PC or Mac, copy the Hub IP shown in the Dashboard top bar and pass it to `--hub`.
 
 ## Step 3 — Prerequisites
