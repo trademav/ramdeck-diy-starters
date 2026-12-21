@@ -1,0 +1,57 @@
+{
+  "hub_url": "http://ramdeck.local:8420",
+  "api_key": "",
+  "model": "",
+  "alerts": {
+    "ntfy_topic": "",
+    "discord_webhook": "",
+    "telegram_bot_token": "",
+    "telegram_chat_id": "",
+    "desktop_notify": false
+  },
+  "watches": [
+    {
+      "id": "ddr5-ram-gpu-hunter",
+      "name": "DDR5 RAM & GPU Restock Hunter",
+      "category": "Deals & Hardware",
+      "enabled": true,
+      "interval_min": 15,
+      "min_score": 70,
+      "feeds": [
+        "https://slickdeals.net/newsearch.php?mode=frontpage&searcharea=deals&searchin=first&q=DDR5+RAM&rss=1",
+        "https://news.google.com/rss/search?q=(%22DDR5%22+OR+%22RTX+5090%22+OR+%22RTX+5080%22+OR+%22Mac+mini%22)+(deal+OR+restock+OR+price+drop+OR+sale)+when:7d&hl=en-US&gl=US&ceid=US:en",
+        "https://www.dealnews.com/c39/Computers/?rss=1"
+      ],
+      "criteria": "Alert ONLY on genuine retail deals, price drops, or MSRP restocks for desktop DDR5 RAM kits (32GB or 64GB), RTX 5080/5090 GPUs near MSRP, or Apple Mac mini discounts. REJECT laptops, monitors, cables, accessories, scalper markups, rumors, and generic opinion pieces.",
+      "private_notes": "Target: 64GB DDR5-6000 desktop UDIMM under $180, RTX 5090 at MSRP ($1,999), or Mac mini deals under $600."
+    },
+    {
+      "id": "stock-sec-catalyst-scout",
+      "name": "Stock Catalyst & SEC 8-K Filing Scout",
+      "category": "Markets & Filings",
+      "enabled": true,
+      "interval_min": 15,
+      "min_score": 75,
+      "feeds": [
+        "https://feeds.finance.yahoo.com/rss/2.0/headline?s=NVDA,AMD,MU,AAPL&region=US&lang=en-US",
+        "https://news.google.com/rss/search?q=(NVDA+OR+AMD+OR+MU+OR+TSM+OR+AAPL)+(earnings+OR+guidance+OR+%228-K%22+OR+%22insider+buying%22)+when:3d&hl=en-US&gl=US&ceid=US:en",
+        "https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&type=8-K&company=&dateb=&owner=include&start=0&count=10&output=atom"
+      ],
+      "criteria": "Alert ONLY on concrete fundamental catalysts for NVDA, AMD, MU, TSM, or AAPL (or major semiconductor supply chain peers): earnings surprises, revenue guidance revisions, major product launches, M&A, executive changes, or open-market insider buying. REJECT generic market recaps, opinion listicles, and routine administrative filings.",
+      "private_notes": "Private thesis (stays on home LAN): watching memory pricing cycle (MU) and AI GPU demand guidance (NVDA/AMD/TSM)."
+    },
+    {
+      "id": "ai-tech-launch-tracker",
+      "name": "AI & Local Model Release Tracker",
+      "category": "News & Launches",
+      "enabled": false,
+      "interval_min": 30,
+      "min_score": 75,
+      "feeds": [
+        "https://hnrss.org/frontpage?count=15"
+      ],
+      "criteria": "Alert ONLY on major open-source AI model releases, local inference breakthroughs, or major developer tool launches. REJECT hiring posts, political threads, opinion essays, and minor blog posts.",
+      "private_notes": ""
+    }
+  ]
+}

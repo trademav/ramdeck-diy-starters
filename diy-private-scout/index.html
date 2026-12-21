@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RAMDeck Private AI Scout</title>
+  <style>
+    :root {
+      --bg: #071017;
+      --panel: #0e1923;
+      --card: #12212e;
+      --border: rgba(191, 218, 201, 0.18);
+      --text: #e6eef5;
+      --muted: #93a7ba;
+      --accent: #9ef0c6;
+      --accent-dark: #062118;
+      --warm: #f3b562;
+      --danger: #f87171;
+      --blue: #7cc4fa;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at 12% 0%, rgba(16, 185, 129, 0.12), transparent 40%),
+                  radial-gradient(circle at 88% 8%, rgba(243, 181, 98, 0.08), transparent 36%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .shell { max-width: 1320px; margin: 0 auto; padding: 18px 20px 36px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
+    }
+    .brand-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .brand { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; }
+    .brand span { color: var(--warm); }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+      border: 1px solid var(--border); background: rgba(14, 25, 35, 0.9); color: var(--muted);
+    }
+    .pill.ok { color: var(--accent); border-color: rgba(158, 240, 198, 0.4); background: rgba(16, 185, 129, 0.12); }
+    .pill.bad { color: var(--danger); border-color: rgba(248, 113, 113, 0.4); background: rgba(248, 113, 113, 0.1); }
+    .pill.busy { color: var(--warm); border-color: rgba(243, 181, 98, 0.45); background: rgba(243, 181, 98, 0.12); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    button {
+      cursor: pointer; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-weight: 600; font-size: 0.84rem;
+      padding: 8px 13px; transition: transform .12s ease, border-color .12s ease;
+    }
+    button:hover:not(:disabled) { border-color: rgba(158, 240, 198, 0.5); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--warm));
+      color: var(--accent-dark); border: none; font-weight: 800;
+    }
+    .btn-ghost { background: transparent; }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; border-radius: 8px; }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px 16px; min-width: 0;
+    }
+    .kpi-label { font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+    .kpi-val { font-size: 1.7rem; font-weight: 800; margin-top: 4px; line-height: 1.1; }
+    .kpi-sub { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+    .kpi.alerts .kpi-val { color: var(--accent); }
+    .kpi.noise .kpi-val { color: var(--warm); }
+    .kpi.cost .kpi-val { color: var(--accent); }
+    .layout {
+      display: grid; grid-template-columns: 380px minmax(0, 1fr);
+      gap: 16px; align-items: start;
+    }
+    .panel {
+      background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; min-width: 0;
+    }
+    .panel-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .panel-head h2 { margin: 0; font-size: 1rem; }
+    .watch-list { display: flex; flex-direction: column; gap: 10px; }
+    .watch-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; min-width: 0;
+    }
+    .watch-card.disabled { opacity: 0.62; }
+    .watch-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .watch-title { font-weight: 700; font-size: 0.94rem; line-height: 1.3; }
+    .watch-cat {
+      display: inline-block; margin-top: 4px; font-size: 0.72rem; font-weight: 700;
+      color: var(--blue); background: rgba(124, 196, 250, 0.12);
+      padding: 2px 8px; border-radius: 999px;
+    }
+    .watch-meta { font-size: 0.77rem; color: var(--muted); margin: 8px 0; line-height: 1.4; }
+    .watch-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .switch { display: inline-flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--muted); cursor: pointer; flex-shrink: 0; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .toolbar-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .tab {
+      background: transparent; border: 1px solid transparent; color: var(--muted);
+      padding: 7px 14px; border-radius: 999px; font-weight: 700;
+    }
+    .tab.active { background: rgba(158, 240, 198, 0.12); border-color: rgba(158, 240, 198, 0.35); color: var(--accent); }
+    .tab.noise.active { background: rgba(243, 181, 98, 0.12); border-color: rgba(243, 181, 98, 0.38); color: var(--warm); }
+    .feed-list { display: flex; flex-direction: column; gap: 10px; }
+    .item-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 13px 15px; min-width: 0;
+    }
+    .item-card.is-alert { border-color: rgba(158, 240, 198, 0.38); }
+    .item-card.is-noise { border-color: rgba(243, 181, 98, 0.22); }
+    .item-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+    .item-title { font-weight: 700; font-size: 0.96rem; line-height: 1.35; color: #f4f8fb; text-decoration: none; }
+    .item-title:hover { color: var(--accent); text-decoration: underline; }
+    .score {
+      flex-shrink: 0; font-weight: 800; font-size: 0.8rem; padding: 3px 9px; border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+    .score.hi { color: var(--accent); border-color: rgba(158, 240, 198, 0.5); background: rgba(16, 185, 129, 0.14); }
+    .score.lo { color: var(--warm); border-color: rgba(243, 181, 98, 0.35); background: rgba(243, 181, 98, 0.1); }
+    .item-meta { font-size: 0.76rem; color: var(--muted); margin-bottom: 7px; }
+    .item-reason { font-size: 0.86rem; color: #d5e2ee; line-height: 1.45; margin-bottom: 6px; }
+    .item-bullets { margin: 6px 0 0 18px; padding: 0; color: #c7d6e4; font-size: 0.84rem; line-height: 1.45; }
+    .empty { color: var(--muted); font-size: 0.9rem; padding: 26px 12px; text-align: center; }
+    .err-banner {
+      display: none; margin-bottom: 14px; padding: 10px 14px; border-radius: 10px;
+      border: 1px solid rgba(248, 113, 113, 0.45); background: rgba(248, 113, 113, 0.12);
+      color: #fecaca; font-size: 0.84rem;
+    }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(4, 9, 14, 0.8); display: none;
+      align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 580px; max-height: 90vh; overflow-y: auto;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 20px;
+    }
+    .modal h3 { margin: 0 0 14px; font-size: 1.08rem; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.78rem; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+    .field input[type="text"], .field input[type="password"], .field input[type="number"], .field textarea {
+      width: 100%; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); padding: 9px 11px; font-size: 0.88rem; font-family: inherit;
+    }
+    .field textarea { min-height: 76px; resize: vertical; }
+    .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+    @media (max-width: 960px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .layout { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand-row">
+        <div class="brand">RAM<span>Deck</span> Private AI Scout</div>
+        <span class="pill" id="hub-pill"><span class="dot"></span> Connecting...</span>
+        <span class="pill busy" id="scan-pill" style="display:none;"><span class="dot"></span> Scanning...</span>
+      </div>
+      <div class="brand-row">
+        <button type="button" onclick="openSettings()">Hub &amp; Alerts Settings</button>
+        <button type="button" class="btn-ghost" onclick="resetHistory()">Clear Feed</button>
+      </div>
+    </header>
+
+    <div class="err-banner" id="err-banner"></div>
+
+    <section class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Items Screened</div>
+        <div class="kpi-val" id="kpi-screened">0</div>
+        <div class="kpi-sub">RSS, Atom, JSON &amp; Web</div>
+      </div>
+      <div class="kpi noise">
+        <div class="kpi-label">Noise Blocked</div>
+        <div class="kpi-val" id="kpi-blocked">0</div>
+        <div class="kpi-sub">Filtered out locally</div>
+      </div>
+      <div class="kpi alerts">
+        <div class="kpi-label">Real Alerts</div>
+        <div class="kpi-val" id="kpi-alerts">0</div>
+        <div class="kpi-sub">Matched your rules</div>
+      </div>
+      <div class="kpi cost">
+        <div class="kpi-label">Your API Cost</div>
+        <div class="kpi-val">$0.00</div>
+        <div class="kpi-sub" id="kpi-saved">Saved ~$0.00 vs cloud APIs</div>
+      </div>
+    </section>
+
+    <div class="layout">
+      <aside class="panel">
+        <div class="panel-head">
+          <h2>Active Watches &amp; Presets</h2>
+          <button type="button" class="btn-sm btn-primary" onclick="openWatchModal(null)">+ Custom Watch</button>
+        </div>
+        <div class="watch-list" id="watch-list"></div>
+      </aside>
+
+      <main class="panel">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <button type="button" class="btn-primary" id="btn-scan-all" onclick="triggerScan(null)">Scan All Active Now</button>
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.82rem;color:var(--muted);cursor:pointer;">
+              <input type="checkbox" id="chk-rescan"> Include previously seen
+            </label>
+          </div>
+          <span style="font-size:0.8rem;color:var(--muted);" id="scan-status-text">Idle</span>
+        </div>
+
+        <div class="tabs">
+          <button type="button" class="tab active" id="tab-alerts" onclick="setTab('alerts')">Real Alerts (0)</button>
+          <button type="button" class="tab noise" id="tab-blocked" onclick="setTab('blocked')">Filtered Noise (0)</button>
+        </div>
+
+        <div class="feed-list" id="feed-list">
+          <div class="empty">Click <strong>Scan All Active Now</strong> or a watch card's <strong>Scan Now</strong> button to screen live feeds locally.</div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-bg" id="settings-modal">
+    <div class="modal">
+      <h3>Hub &amp; Alert Channel Settings</h3>
+      <div class="field">
+        <label for="cfg-hub-url">RAMDeck Hub URL</label>
+        <input type="text" id="cfg-hub-url" placeholder="http://ramdeck.local:8420">
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="cfg-model">Model Override (blank = active model)</label>
+          <input type="text" id="cfg-model" placeholder="Auto-detect from Hub">
+        </div>
+        <div class="field">
+          <label for="cfg-api-key">Optional Hub API Key</label>
+          <input type="password" id="cfg-api-key" placeholder="Leave blank if open on LAN">
+        </div>
+      </div>
+      <div class="field">
+        <label for="cfg-ntfy">Free Phone Push via ntfy.sh Topic (optional)</label>
+        <input type="text" id="cfg-ntfy" placeholder="e.g. my-private-scout-topic">
+      </div>
+      <div class="field">
+        <label for="cfg-discord">Discord Webhook URL (optional)</label>
+        <input type="password" id="cfg-discord" placeholder="https://discord.com/api/webhooks/...">
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="cfg-tg-token">Telegram Bot Token (optional)</label>
+          <input type="password" id="cfg-tg-token" placeholder="123456:ABC...">
+        </div>
+        <div class="field">
+          <label for="cfg-tg-chat">Telegram Chat ID (optional)</label>
+          <input type="text" id="cfg-tg-chat" placeholder="e.g. 987654321">
+        </div>
+      </div>
+      <label style="display:inline-flex;align-items:center;gap:8px;font-size:0.84rem;color:var(--text);cursor:pointer;">
+        <input type="checkbox" id="cfg-desktop"> Enable macOS desktop notification popups
+      </label>
+      <div class="modal-actions">
+        <button type="button" onclick="sendTestAlert()">Send Test Alert</button>
+        <button type="button" onclick="closeModal('settings-modal')">Cancel</button>
+        <button type="button" class="btn-primary" onclick="saveSettings()">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Watch Editor Modal -->
+  <div class="modal-bg" id="watch-modal">
+    <div class="modal">
+      <h3 id="watch-modal-title">Edit Watch</h3>
+      <input type="hidden" id="w-id">
+      <div class="row2">
+        <div class="field">
+          <label for="w-name">Watch Name</label>
+          <input type="text" id="w-name" placeholder="e.g. Used GPU Deal Hunter">
+        </div>
+        <div class="field">
+          <label for="w-cat">Category Tag</label>
+          <input type="text" id="w-cat" placeholder="Deals &amp; Hardware">
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="w-interval">Check Every (minutes)</label>
+          <input type="number" id="w-interval" min="1" max="1440" value="15">
+        </div>
+        <div class="field">
+          <label for="w-score">Min Alert Score (0-100)</label>
+          <input type="number" id="w-score" min="0" max="100" value="70">
+        </div>
+      </div>
+      <div class="field">
+        <label for="w-feeds">Feed / Webpage URLs (one per line — RSS, Atom, JSON, or HTML)</label>
+        <textarea id="w-feeds" placeholder="https://example.com/feed.rss"></textarea>
+      </div>
+      <div class="field">
+        <label for="w-criteria">Plain-English Alert Criteria</label>
+        <textarea id="w-criteria" placeholder="Alert ONLY when... REJECT..."></textarea>
+      </div>
+      <div class="field">
+        <label for="w-notes">Private Notes / Watchlist Thesis (never leaves your LAN)</label>
+        <textarea id="w-notes" placeholder="Optional target prices, tickers, or context"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="btn-delete-watch" style="margin-right:auto;color:var(--danger);border-color:rgba(248,113,113,0.4);" onclick="deleteCurrentWatch()">Delete</button>
+        <button type="button" onclick="closeModal('watch-modal')">Cancel</button>
+        <button type="button" class="btn-primary" onclick="saveWatch()">Save Watch</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let appState = null;
+    let activeTab = "alerts";
+    let editingWatchId = null;
+
+    function esc(s) {
+      return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+
+    function shortModelName(m) {
+      if (!m) return "No model loaded";
+      const parts = String(m).split(/[\\/]/);
+      return parts[parts.length - 1].replace(/\.gguf$/i, "");
+    }
+
+    async function fetchState() {
+      const res = await fetch("/api/state");
+      appState = await res.json();
+      render();
+    }
+
+    function setTab(tab) {
+      activeTab = tab;
+      document.getElementById("tab-alerts").classList.toggle("active", tab === "alerts");
+      document.getElementById("tab-blocked").classList.toggle("active", tab === "blocked");
+      renderFeed();
+    }
+
+    function render() {
+      if (!appState) return;
+      const hub = appState.hub || {};
+      const hp = document.getElementById("hub-pill");
+      if (hub.online && hub.active_model) {
+        hp.className = "pill ok";
+        hp.innerHTML = `<span class="dot"></span> ${esc(shortModelName(hub.active_model))}`;
+      } else if (hub.online) {
+        hp.className = "pill busy";
+        hp.innerHTML = `<span class="dot"></span> Hub Online (load a model)`;
+      } else {
+        hp.className = "pill bad";
+        hp.innerHTML = `<span class="dot"></span> Hub Offline`;
+      }
+
+      const sp = document.getElementById("scan-pill");
+      const btnAll = document.getElementById("btn-scan-all");
+      sp.style.display = appState.scanning ? "inline-flex" : "none";
+      btnAll.disabled = !!appState.scanning;
+      document.getElementById("scan-status-text").textContent = appState.scan_status || "Idle";
+
+      const st = appState.stats || {};
+      document.getElementById("kpi-screened").textContent = st.items_screened || 0;
+      document.getElementById("kpi-blocked").textContent = st.noise_blocked || 0;
+      document.getElementById("kpi-alerts").textContent = st.matches_sent || 0;
+      document.getElementById("kpi-saved").textContent = `Saved ~$${Number(st.estimated_cloud_saved_usd || 0).toFixed(2)} vs cloud APIs`;
+
+      const err = document.getElementById("err-banner");
+      if (appState.last_error) {
+        err.style.display = "block";
+        err.textContent = appState.last_error;
+      } else {
+        err.style.display = "none";
+      }
+
+      document.getElementById("tab-alerts").textContent = `Real Alerts (${(appState.alerts || []).length})`;
+      document.getElementById("tab-blocked").textContent = `Filtered Noise (${(appState.blocked || []).length})`;
+
+      renderWatches();
+      renderFeed();
+    }
+
+    function renderWatches() {
+      const box = document.getElementById("watch-list");
+      const watches = (appState.config && appState.config.watches) || [];
+      if (!watches.length) {
+        box.innerHTML = '<div class="empty">No watches configured yet.</div>';
+        return;
+      }
+      box.innerHTML = watches.map(w => `
+        <div class="watch-card ${w.enabled ? "" : "disabled"}">
+          <div class="watch-top">
+            <div>
+              <div class="watch-title">${esc(w.name)}</div>
+              <span class="watch-cat">${esc(w.category)}</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" ${w.enabled ? "checked" : ""} onchange="toggleWatch('${esc(w.id)}', this.checked)">
+              ${w.enabled ? "On" : "Off"}
+            </label>
+          </div>
+          <div class="watch-meta">
+            ${(w.feeds || []).length} feed(s) &bull; Every ${esc(w.interval_min)}m &bull; Min score ${esc(w.min_score)}
+          </div>
+          <div class="watch-actions">
+            <button type="button" class="btn-sm btn-primary" ${appState.scanning ? "disabled" : ""} onclick="triggerScan('${esc(w.id)}')">Scan Now</button>
+            <button type="button" class="btn-sm" onclick="openWatchModal('${esc(w.id)}')">Edit Rule</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderFeed() {
+      const box = document.getElementById("feed-list");
+      const items = activeTab === "alerts" ? (appState.alerts || []) : (appState.blocked || []);
+      if (!items.length) {
+        box.innerHTML = activeTab === "alerts"
+          ? '<div class="empty">No matching alerts yet. Click <strong>Scan All Active Now</strong> to screen fresh items.</div>'
+          : '<div class="empty">No filtered noise recorded yet.</div>';
+        return;
+      }
+      box.innerHTML = items.map(it => {
+        const isAlert = activeTab === "alerts";
+        const bullets = (it.bullets || []).length
+          ? `<ul class="item-bullets">${it.bullets.map(b => `<li>${esc(b)}</li>`).join("")}</ul>`
+          : "";
+        const titleTxt = isAlert ? (it.headline || it.title) : it.title;
+        return `
+          <article class="item-card ${isAlert ? "is-alert" : "is-noise"}">
+            <div class="item-head">
+              <a class="item-title" href="${esc(it.link)}" target="_blank" rel="noopener">${esc(titleTxt)}</a>
+              <span class="score ${isAlert ? "hi" : "lo"}">${esc(it.score)}/100</span>
+            </div>
+            <div class="item-meta">${esc(it.watch_name)} &bull; ${esc(it.screened_at)}${it.published ? ` &bull; ${esc(it.published)}` : ""}</div>
+            <div class="item-reason">${isAlert ? "" : "<strong>Rejected:</strong> "}${esc(it.reason)}</div>
+            ${isAlert ? bullets : ""}
+          </article>
+        `;
+      }).join("");
+    }
+
+    async function triggerScan(watchId) {
+      const rescan = document.getElementById("chk-rescan").checked;
+      await fetch("/api/scan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ watch_id: watchId || "", max_items_per_feed: 3, rescan }),
+      });
+      await fetchState();
+    }
+
+    async function toggleWatch(id, enabled) {
+      const watches = (appState.config.watches || []).map(w => w.id === id ? Object.assign({}, w, { enabled }) : w);
+      await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ watches }),
+      });
+      await fetchState();
+    }
+
+    function openSettings() {
+      const c = appState.config || {};
+      const a = c.alerts || {};
+      document.getElementById("cfg-hub-url").value = c.hub_url || "";
+      document.getElementById("cfg-model").value = c.model || "";
+      document.getElementById("cfg-api-key").value = c.api_key || "";
+      document.getElementById("cfg-ntfy").value = a.ntfy_topic || "";
+      document.getElementById("cfg-discord").value = a.discord_webhook || "";
+      document.getElementById("cfg-tg-token").value = a.telegram_bot_token || "";
+      document.getElementById("cfg-tg-chat").value = a.telegram_chat_id || "";
+      document.getElementById("cfg-desktop").checked = !!a.desktop_notify;
+      document.getElementById("settings-modal").classList.add("open");
+    }
+
+    async function saveSettings() {
+      await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          hub_url: document.getElementById("cfg-hub-url").value.trim(),
+          model: document.getElementById("cfg-model").value.trim(),
+          api_key: document.getElementById("cfg-api-key").value.trim(),
+          alerts: {
+            ntfy_topic: document.getElementById("cfg-ntfy").value.trim(),
+            discord_webhook: document.getElementById("cfg-discord").value.trim(),
+            telegram_bot_token: document.getElementById("cfg-tg-token").value.trim(),
+            telegram_chat_id: document.getElementById("cfg-tg-chat").value.trim(),
+            desktop_notify: document.getElementById("cfg-desktop").checked,
+          },
+        }),
+      });
+      closeModal("settings-modal");
+      await fetchState();
+    }
+
+    async function sendTestAlert() {
+      await saveSettings();
+      const res = await fetch("/api/test-alert", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then(r => r.json());
+      alert(res.ok ? `Sent test alert via: ${res.sent_via.join(", ")}` : "No alert channel configured or delivery failed.");
+    }
+
+    function openWatchModal(id) {
+      editingWatchId = id;
+      const w = id ? (appState.config.watches || []).find(x => x.id === id) : null;
+      document.getElementById("watch-modal-title").textContent = w ? "Edit Watch" : "New Custom Watch";
+      document.getElementById("btn-delete-watch").style.display = w ? "inline-block" : "none";
+      document.getElementById("w-id").value = w ? w.id : "";
+      document.getElementById("w-name").value = w ? w.name : "";
+      document.getElementById("w-cat").value = w ? w.category : "Custom";
+      document.getElementById("w-interval").value = w ? w.interval_min : 15;
+      document.getElementById("w-score").value = w ? w.min_score : 70;
+      document.getElementById("w-feeds").value = w ? (w.feeds || []).join("\n") : "";
+      document.getElementById("w-criteria").value = w ? w.criteria : "";
+      document.getElementById("w-notes").value = w ? (w.private_notes || "") : "";
+      document.getElementById("watch-modal").classList.add("open");
+    }
+
+    async function saveWatch() {
+      const watches = [...(appState.config.watches || [])];
+      const name = document.getElementById("w-name").value.trim() || "Custom Watch";
+      const slug = document.getElementById("w-id").value.trim() || name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const entry = {
+        id: slug || `watch-${Date.now()}`,
+        name,
+        category: document.getElementById("w-cat").value.trim() || "Custom",
+        enabled: true,
+        interval_min: Number(document.getElementById("w-interval").value || 15),
+        min_score: Number(document.getElementById("w-score").value || 70),
+        feeds: document.getElementById("w-feeds").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean),
+        criteria: document.getElementById("w-criteria").value.trim(),
+        private_notes: document.getElementById("w-notes").value.trim(),
+      };
+      const idx = editingWatchId ? watches.findIndex(w => w.id === editingWatchId) : -1;
+      if (idx >= 0) watches[idx] = entry;
+      else watches.push(entry);
+      await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ watches }),
+      });
+      closeModal("watch-modal");
+      await fetchState();
+    }
+
+    async function deleteCurrentWatch() {
+      if (!editingWatchId) return;
+      const watches = (appState.config.watches || []).filter(w => w.id !== editingWatchId);
+      await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ watches }),
+      });
+      closeModal("watch-modal");
+      await fetchState();
+    }
+
+    async function resetHistory() {
+      await fetch("/api/reset-history", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      await fetchState();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    fetchState();
+    setInterval(fetchState, 2500);
+  </script>
+</body>
+</html>
