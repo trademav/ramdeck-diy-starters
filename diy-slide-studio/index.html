@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAMDeck Slide Studio — Private Local PowerPoint &amp; HTML Decks</title>
+<style>
+* { box-sizing: border-box; }
+:root {
+  --ui-bg: #070d18;
+  --ui-panel: #0e1626;
+  --ui-elev: #152138;
+  --ui-border: #253452;
+  --ui-text: #f8fafc;
+  --ui-muted: #9fb0c9;
+  --ui-accent: #34d399;
+  --ui-warm: #f5b85b;
+  --t-bg: #0b1220;
+  --t-surface: #131e33;
+  --t-alt: #192742;
+  --t-border: #2a3b5b;
+  --t-text: #f8fafc;
+  --t-muted: #a8b7cc;
+  --t-accent: #34d399;
+  --t-accent2: #f5b85b;
+  --t-accent-text: #071017;
+  --t-chart-alt: #38bdf8;
+  --t-zebra: #101a2c;
+}
+html, body {
+  margin: 0; padding: 0; height: 100%;
+  background: var(--ui-bg); color: var(--ui-text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  overflow: hidden;
+}
+button, select, input, textarea { font: inherit; color: inherit; }
+.app { display: flex; flex-direction: column; height: 100vh; min-width: 0; }
+
+/* Top bar */
+.topbar {
+  height: 58px; flex: 0 0 58px; display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 0 18px; background: var(--ui-panel); border-bottom: 1px solid var(--ui-border);
+}
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--ui-accent); flex: 0 0 10px; }
+.brand strong { font-size: 16px; letter-spacing: -0.01em; white-space: nowrap; }
+.brand span.sub { font-size: 12px; color: var(--ui-muted); white-space: nowrap; }
+.hub-pill {
+  padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  background: rgba(52,211,153,0.12); border: 1px solid rgba(52,211,153,0.35); color: var(--ui-accent);
+  white-space: nowrap; max-width: 280px; overflow: hidden; text-overflow: ellipsis;
+}
+.hub-pill.off { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.4); color: #fbbf24; }
+.top-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.btn {
+  height: 34px; padding: 0 13px; border-radius: 8px; border: 1px solid var(--ui-border);
+  background: var(--ui-elev); color: var(--ui-text); font-size: 12.5px; font-weight: 700;
+  cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
+}
+.btn:hover { border-color: var(--ui-accent); }
+.btn:disabled { opacity: 0.55; cursor: wait; }
+.btn-primary { background: linear-gradient(135deg, #34d399, #10b981); border-color: transparent; color: #05130f; }
+.btn-primary:hover { filter: brightness(1.06); }
+.btn-warm { background: rgba(245,184,91,0.16); border-color: rgba(245,184,91,0.45); color: var(--ui-warm); }
+select.ctrl {
+  height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--ui-border);
+  background: var(--ui-elev); font-size: 12.5px; font-weight: 600;
+}
+
+/* Main 3-pane studio */
+.workspace {
+  flex: 1; min-height: 0; display: grid;
+  grid-template-columns: 290px minmax(0, 1fr) 310px;
+}
+.rail-left, .rail-right {
+  background: var(--ui-panel); overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0;
+}
+.rail-left { border-right: 1px solid var(--ui-border); }
+.rail-right { border-left: 1px solid var(--ui-border); }
+.pane-sec {
+  background: var(--ui-elev); border: 1px solid var(--ui-border); border-radius: 10px; padding: 11px; display: flex; flex-direction: column; gap: 8px;
+}
+.pane-title { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ui-muted); display: flex; justify-content: space-between; align-items: center; }
+.lbl { font-size: 11.5px; color: var(--ui-muted); font-weight: 700; display: block; margin-bottom: 3px; }
+textarea.fld, input.fld, select.fld {
+  width: 100%; background: var(--ui-bg); border: 1px solid var(--ui-border); border-radius: 7px;
+  padding: 7px 9px; font-size: 12.5px; line-height: 1.4;
+}
+textarea.fld { resize: vertical; min-height: 76px; }
+.row2 { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 8px; }
+.dropzone {
+  border: 1px dashed rgba(52,211,153,0.45); border-radius: 8px; padding: 9px;
+  text-align: center; font-size: 11.5px; color: var(--ui-muted); cursor: pointer; background: rgba(52,211,153,0.04);
+}
+.dropzone:hover { border-color: var(--ui-accent); color: var(--ui-text); }
+
+/* Filmstrip */
+.filmstrip { display: flex; flex-direction: column; gap: 7px; }
+.thumb {
+  display: flex; gap: 8px; align-items: center; padding: 8px 9px; border-radius: 8px;
+  border: 1px solid var(--ui-border); background: var(--ui-bg); cursor: pointer; min-width: 0;
+}
+.thumb.active { border-color: var(--ui-accent); background: rgba(52,211,153,0.09); }
+.thumb-num {
+  flex: 0 0 24px; height: 24px; border-radius: 6px; background: var(--ui-elev);
+  display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: var(--ui-accent);
+}
+.thumb-meta { min-width: 0; flex: 1; }
+.thumb-meta strong { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.thumb-meta span { font-size: 10.5px; color: var(--ui-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.thumb-acts { display: flex; flex-direction: column; gap: 2px; }
+.mini-btn {
+  background: transparent; border: 0; color: var(--ui-muted); cursor: pointer; padding: 1px 4px; font-size: 11px;
+}
+.mini-btn:hover { color: var(--ui-text); }
+
+/* Center stage */
+.stage {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 20px 24px; gap: 12px; min-width: 0; overflow: auto;
+  background: radial-gradient(circle at top, rgba(52,211,153,0.06), transparent 55%), var(--ui-bg);
+}
+.slide-canvas {
+  width: 100%; max-width: 900px; aspect-ratio: 16 / 9; position: relative;
+  background: var(--t-bg); color: var(--t-text); border: 1px solid var(--t-border);
+  border-radius: 12px; overflow: hidden; padding: 30px 38px 18px;
+  display: flex; flex-direction: column; justify-content: space-between;
+  box-shadow: 0 20px 52px rgba(0,0,0,0.48);
+}
+.sc-accent-top { position: absolute; top: 0; left: 0; right: 0; height: 5px; background: var(--t-accent); }
+.sc-hero {
+  position: relative; flex: 1; display: flex; flex-direction: column; justify-content: center;
+  background: var(--t-surface); border: 1px solid var(--t-border); border-radius: 14px;
+  padding: 36px 46px; margin: 14px 0; overflow: hidden;
+}
+.sc-hero-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 9px; background: var(--t-accent); }
+.sc-pill {
+  align-self: flex-start; padding: 5px 12px; border-radius: 999px;
+  background: var(--t-alt); border: 1px solid var(--t-accent); color: var(--t-accent);
+  font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.sc-hero h1 { font-size: clamp(24px, 3vw, 34px); line-height: 1.12; margin: 14px 0 10px; }
+.sc-hero p { font-size: 15px; line-height: 1.38; color: var(--t-muted); margin: 0 0 16px; }
+.sc-hero .sc-pres { font-size: 11.5px; font-weight: 700; color: var(--t-accent2); }
+.sc-kicker { font-size: 9.5px; font-weight: 800; color: var(--t-accent); letter-spacing: 0.1em; text-transform: uppercase; }
+.sc-title { font-size: clamp(18px, 2.2vw, 23px); line-height: 1.14; margin: 4px 0 8px; font-weight: 800; }
+.sc-rule { width: 64px; height: 4px; border-radius: 3px; background: var(--t-accent); margin-bottom: 12px; }
+.sc-body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 11px; }
+.sc-kpi-grid { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 14px; }
+.sc-kpi {
+  background: var(--t-surface); border: 1px solid var(--t-border); border-top: 5px solid var(--t-accent);
+  border-radius: 10px; padding: 20px 14px; text-align: center; display: flex; flex-direction: column; gap: 6px;
+}
+.sc-kpi.alt { border-top-color: var(--t-accent2); }
+.sc-kpi .v { font-size: 28px; font-weight: 900; color: var(--t-accent); }
+.sc-kpi.alt .v { color: var(--t-accent2); }
+.sc-kpi .l { font-size: 12.5px; font-weight: 700; }
+.sc-kpi .s { font-size: 10.5px; color: var(--t-muted); line-height: 1.3; }
+.sc-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; height: 100%; }
+.sc-card {
+  background: var(--t-surface); border: 1px solid var(--t-border); border-top: 5px solid var(--t-accent);
+  border-radius: 10px; padding: 16px 18px; display: flex; flex-direction: column; gap: 9px; min-width: 0;
+}
+.sc-card.alt { border-top-color: var(--t-accent2); }
+.sc-card h3 { margin: 0; font-size: 14.5px; color: var(--t-accent); }
+.sc-card.alt h3 { color: var(--t-accent2); }
+.sc-card ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; line-height: 1.35; }
+.sc-chart-grid { display: grid; grid-template-columns: 1.3fr 0.95fr; gap: 16px; height: 100%; }
+.sc-bars { display: flex; flex-direction: column; justify-content: center; gap: 12px; flex: 1; }
+.sc-bar-row { display: grid; grid-template-columns: 100px minmax(0, 1fr) 52px; gap: 9px; align-items: center; }
+.sc-bar-lbl { font-size: 11px; font-weight: 700; color: var(--t-muted); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-bar-track { height: 20px; border-radius: 999px; background: var(--t-alt); overflow: hidden; }
+.sc-bar-fill { height: 100%; border-radius: 999px; background: var(--t-accent); }
+.sc-bar-fill.alt { background: var(--t-chart-alt); }
+.sc-bar-val { font-size: 11px; font-weight: 800; }
+.sc-tbl-wrap { border: 1px solid var(--t-border); border-radius: 9px; overflow: hidden; }
+.sc-tbl { width: 100%; border-collapse: collapse; }
+.sc-tbl th, .sc-tbl td { padding: 9px 11px; font-size: 11.5px; text-align: left; border-bottom: 1px solid var(--t-border); }
+.sc-tbl th { background: var(--t-alt); color: var(--t-accent); font-weight: 800; }
+.sc-tbl tr:nth-child(even) td { background: var(--t-zebra); }
+.sc-timeline { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 12px; }
+.sc-step { display: flex; flex-direction: column; gap: 8px; }
+.sc-step-pill { align-self: flex-start; padding: 4px 10px; border-radius: 999px; background: var(--t-accent); color: var(--t-accent-text); font-size: 9.5px; font-weight: 800; text-transform: uppercase; }
+.sc-step.alt .sc-step-pill { background: var(--t-accent2); }
+.sc-step-card { flex: 1; background: var(--t-surface); border: 1px solid var(--t-border); border-radius: 10px; padding: 13px; }
+.sc-step-card h4 { margin: 0 0 6px; font-size: 13px; }
+.sc-step-card p { margin: 0; font-size: 11px; color: var(--t-muted); line-height: 1.35; }
+.sc-take { display: flex; flex-direction: column; gap: 8px; }
+.sc-take-row { display: flex; align-items: center; gap: 12px; background: var(--t-surface); border: 1px solid var(--t-border); border-radius: 9px; padding: 9px 14px; font-size: 13px; }
+.sc-take-num { flex: 0 0 28px; height: 24px; border-radius: 6px; background: var(--t-accent); color: var(--t-accent-text); font-weight: 900; font-size: 10.5px; display: flex; align-items: center; justify-content: center; }
+.sc-take-row.alt .sc-take-num { background: var(--t-accent2); }
+.sc-band { background: var(--t-alt); border: 1px solid var(--t-border); border-radius: 8px; padding: 9px 13px; font-size: 11.5px; font-weight: 600; }
+.sc-foot { display: flex; justify-content: space-between; font-size: 9.5px; color: var(--t-muted); padding-top: 6px; }
+.stage-nav { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--ui-muted); }
+.status-msg { font-size: 12px; color: var(--ui-accent); min-height: 18px; }
+.status-msg.err { color: #f87171; }
+audio#rehearseAudio { width: 100%; height: 32px; margin-top: 4px; display: none; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <strong>RAMDeck Slide Studio</strong>
+      <span class="sub">100% Local &bull; Editable .pptx</span>
+      <span id="hubPill" class="hub-pill off">Checking Hub...</span>
+    </div>
+    <div class="top-actions">
+      <select id="themeSel" class="ctrl" aria-label="Slide theme">
+        <option value="obsidian">Obsidian Executive</option>
+        <option value="swiss">Clean Swiss Light</option>
+        <option value="clinical">Clinical / Research Slate</option>
+      </select>
+      <button id="exportHtmlBtn" class="btn" type="button">HTML / PDF Deck</button>
+      <button id="exportPptxBtn" class="btn btn-primary" type="button">Download .pptx</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- Left Rail: Source + Filmstrip -->
+    <aside class="rail-left">
+      <div class="pane-sec">
+        <div class="pane-title"><span>1. Private Sources</span></div>
+        <select id="sampleSel" class="fld" aria-label="Load sample brief"></select>
+        <label class="dropzone" for="fileInput">
+          Drop or pick .md, .txt, .csv, or .pdf (stays local)
+          <input id="fileInput" type="file" accept=".md,.txt,.csv,.tsv,.json,.pdf" style="display:none">
+        </label>
+        <textarea id="sourceText" class="fld" placeholder="Paste FlashBack notes, bullets, or CSV data..."></textarea>
+        <div class="row2">
+          <div>
+            <label class="lbl" for="audSel">Audience</label>
+            <select id="audSel" class="fld">
+              <option>Executive Brief</option>
+              <option>Clinical / Research Talk</option>
+              <option>Client Proposal</option>
+              <option>Technical Proposal</option>
+            </select>
+          </div>
+          <div>
+            <label class="lbl" for="countSel">Slides</label>
+            <select id="countSel" class="fld">
+              <option value="5">5 slides</option>
+              <option value="6">6 slides</option>
+              <option value="7" selected>7 slides</option>
+              <option value="8">8 slides</option>
+              <option value="10">10 slides</option>
+            </select>
+          </div>
+        </div>
+        <button id="genBtn" class="btn btn-primary" type="button" style="width:100%; justify-content:center;">Generate Deck Locally</button>
+        <div id="statusMsg" class="status-msg"></div>
+      </div>
+
+      <div class="pane-sec" style="flex:1;">
+        <div class="pane-title">
+          <span>2. Slides (<span id="slideCountLbl">0</span>)</span>
+          <button id="addSlideBtn" class="mini-btn" type="button" style="color:var(--ui-accent);font-weight:800;">+ Add</button>
+        </div>
+        <div id="filmstrip" class="filmstrip"></div>
+      </div>
+    </aside>
+
+    <!-- Center 16:9 Live Preview -->
+    <main class="stage">
+      <div id="canvas" class="slide-canvas"></div>
+      <div class="stage-nav">
+        <button id="prevSlide" class="btn" type="button">&larr; Prev</button>
+        <span id="stageCounter">Slide 1 / 1</span>
+        <button id="nextSlide" class="btn" type="button">Next &rarr;</button>
+      </div>
+    </main>
+
+    <!-- Right Inspector -->
+    <aside class="rail-right">
+      <div class="pane-sec">
+        <div class="pane-title"><span>3. Edit Selected Slide</span></div>
+        <div>
+          <label class="lbl" for="edLayout">Layout</label>
+          <select id="edLayout" class="fld">
+            <option value="title_hero">Title Hero</option>
+            <option value="kpi_metrics">KPI Metrics</option>
+            <option value="two_column">Two-Column Compare</option>
+            <option value="chart_insights">Bar Chart + Insights</option>
+            <option value="evidence_table">Evidence Table</option>
+            <option value="timeline">Timeline Steps</option>
+            <option value="takeaways">Numbered Takeaways</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl" for="edKicker">Eyebrow Label</label>
+          <input id="edKicker" class="fld" type="text">
+        </div>
+        <div>
+          <label class="lbl" for="edTitle">Headline</label>
+          <input id="edTitle" class="fld" type="text">
+        </div>
+        <div>
+          <label class="lbl" for="edSub">Subtitle / Bottom Summary</label>
+          <textarea id="edSub" class="fld" rows="3" style="min-height:76px;"></textarea>
+        </div>
+        <div id="dynamicFields"></div>
+        <div>
+          <label class="lbl" for="edCitation">Footer / Citation</label>
+          <input id="edCitation" class="fld" type="text">
+        </div>
+        <div>
+          <label class="lbl" for="edNotes">Speaker Notes</label>
+          <textarea id="edNotes" class="fld" style="min-height:70px;"></textarea>
+        </div>
+      </div>
+
+      <div class="pane-sec">
+        <div class="pane-title"><span>Local Hub Actions</span></div>
+        <input id="regenHint" class="fld" type="text" placeholder="e.g. Tighten to 3 crisp points">
+        <button id="regenBtn" class="btn btn-warm" type="button" style="width:100%; justify-content:center;">Regenerate Slide</button>
+        <button id="rehearseBtn" class="btn" type="button" style="width:100%; justify-content:center;">Rehearse Speaker Notes</button>
+        <audio id="rehearseAudio" controls></audio>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const THEME_MAP = {
+  obsidian: { bg:'#0b1220', surface:'#131e33', alt:'#192742', border:'#2a3b5b', text:'#f8fafc', muted:'#a8b7cc', accent:'#34d399', accent2:'#f5b85b', at:'#071017', ca:'#38bdf8', zebra:'#101a2c' },
+  swiss:    { bg:'#f8fafc', surface:'#ffffff', alt:'#eef2f6', border:'#cbd5e1', text:'#0f172a', muted:'#475569', accent:'#0f766e', accent2:'#d97706', at:'#ffffff', ca:'#0284c7', zebra:'#f1f5f9' },
+  clinical: { bg:'#f4f7fb', surface:'#ffffff', alt:'#e8eef7', border:'#c4d0e2', text:'#102a43', muted:'#486581', accent:'#1d4ed8', accent2:'#0d9488', at:'#ffffff', ca:'#0d9488', zebra:'#eff4fa' },
+};
+
+let deck = {
+  title: 'RAMDeck Slide Studio',
+  subtitle: 'Drop private notes or load a sample brief on the left to build an editable PowerPoint deck locally.',
+  presenter: 'Prepared locally with zero cloud uploads',
+  audience: 'Executive Brief',
+  theme: 'obsidian',
+  slides: [
+    { layout: 'title_hero', kicker: '', title: 'Private Local Slide Decks', subtitle: 'Turn FlashBack notes, CSVs, and private briefs into editable PowerPoint decks with zero cloud uploads.', citation: 'RAMDeck Add-on', speaker_notes: 'Load a sample brief or drop your own markdown notes on the left and click Generate Deck Locally.', bullets: [], metrics: [], left_title: '', left_bullets: [], right_title: '', right_bullets: [], chart_title: '', chart_unit: '', chart_bars: [], table_headers: [], table_rows: [], steps: [] }
+  ]
+};
+let selectedIdx = 0;
+
+function esc(v) {
+  return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function fmtNum(v) {
+  const n = Number(v || 0);
+  return Math.abs(n - Math.round(n)) < 1e-6 ? Math.round(n).toLocaleString() : n.toFixed(1);
+}
+function setStatus(msg, isErr=false) {
+  const el = document.getElementById('statusMsg');
+  el.textContent = msg || '';
+  el.classList.toggle('err', isErr);
+}
+function applyThemeVars(tKey) {
+  const t = THEME_MAP[tKey] || THEME_MAP.obsidian;
+  const r = document.documentElement.style;
+  r.setProperty('--t-bg', t.bg);
+  r.setProperty('--t-surface', t.surface);
+  r.setProperty('--t-alt', t.alt);
+  r.setProperty('--t-border', t.border);
+  r.setProperty('--t-text', t.text);
+  r.setProperty('--t-muted', t.muted);
+  r.setProperty('--t-accent', t.accent);
+  r.setProperty('--t-accent2', t.accent2);
+  r.setProperty('--t-accent-text', t.at);
+  r.setProperty('--t-chart-alt', t.ca);
+  r.setProperty('--t-zebra', t.zebra);
+}
+
+function renderCanvas() {
+  applyThemeVars(deck.theme);
+  const s = deck.slides[selectedIdx];
+  if (!s) return;
+  const total = deck.slides.length;
+  const foot = `<div class="sc-foot"><span>${esc(s.citation || deck.title)}</span><strong>${selectedIdx + 1} / ${total}</strong></div>`;
+  let inner = '';
+  if (s.layout === 'title_hero') {
+    inner = `<div class="sc-hero"><div class="sc-hero-bar"></div>
+      <span class="sc-pill">${esc(deck.audience || 'Executive Brief')}</span>
+      <h1>${esc(s.title)}</h1>
+      <p>${esc(s.subtitle || deck.subtitle)}</p>
+      <div class="sc-pres">${esc(deck.presenter || 'RAMDeck Slide Studio')}</div></div>`;
+  } else {
+    const head = `<div><div class="sc-kicker">${esc(s.kicker || 'SLIDE ' + (selectedIdx + 1))}</div>
+      <div class="sc-title">${esc(s.title)}</div><div class="sc-rule"></div></div>`;
+    let body = '';
+    if (s.layout === 'kpi_metrics') {
+      const ms = (s.metrics || []).slice(0, 4);
+      const cards = ms.map((m, i) => `<div class="sc-kpi ${i%2?'alt':''}"><div class="v">${esc(m.value)}</div><div class="l">${esc(m.label)}</div><div class="s">${esc(m.sub||'')}</div></div>`).join('');
+      body = `<div class="sc-kpi-grid" style="--n:${Math.max(1, ms.length)}">${cards}</div>` + (s.subtitle ? `<div class="sc-band">${esc(s.subtitle)}</div>` : '');
+    } else if (s.layout === 'two_column') {
+      const lb = (s.left_bullets || []).map(b => `<li>${esc(b)}</li>`).join('');
+      const rb = (s.right_bullets || []).map(b => `<li>${esc(b)}</li>`).join('');
+      body = `<div class="sc-two"><div class="sc-card"><h3>${esc(s.left_title || 'Current')}</h3><ul>${lb}</ul></div>
+        <div class="sc-card alt"><h3>${esc(s.right_title || 'Target')}</h3><ul>${rb}</ul></div></div>`;
+    } else if (s.layout === 'chart_insights') {
+      const bars = (s.chart_bars || []).slice(0, 6);
+      const maxV = Math.max(...bars.map(b => Number(b.value)||0), 1);
+      const u = s.chart_unit || '';
+      const bh = bars.map((b, i) => {
+        const pct = Math.max(8, Math.min(100, ((Number(b.value)||0) / maxV) * 100));
+        return `<div class="sc-bar-row"><span class="sc-bar-lbl">${esc(b.label)}</span>
+          <div class="sc-bar-track"><div class="sc-bar-fill ${i%2?'alt':''}" style="width:${pct.toFixed(1)}%"></div></div>
+          <span class="sc-bar-val">${fmtNum(b.value)}${esc(u)}</span></div>`;
+      }).join('');
+      const pts = (s.bullets || []).slice(0, 4).map(p => `<li>${esc(p)}</li>`).join('');
+      body = `<div class="sc-chart-grid"><div class="sc-card"><h3>${esc(s.chart_title || 'Breakdown')}</h3><div class="sc-bars">${bh}</div></div>
+        <div class="sc-card alt"><h3>Key Takeaways</h3><ul>${pts}</ul></div></div>`;
+    } else if (s.layout === 'evidence_table') {
+      const hs = (s.table_headers || []).map(h => `<th>${esc(h)}</th>`).join('');
+      const rs = (s.table_rows || []).map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+      body = `<div class="sc-tbl-wrap"><table class="sc-tbl"><thead><tr>${hs}</tr></thead><tbody>${rs}</tbody></table></div>` + (s.subtitle ? `<div class="sc-band">${esc(s.subtitle)}</div>` : '');
+    } else if (s.layout === 'timeline') {
+      const sts = (s.steps || []).slice(0, 4);
+      const sh = sts.map((st, i) => `<div class="sc-step ${i%2?'alt':''}"><span class="sc-step-pill">${esc(st.phase)}</span>
+        <div class="sc-step-card"><h4>${esc(st.title)}</h4><p>${esc(st.detail)}</p></div></div>`).join('');
+      body = `<div class="sc-timeline" style="--n:${Math.max(1, sts.length)}">${sh}</div>`;
+    } else {
+      const rows = (s.bullets || []).slice(0, 5).map((b, i) => `<div class="sc-take-row ${i%2?'alt':''}"><span class="sc-take-num">0${i+1}</span><span>${esc(b)}</span></div>`).join('');
+      body = `<div class="sc-take">${rows}</div>` + (s.subtitle ? `<div class="sc-band">${esc(s.subtitle)}</div>` : '');
+    }
+    inner = `${head}<div class="sc-body">${body}</div>`;
+  }
+  document.getElementById('canvas').innerHTML = `<div class="sc-accent-top"></div>${inner}${foot}`;
+  document.getElementById('stageCounter').textContent = `Slide ${selectedIdx + 1} / ${total}`;
+}
+
+function renderFilmstrip() {
+  document.getElementById('slideCountLbl').textContent = deck.slides.length;
+  const fs = document.getElementById('filmstrip');
+  fs.innerHTML = '';
+  deck.slides.forEach((s, idx) => {
+    const el = document.createElement('div');
+    el.className = 'thumb' + (idx === selectedIdx ? ' active' : '');
+    el.innerHTML = `
+      <div class="thumb-num">${idx + 1}</div>
+      <div class="thumb-meta"><strong>${esc(s.title || 'Untitled')}</strong><span>${esc((s.layout || '').replace('_',' '))}</span></div>
+      <div class="thumb-acts">
+        <button class="mini-btn" title="Move up" data-act="up">▲</button>
+        <button class="mini-btn" title="Delete" data-act="del">✕</button>
+      </div>`;
+    el.onclick = (e) => {
+      const act = e.target?.dataset?.act;
+      if (act === 'up' && idx > 0) {
+        const tmp = deck.slides[idx - 1]; deck.slides[idx - 1] = deck.slides[idx]; deck.slides[idx] = tmp;
+        selectedIdx = idx - 1;
+      } else if (act === 'del' && deck.slides.length > 1) {
+        deck.slides.splice(idx, 1);
+        selectedIdx = Math.max(0, Math.min(selectedIdx, deck.slides.length - 1));
+      } else {
+        selectedIdx = idx;
+      }
+      renderAll();
+    };
+    fs.appendChild(el);
+  });
+}
+
+function renderInspector() {
+  const s = deck.slides[selectedIdx];
+  if (!s) return;
+  document.getElementById('edLayout').value = s.layout;
+  document.getElementById('edKicker').value = s.kicker || '';
+  document.getElementById('edTitle').value = s.title || '';
+  document.getElementById('edSub').value = s.subtitle || '';
+  document.getElementById('edCitation').value = s.citation || '';
+  document.getElementById('edNotes').value = s.speaker_notes || '';
+
+  const dyn = document.getElementById('dynamicFields');
+  if (s.layout === 'kpi_metrics') {
+    const val = (s.metrics || []).map(m => `${m.value} | ${m.label} | ${m.sub || ''}`).join('\n');
+    dyn.innerHTML = `<label class="lbl">Metrics (Value | Label | Note, one per line)</label><textarea id="edDyn" class="fld">${esc(val)}</textarea>`;
+    document.getElementById('edDyn').oninput = (e) => {
+      s.metrics = e.target.value.split('\n').filter(Boolean).slice(0, 4).map(ln => {
+        const [v, l, sub] = ln.split('|').map(x => (x || '').trim());
+        return { value: v || '—', label: l || 'Metric', sub: sub || '' };
+      });
+      renderCanvas();
+    };
+  } else if (s.layout === 'two_column') {
+    dyn.innerHTML = `<label class="lbl">Left Title</label><input id="edLT" class="fld" value="${esc(s.left_title || '')}">
+      <label class="lbl" style="margin-top:6px;">Left Bullets (one per line)</label><textarea id="edLB" class="fld">${esc((s.left_bullets||[]).join('\n'))}</textarea>
+      <label class="lbl" style="margin-top:6px;">Right Title</label><input id="edRT" class="fld" value="${esc(s.right_title || '')}">
+      <label class="lbl" style="margin-top:6px;">Right Bullets (one per line)</label><textarea id="edRB" class="fld">${esc((s.right_bullets||[]).join('\n'))}</textarea>`;
+    document.getElementById('edLT').oninput = (e) => { s.left_title = e.target.value; renderCanvas(); };
+    document.getElementById('edRT').oninput = (e) => { s.right_title = e.target.value; renderCanvas(); };
+    document.getElementById('edLB').oninput = (e) => { s.left_bullets = e.target.value.split('\n').filter(Boolean); renderCanvas(); };
+    document.getElementById('edRB').oninput = (e) => { s.right_bullets = e.target.value.split('\n').filter(Boolean); renderCanvas(); };
+  } else if (s.layout === 'chart_insights') {
+    const bv = (s.chart_bars || []).map(b => `${b.label} | ${b.value}`).join('\n');
+    dyn.innerHTML = `<label class="lbl">Bars (Label | Number)</label><textarea id="edBars" class="fld">${esc(bv)}</textarea>
+      <label class="lbl" style="margin-top:6px;">Insight Bullets</label><textarea id="edPts" class="fld">${esc((s.bullets||[]).join('\n'))}</textarea>`;
+    document.getElementById('edBars').oninput = (e) => {
+      s.chart_bars = e.target.value.split('\n').filter(Boolean).slice(0, 6).map(ln => {
+        const [lbl, v] = ln.split('|').map(x => (x || '').trim());
+        return { label: lbl || 'Item', value: parseFloat(v) || 0 };
+      });
+      renderCanvas();
+    };
+    document.getElementById('edPts').oninput = (e) => { s.bullets = e.target.value.split('\n').filter(Boolean); renderCanvas(); };
+  } else if (s.layout === 'evidence_table') {
+    const tv = [(s.table_headers || []).join(' | ')].concat((s.table_rows || []).map(r => r.join(' | '))).join('\n');
+    dyn.innerHTML = `<label class="lbl">Table (row 1 = headers, pipe-separated)</label><textarea id="edTbl" class="fld">${esc(tv)}</textarea>`;
+    document.getElementById('edTbl').oninput = (e) => {
+      const lines = e.target.value.split('\n').filter(Boolean).map(l => l.split('|').map(x => x.trim()));
+      s.table_headers = lines[0] || ['Col 1'];
+      s.table_rows = lines.slice(1, 7);
+      renderCanvas();
+    };
+  } else if (s.layout === 'timeline') {
+    const sv = (s.steps || []).map(st => `${st.phase} | ${st.title} | ${st.detail}`).join('\n');
+    dyn.innerHTML = `<label class="lbl">Steps (Phase | Title | Detail)</label><textarea id="edSt" class="fld">${esc(sv)}</textarea>`;
+    document.getElementById('edSt').oninput = (e) => {
+      s.steps = e.target.value.split('\n').filter(Boolean).slice(0, 4).map(ln => {
+        const [p, t, d] = ln.split('|').map(x => (x || '').trim());
+        return { phase: p || 'Step', title: t || 'Milestone', detail: d || '' };
+      });
+      renderCanvas();
+    };
+  } else {
+    dyn.innerHTML = `<label class="lbl">Bullets (one per line)</label><textarea id="edBul" class="fld">${esc((s.bullets||[]).join('\n'))}</textarea>`;
+    document.getElementById('edBul').oninput = (e) => { s.bullets = e.target.value.split('\n').filter(Boolean); renderCanvas(); };
+  }
+}
+
+function renderAll() {
+  document.getElementById('themeSel').value = deck.theme;
+  renderFilmstrip();
+  renderCanvas();
+  renderInspector();
+}
+
+// Inspector base bindings
+document.getElementById('edLayout').onchange = (e) => { deck.slides[selectedIdx].layout = e.target.value; renderAll(); };
+document.getElementById('edKicker').oninput = (e) => { deck.slides[selectedIdx].kicker = e.target.value; renderCanvas(); };
+document.getElementById('edTitle').oninput = (e) => { deck.slides[selectedIdx].title = e.target.value; renderFilmstrip(); renderCanvas(); };
+document.getElementById('edSub').oninput = (e) => { deck.slides[selectedIdx].subtitle = e.target.value; renderCanvas(); };
+document.getElementById('edCitation').oninput = (e) => { deck.slides[selectedIdx].citation = e.target.value; renderCanvas(); };
+document.getElementById('edNotes').oninput = (e) => { deck.slides[selectedIdx].speaker_notes = e.target.value; };
+document.getElementById('themeSel').onchange = (e) => { deck.theme = e.target.value; renderCanvas(); };
+document.getElementById('prevSlide').onclick = () => { if (selectedIdx > 0) { selectedIdx--; renderAll(); } };
+document.getElementById('nextSlide').onclick = () => { if (selectedIdx < deck.slides.length - 1) { selectedIdx++; renderAll(); } };
+document.getElementById('addSlideBtn').onclick = () => {
+  deck.slides.push({ layout:'takeaways', kicker:'NEW SLIDE', title:'New Key Point', subtitle:'', bullets:['Add your key takeaway here.'], speaker_notes:'' });
+  selectedIdx = deck.slides.length - 1;
+  renderAll();
+};
+
+document.getElementById('fileInput').onchange = async (e) => {
+  const f = e.target.files?.[0];
+  if (!f) return;
+  setStatus(`Reading ${f.name}...`);
+  const buf = await f.arrayBuffer();
+  const b64 = btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const r = await fetch('/api/extract', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ filename:f.name, content_b64:b64 }) });
+  const j = await r.json();
+  if (!r.ok) { setStatus(j.error || 'Could not read file', true); return; }
+  document.getElementById('sourceText').value = j.text;
+  setStatus(`Loaded ${f.name} (${j.chars.toLocaleString()} chars)`);
+};
+
+document.getElementById('genBtn').onclick = async () => {
+  const btn = document.getElementById('genBtn');
+  btn.disabled = true;
+  setStatus('Planning slides on your local Hub...');
+  try {
+    const r = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        source_text: document.getElementById('sourceText').value,
+        audience: document.getElementById('audSel').value,
+        theme: document.getElementById('themeSel').value,
+        slide_count: Number(document.getElementById('countSel').value),
+      }),
+    });
+    const j = await r.json();
+    if (!r.ok) { setStatus(j.error || 'Generation failed', true); return; }
+    deck = j.deck;
+    selectedIdx = 0;
+    renderAll();
+    setStatus(`Built ${deck.slides.length} slides locally via ${j.model_used}`);
+  } catch (err) {
+    setStatus(err.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+document.getElementById('regenBtn').onclick = async () => {
+  const btn = document.getElementById('regenBtn');
+  btn.disabled = true;
+  setStatus('Rewriting selected slide locally...');
+  try {
+    const r = await fetch('/api/regenerate-slide', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        slide: deck.slides[selectedIdx],
+        instruction: document.getElementById('regenHint').value,
+        source_text: document.getElementById('sourceText').value,
+      }),
+    });
+    const j = await r.json();
+    if (!r.ok) { setStatus(j.error || 'Rewrite failed', true); return; }
+    deck.slides[selectedIdx] = j.slide;
+    renderAll();
+    setStatus('Slide updated locally.');
+  } catch (err) {
+    setStatus(err.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+async function downloadExport(endpoint, ext) {
+  setStatus(`Exporting ${ext}...`);
+  const r = await fetch(endpoint, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ deck }) });
+  if (!r.ok) { const j = await r.json().catch(()=>({})); setStatus(j.error || 'Export failed', true); return; }
+  const blob = await r.blob();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (deck.title || 'ramdeck-deck').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') + ext;
+  document.body.appendChild(a); a.click(); a.remove();
+  setStatus(`Downloaded ${a.download}`);
+}
+document.getElementById('exportPptxBtn').onclick = () => downloadExport('/api/export/pptx', '.pptx');
+document.getElementById('exportHtmlBtn').onclick = () => downloadExport('/api/export/html', '.html');
+
+document.getElementById('rehearseBtn').onclick = async () => {
+  const txt = deck.slides[selectedIdx]?.speaker_notes || '';
+  if (!txt.trim()) { setStatus('Add speaker notes first.', true); return; }
+  setStatus('Synthesizing local rehearsal audio...');
+  const r = await fetch('/api/rehearse', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ text:txt }) });
+  if (!r.ok) { const j = await r.json().catch(()=>({})); setStatus(j.error || 'Local voice unavailable.', true); return; }
+  const blob = await r.blob();
+  const aud = document.getElementById('rehearseAudio');
+  aud.src = URL.createObjectURL(blob);
+  aud.style.display = 'block';
+  aud.play().catch(()=>{});
+  setStatus('Playing built-in local voice rehearsal.');
+};
+
+window.__loadDeckForPreview = (d) => { deck = d; selectedIdx = 0; renderAll(); };
+
+async function boot() {
+  try {
+    const h = await (await fetch('/api/health')).json();
+    const pill = document.getElementById('hubPill');
+    if (h.ok && h.active_model) {
+      pill.textContent = `Hub Ready · ${h.active_model}`;
+      pill.classList.remove('off');
+    } else {
+      pill.textContent = h.error ? 'Hub Offline' : 'No Model Loaded';
+      pill.classList.add('off');
+    }
+  } catch (_) {}
+  try {
+    const s = await (await fetch('/api/samples')).json();
+    const sel = document.getElementById('sampleSel');
+    sel.innerHTML = '<option value="">Load a sample brief...</option>' + (s.samples || []).map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+    sel.onchange = () => {
+      const hit = (s.samples || []).find(x => x.id === sel.value);
+      if (!hit) return;
+      document.getElementById('sourceText').value = hit.text;
+      document.getElementById('audSel').value = hit.audience;
+      document.getElementById('themeSel').value = hit.theme;
+      document.getElementById('countSel').value = String(hit.slide_count);
+      deck.theme = hit.theme;
+      renderCanvas();
+      setStatus(`Loaded sample: ${hit.name}`);
+    };
+    if (s.samples?.[0] && !document.getElementById('sourceText').value) {
+      document.getElementById('sourceText').value = s.samples[0].text;
+    }
+  } catch (_) {}
+  renderAll();
+}
+boot();
+</script>
+</body>
+</html>
