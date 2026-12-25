@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My First RAMDeck App</title>
+<style>
+  :root {
+    --bg: #0b1220;
+    --card: #131e33;
+    --inset: #080f1d;
+    --line: #283a59;
+    --text: #f8fafc;
+    --muted: #a6b7cc;
+    --accent: #34d399;
+    --accent-dark: #052e23;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 28px 18px;
+  }
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 26px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
+  }
+  h1 { margin: 0 0 6px; font-size: 24px; line-height: 1.25; }
+  .sub { margin: 0 0 18px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .status {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    background: rgba(52, 211, 153, 0.14);
+    border: 1px solid rgba(52, 211, 153, 0.4);
+    color: var(--accent);
+  }
+  .status.preview {
+    background: rgba(245, 190, 98, 0.14);
+    border-color: rgba(245, 190, 98, 0.42);
+    color: #f6cc7b;
+  }
+  textarea {
+    width: 100%;
+    min-height: 108px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--inset);
+    color: var(--text);
+    padding: 13px 14px;
+    font: inherit;
+    font-size: 15px;
+    line-height: 1.5;
+    resize: vertical;
+  }
+  textarea:focus { outline: 2px solid rgba(52, 211, 153, 0.45); border-color: var(--accent); }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+  button {
+    padding: 10px 18px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    font: inherit;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+  }
+  button.primary { background: var(--accent); color: var(--accent-dark); }
+  button.secondary { background: transparent; color: var(--text); border-color: var(--line); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.is-busy:disabled { cursor: wait; }
+  .hint { font-size: 13px; color: #f6cc7b; min-height: 18px; margin-top: 8px; }
+  .out {
+    margin-top: 14px;
+    white-space: pre-wrap;
+    background: var(--inset);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px;
+    font-size: 15px;
+    line-height: 1.6;
+    color: #e2e8f0;
+    min-height: 68px;
+  }
+  .foot { margin-top: 18px; font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>My First RAMDeck App</h1>
+    <p class="sub">One simple file you can turn into anything you need. Ask any AI chat to change the title, inputs or replies for your life.</p>
+    <div id="statusBadge" class="status">Checking your Hub...</div>
+
+    <textarea id="prompt" placeholder="Write a question or paste a note..."></textarea>
+
+    <div class="actions">
+      <button id="askBtn" class="primary" type="button">Ask</button>
+      <button id="speakBtn" class="secondary" type="button" disabled title="Get an answer first to hear it read aloud">Read Aloud</button>
+    </div>
+    <div id="hint" class="hint" aria-live="polite"></div>
+
+    <div id="out" class="out">Your answer will appear here.</div>
+    <audio id="player" hidden></audio>
+    <p class="foot">Made to remix. Drop your custom version into Apps &rarr; + Load Custom App on your RAMDeck Hub.</p>
+  </div>
+
+  <script>
+    const statusBadge = document.getElementById('statusBadge');
+    const promptEl = document.getElementById('prompt');
+    const askBtn = document.getElementById('askBtn');
+    const speakBtn = document.getElementById('speakBtn');
+    const hintEl = document.getElementById('hint');
+    const outEl = document.getElementById('out');
+    const player = document.getElementById('player');
+
+    let activeModel = '';
+    let lastAnswer = '';
+    let previewMode = false;
+
+    async function boot() {
+      if (!window.RAMDeck) {
+        previewMode = true;
+        statusBadge.textContent = 'Preview Mode — ready to customize! Drop into + Load Custom App on your Hub to run live.';
+        statusBadge.classList.add('preview');
+        return;
+      }
+      try {
+        const info = await window.RAMDeck.getHubInfo();
+        activeModel = info.active_model || (info.models && info.models[0]) || '';
+        statusBadge.textContent = activeModel
+          ? 'Connected to ' + activeModel
+          : 'Connected — load a model in Model Library first.';
+      } catch (err) {
+        statusBadge.textContent = 'Could not reach your Hub yet.';
+        statusBadge.classList.add('preview');
+      }
+    }
+
+    askBtn.addEventListener('click', async () => {
+      const text = promptEl.value.trim();
+      if (!text) {
+        hintEl.textContent = 'Type a question or paste a note first.';
+        promptEl.focus();
+        return;
+      }
+      hintEl.textContent = '';
+      askBtn.disabled = true;
+      askBtn.classList.add('is-busy');
+      outEl.textContent = 'Thinking...';
+      try {
+        if (previewMode) {
+          await new Promise((r) => setTimeout(r, 350));
+          lastAnswer = 'Sample preview reply for: "' + text + '"\n\nEverything works! Drop this file into Apps -> + Load Custom App on your RAMDeck Hub to run it with your own AI model and voice.';
+          outEl.textContent = lastAnswer;
+          speakBtn.disabled = true;
+          speakBtn.title = 'Voice playback works once loaded inside your RAMDeck Hub';
+          return;
+        }
+        const res = await window.RAMDeck.chat({
+          model: activeModel,
+          messages: [
+            { role: 'system', content: 'Give a clear, friendly, practical answer in plain English.' },
+            { role: 'user', content: text }
+          ],
+          temperature: 0.3,
+          max_tokens: 500
+        });
+        lastAnswer = (res.choices && res.choices[0] && res.choices[0].message && res.choices[0].message.content) || 'No reply came back.';
+        outEl.textContent = lastAnswer;
+        speakBtn.disabled = !lastAnswer.trim();
+        speakBtn.title = 'Read this answer aloud with your Hub voice';
+      } catch (err) {
+        outEl.textContent = 'Something went wrong: ' + (err.message || err);
+      } finally {
+        askBtn.disabled = false;
+        askBtn.classList.remove('is-busy');
+      }
+    });
+
+    speakBtn.addEventListener('click', async () => {
+      if (!lastAnswer.trim() || previewMode) return;
+      speakBtn.disabled = true;
+      speakBtn.classList.add('is-busy');
+      hintEl.textContent = 'Preparing audio...';
+      try {
+        const res = await window.RAMDeck.speak(lastAnswer.slice(0, 700), 'am_fenrir');
+        player.src = res.dataUrl;
+        await player.play();
+        hintEl.textContent = '';
+      } catch (err) {
+        hintEl.textContent = 'Voice unavailable: ' + (err.message || err);
+      } finally {
+        speakBtn.disabled = false;
+        speakBtn.classList.remove('is-busy');
+      }
+    });
+
+    boot();
+  </script>
+</body>
+</html>
