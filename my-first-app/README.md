@@ -12,9 +12,9 @@ Save `my-first-app.html` to your computer. Double-click it anytime to preview ho
 ### 2. Ask Any AI Chat to Make It Yours
 Open any AI chat (even your own RAMDeck Hub), paste the contents of `my-first-app.html` and add one plain sentence describing what you want. Here are three easy ideas to copy:
 
-- **Garage Maintenance Log:** `"Turn this starter file into a Garage Maintenance Log that tracks oil changes, mileage and repair costs"`
+- **Private Budget & Card Leak Finder:** `"Turn this starter file into a Private Budget and Card Leak Finder that reads credit card CSV statements, flags sneaky recurring charges and summarizes spending by category"`
 - **Lease Checker:** `"Turn this starter file into a Lease Checker that flags auto-renew clauses, surprise fees and drafts a polite reply"`
-- **Study Quiz:** `"Turn this starter file into a Study Quiz that turns pasted class notes into flashcards and reads questions aloud"`
+- **Medical Bill Checker:** `"Turn this starter file into a Medical Bill Checker that spots duplicate charges, explains confusing codes in plain English and drafts an itemized-bill dispute note"`
 
 Save the reply as a new `.html` file on your computer.
 
