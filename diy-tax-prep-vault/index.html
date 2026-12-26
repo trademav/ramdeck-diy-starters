@@ -1,0 +1,1342 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tax Prep Vault</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #060b16;
+      --panel: rgba(13, 23, 44, 0.94);
+      --soft: #091326;
+      --soft-2: #0f1d38;
+      --line: rgba(56, 189, 248, 0.2);
+      --line-soft: #1e3356;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --rose: #fb7185;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 12% 14%, rgba(16, 185, 129, 0.12), transparent 40%),
+        radial-gradient(circle at 88% 10%, rgba(56, 189, 248, 0.14), transparent 42%),
+        var(--bg);
+      color: var(--text);
+      padding: 16px 18px 28px;
+      overflow-x: hidden;
+    }
+    .shell { max-width: 1440px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px 18px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line);
+    }
+    .brand-title h1 { margin: 0; font-size: 21px; letter-spacing: -0.02em; }
+    .brand-title p { margin: 4px 0 0; font-size: 13px; color: var(--muted); line-height: 1.4; }
+    .status-meta {
+      font-size: 12.5px; font-weight: 700; color: #6ee7b7; white-space: nowrap;
+      padding: 6px 0 6px 12px; border-left: 3px solid var(--green);
+    }
+    .status-meta.warn { color: #fde68a; border-left-color: var(--amber); }
+
+    .grid { display: grid; grid-template-columns: 0.94fr 1.26fr; gap: 14px; align-items: start; }
+    .col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+      padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0;
+    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .card h2 { margin: 0; font-size: 15.5px; font-weight: 700; letter-spacing: -0.01em; }
+    .card-note { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button {
+      padding: 9px 13px; border-radius: 9px; border: 1px solid #2b4570; background: #142442;
+      color: #f8fafc; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+    button:hover:not(:disabled) { background: #1c335c; }
+    button.primary {
+      background: linear-gradient(135deg, #34d399, #10b981); border-color: transparent; color: #05130f;
+    }
+    button.primary:hover:not(:disabled) { filter: brightness(1.06); }
+    button.secondary {
+      background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.42); color: #bae6fd;
+    }
+    button.secondary:hover:not(:disabled) { background: rgba(56, 189, 248, 0.24); }
+    button.ghost { background: transparent; border-color: #294066; color: #cbd5e1; }
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+    button.is-busy:disabled { cursor: wait; opacity: 0.72; }
+
+    .dropzone {
+      border: 1.5px dashed rgba(56, 189, 248, 0.42); border-radius: 10px; background: rgba(9, 19, 38, 0.78);
+      padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      flex-wrap: wrap; transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .dropzone.dragover { border-color: #34d399; background: rgba(16, 185, 129, 0.1); }
+    .dropzone span { font-size: 12.5px; color: #cbd5e1; }
+    .file-list { display: flex; flex-direction: column; gap: 5px; }
+    .file-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 12px; color: #cbd5e1; padding: 6px 10px; background: var(--soft);
+      border: 1px solid var(--line-soft); border-radius: 8px;
+    }
+    .file-item strong { color: #f8fafc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-item span { color: var(--muted); white-space: nowrap; }
+
+    textarea, input[type="number"], input[type="text"], select {
+      width: 100%; border-radius: 9px; border: 1px solid #263d64; background: var(--soft);
+      color: #f1f5f9; font: inherit; font-size: 13px; padding: 9px 11px; min-width: 0;
+    }
+    textarea {
+      min-height: 195px; resize: vertical; line-height: 1.48;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px;
+    }
+    textarea:focus, input:focus, select:focus { outline: 2px solid rgba(56, 189, 248, 0.5); outline-offset: 1px; }
+
+    .status-line { font-size: 12.5px; font-weight: 600; color: #93c5fd; min-height: 18px; line-height: 1.4; }
+    .status-line.ok { color: #6ee7b7; }
+    .status-line.err { color: #fca5a5; }
+    .status-line.warn { color: #fde68a; }
+
+    .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .field label { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+    .field.full { grid-column: 1 / -1; }
+
+    .sliders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+    .slider-item { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .slider-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; }
+    .slider-top label { color: #cbd5e1; font-weight: 600; }
+    .slider-top output { color: #34d399; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: #10b981; cursor: pointer; margin: 2px 0; }
+
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .kpi {
+      background: var(--soft); border: 1px solid var(--line-soft); border-radius: 12px;
+      padding: 12px 13px; min-width: 0;
+    }
+    .kpi span {
+      display: block; font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--muted); line-height: 1.25;
+    }
+    .kpi strong {
+      display: block; margin-top: 5px; font-size: 19px; color: #ffffff;
+      font-variant-numeric: tabular-nums; word-break: break-word;
+    }
+    .kpi small { display: block; margin-top: 3px; font-size: 11px; color: var(--muted); line-height: 1.3; }
+    .kpi strong.green { color: #34d399; }
+    .kpi strong.cyan { color: #38bdf8; }
+    .kpi strong.amber { color: #fbbf24; }
+    .kpi strong.rose { color: #fb7185; }
+
+    .ded-banner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 13px; border-radius: 10px; background: var(--soft-2); border: 1px solid var(--line-soft);
+      font-size: 12.5px; color: #e2e8f0;
+    }
+    .ded-banner strong { color: #34d399; }
+
+    .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .chart-box {
+      background: var(--soft); border: 1px solid var(--line-soft); border-radius: 12px;
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; min-width: 0;
+    }
+    .chart-box h3 {
+      margin: 0; font-size: 11.5px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    canvas { width: 100%; height: 155px; display: block; }
+
+    .table-wrap {
+      background: var(--soft); border: 1px solid var(--line-soft); border-radius: 12px;
+      overflow-x: auto; max-width: 100%;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 560px; }
+    th {
+      text-align: left; padding: 9px 11px; font-size: 11px; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--muted); background: var(--soft-2);
+      border-bottom: 1px solid var(--line-soft); white-space: nowrap;
+    }
+    td { padding: 9px 11px; border-bottom: 1px solid rgba(30, 51, 86, 0.65); color: #e2e8f0; vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 700; }
+    .flat-label { font-size: 11.5px; font-weight: 700; color: #7dd3fc; white-space: nowrap; }
+    .flat-label.ded { color: #6ee7b7; }
+    .flat-label.pers { color: #94a3b8; }
+
+    .sub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .info-box {
+      background: var(--soft); border: 1px solid var(--line-soft); border-radius: 12px;
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0;
+    }
+    .info-box h3 {
+      margin: 0; font-size: 12px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .clean-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; line-height: 1.45; color: #e2e8f0; }
+    .clean-list.muted { color: var(--muted); }
+
+    .qa-bar { display: flex; gap: 8px; align-items: stretch; }
+    .qa-bar input { flex: 1; }
+    .qa-answer {
+      background: var(--soft); border: 1px solid var(--line-soft); border-radius: 10px;
+      padding: 11px 13px; font-size: 13px; line-height: 1.5; color: #e2e8f0; white-space: pre-wrap;
+    }
+    .qa-answer.empty { color: var(--muted); font-style: italic; }
+
+    .meta-strip {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 12px; color: var(--muted); padding-top: 2px;
+    }
+    .disclaimer {
+      border-top: 1px solid var(--line-soft); padding: 12px 4px 0;
+      font-size: 12px; color: var(--muted); line-height: 1.5; text-align: center;
+    }
+    .disclaimer strong { color: #cbd5e1; }
+
+    @media (max-width: 1080px) {
+      .grid { grid-template-columns: 1fr; }
+      .charts-row, .sub-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      body { padding: 10px 10px 24px; }
+      .topbar, .card { padding: 13px 13px; }
+      .brand-title h1 { font-size: 18px; }
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .field-grid, .sliders { grid-template-columns: 1fr; }
+      .qa-bar { flex-direction: column; }
+      .status-meta { border-left: none; padding-left: 0; white-space: normal; }
+      .btn-row button { flex: 1 1 auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand-title">
+        <h1>Tax Prep Vault</h1>
+        <p>Organize W-2s, 1099s and receipts, model federal estimate scenarios and build an accountant-ready packet on your home hardware.</p>
+      </div>
+      <div id="hubStatus" class="status-meta warn">Checking connection...</div>
+    </header>
+
+    <div class="grid">
+      <!-- LEFT COLUMN: Intake + Deterministic Inputs + Sliders -->
+      <div class="col">
+        <section class="card">
+          <div class="card-head">
+            <h2>1. Private Document Intake</h2>
+            <div class="btn-row">
+              <button id="sampleBtn" class="secondary" type="button">Load Sample Tax Packet</button>
+              <button id="clearBtn" class="ghost" type="button">Clear Vault</button>
+            </div>
+          </div>
+
+          <div id="dropzone" class="dropzone">
+            <span>Drop .txt, .csv, .md, .json or text PDF files here</span>
+            <label style="display:inline-flex;">
+              <input id="fileInput" type="file" multiple accept=".txt,.csv,.md,.json,.pdf" style="display:none" />
+              <button id="browseBtn" type="button">Add Files</button>
+            </label>
+          </div>
+          <div id="fileList" class="file-list"></div>
+
+          <textarea id="docInput" placeholder="Paste W-2 summaries, 1099 notes, mortgage interest (Form 1098) or expense receipts here — or click Load Sample Tax Packet above."></textarea>
+
+          <div class="btn-row">
+            <button id="categorizeBtn" class="primary" type="button">Categorize Packet</button>
+            <button id="questionsBtn" class="secondary" type="button">Draft Questions</button>
+            <button id="backupBtn" type="button">Backup JSON</button>
+            <label style="display:inline-flex;">
+              <input id="restoreInput" type="file" accept=".json" style="display:none" />
+              <button id="restoreBtn" type="button">Restore JSON</button>
+            </label>
+          </div>
+          <div id="statusLine" class="status-line">Load the fictional sample packet or add your own records to begin.</div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>2. Income &amp; Deduction Figures</h2>
+            <span class="card-note">Exact browser math</span>
+          </div>
+          <div class="field-grid">
+            <div class="field full">
+              <label for="filingStatus">Filing Status</label>
+              <select id="filingStatus">
+                <option value="single">Single</option>
+                <option value="mfj">Married Filing Jointly</option>
+                <option value="hoh">Head of Household</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="w2Wages">W-2 Wages ($)</label>
+              <input id="w2Wages" type="number" min="0" step="100" value="0" />
+            </div>
+            <div class="field">
+              <label for="income1099">1099-NEC Income ($)</label>
+              <input id="income1099" type="number" min="0" step="100" value="0" />
+            </div>
+            <div class="field">
+              <label for="withheld">Federal Tax Withheld ($)</label>
+              <input id="withheld" type="number" min="0" step="100" value="0" />
+            </div>
+            <div class="field">
+              <label for="mortgageInt">Mortgage Interest ($)</label>
+              <input id="mortgageInt" type="number" min="0" step="100" value="0" />
+            </div>
+            <div class="field">
+              <label for="saltPaid">State &amp; Local Taxes ($)</label>
+              <input id="saltPaid" type="number" min="0" step="100" value="0" />
+            </div>
+            <div class="field">
+              <label for="charityPaid">Charitable Giving ($)</label>
+              <input id="charityPaid" type="number" min="0" step="50" value="0" />
+            </div>
+          </div>
+
+          <div class="card-head" style="margin-top:4px;">
+            <h2>What-If Contribution Scenarios</h2>
+            <button id="resetSlidersBtn" class="ghost" type="button">Reset Sliders</button>
+          </div>
+          <div class="sliders">
+            <div class="slider-item">
+              <div class="slider-top"><label for="sl401k">Pre-Tax 401(k)</label><output id="out401k">$0</output></div>
+              <input id="sl401k" type="range" min="0" max="23500" step="500" value="0" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-top"><label for="slIra">Traditional IRA</label><output id="outIra">$0</output></div>
+              <input id="slIra" type="range" min="0" max="7000" step="250" value="0" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-top"><label for="slHsa">HSA Contribution</label><output id="outHsa">$0</output></div>
+              <input id="slHsa" type="range" min="0" max="8550" step="150" value="0" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-top"><label for="slBiz">Business / Home Office</label><output id="outBiz">$0</output></div>
+              <input id="slBiz" type="range" min="0" max="20000" step="250" value="0" />
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: KPIs, Charts, Categorized Table, Checklist/Questions, Q&A, Export -->
+      <div class="col">
+        <section class="card">
+          <div class="card-head">
+            <h2>3. Federal Estimate Summary</h2>
+            <div class="btn-row">
+              <button id="exportMdBtn" class="primary" type="button">Export CPA Packet</button>
+              <button id="exportCsvBtn" class="secondary" type="button">Export CSV</button>
+            </div>
+          </div>
+
+          <div class="kpis">
+            <div class="kpi">
+              <span>Estimated Total Tax</span>
+              <strong id="kpiTax">$0</strong>
+              <small id="kpiRateSub">0.0% eff. · 10% bracket</small>
+            </div>
+            <div class="kpi">
+              <span>Scenario Savings</span>
+              <strong id="kpiSavings" class="green">Save $0</strong>
+              <small>Per yr vs. baseline</small>
+            </div>
+            <div class="kpi">
+              <span id="kpiBalLabel">Balance / Refund</span>
+              <strong id="kpiBalance" class="cyan">$0</strong>
+              <small id="kpiBalSub">Tax minus federal withheld</small>
+            </div>
+            <div class="kpi">
+              <span>Deduction Applied</span>
+              <strong id="kpiDed">$15,000</strong>
+              <small id="kpiDedSub">Standard deduction</small>
+            </div>
+          </div>
+
+          <div id="dedBanner" class="ded-banner">
+            <span>Standard vs. Itemized comparison updates live as you adjust income, giving or mortgage interest.</span>
+          </div>
+
+          <div class="charts-row">
+            <div class="chart-box">
+              <h3>Baseline vs. What-If Tax</h3>
+              <canvas id="taxChart" width="600" height="155"></canvas>
+            </div>
+            <div class="chart-box">
+              <h3>Categorized Expenses</h3>
+              <canvas id="expenseChart" width="600" height="155"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>4. Categorized Expense Ledger</h2>
+            <span id="ledgerSummary" class="card-note">No items categorized yet</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Vendor &amp; Description</th>
+                  <th>Category</th>
+                  <th>Bucket</th>
+                  <th style="text-align:right">Amount</th>
+                </tr>
+              </thead>
+              <tbody id="ledgerBody">
+                <tr><td colspan="5" style="color:#64748b;text-align:center;padding:24px 12px;">Add tax documents or load the fictional sample packet, then click <strong>Categorize Packet</strong>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="sub-grid">
+            <div class="info-box">
+              <h3>Missing-Document Reminders</h3>
+              <ul id="missingList" class="clean-list muted">
+                <li>Reminders appear after packet categorization.</li>
+              </ul>
+            </div>
+            <div class="info-box">
+              <div class="card-head" style="flex-wrap:nowrap;gap:6px;">
+                <h3 style="white-space:nowrap;">Accountant Questions</h3>
+                <button id="readAloudBtn" class="ghost" type="button" style="padding:4px 9px;font-size:11px;flex-shrink:0;">Read Aloud</button>
+              </div>
+              <ul id="questionsList" class="clean-list muted">
+                <li>Click Draft Questions to generate tailored CPA prep questions from your figures.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="card-head" style="margin-top:4px;">
+            <h2>Ask About Your Packet</h2>
+            <span id="tokensMeta" class="card-note">0 tokens · $0.00 cloud cost</span>
+          </div>
+          <div class="qa-bar">
+            <input id="askInput" type="text" placeholder="Example: Which expenses look eligible for Schedule C review with my CPA?" />
+            <button id="askBtn" class="secondary" type="button">Ask</button>
+          </div>
+          <div id="qaAnswer" class="qa-answer empty">Answers stay anchored to your loaded packet and exact calculator numbers.</div>
+        </section>
+      </div>
+    </div>
+
+    <footer class="disclaimer">
+      <strong>Planning &amp; Organization Only:</strong> Organizes documents and models federal estimates on your home hardware — not tax, legal or accounting advice. Verify final figures with a licensed CPA or filing software. Sample packet uses 100% fictional data.
+    </footer>
+  </div>
+
+  <script>
+    const STANDARD_DED = { single: 15000, mfj: 30000, hoh: 22500 };
+    const BRACKETS = {
+      single: [
+        [11925, 0.10], [48475, 0.12], [103350, 0.22], [197300, 0.24],
+        [250525, 0.32], [626350, 0.35], [Infinity, 0.37]
+      ],
+      mfj: [
+        [23850, 0.10], [96950, 0.12], [206700, 0.22], [394600, 0.24],
+        [501050, 0.32], [751600, 0.35], [Infinity, 0.37]
+      ],
+      hoh: [
+        [17000, 0.10], [64850, 0.12], [103350, 0.22], [197300, 0.24],
+        [250500, 0.32], [626350, 0.35], [Infinity, 0.37]
+      ]
+    };
+
+    const SAMPLE_PACKET = {
+      meta: {
+        filingStatus: "mfj",
+        w2Wages: 118500,
+        income1099: 24600,
+        withheld: 16200,
+        mortgageInt: 14800,
+        saltPaid: 11400,
+        charityPaid: 3200
+      },
+      text: `FICTIONAL SAMPLE TAX PACKET (100% synthetic household data — no real PII)
+
+[FORM W-2 — FICTIONAL]
+Employee: Alex Rivera (Sample)
+Employer: Northstar Logistics LLC (Fictional)
+Box 1 Wages, tips, other compensation: $118,500.00
+Box 2 Federal income tax withheld: $16,200.00
+Box 17 State income tax withheld: $6,200.00
+
+[FORM 1099-NEC — FICTIONAL]
+Recipient: Jordan Rivera Design Studio (Sample)
+Payer: Harborview Media Group (Fictional)
+Box 1 Nonemployee compensation: $24,600.00
+
+[FORM 1098 — MORTGAGE & PROPERTY TAX — FICTIONAL]
+Lender: Maple Crest Credit Union (Fictional)
+Box 1 Mortgage interest received: $14,800.00
+Property taxes paid (escrow): $5,200.00
+(Combined SALT: $6,200 state income + $5,200 property = $11,400 — check $10,000 cap)
+
+[RECEIPTS & EXPENSES — 8 MIXED ITEMS]
+1. 2026-01-19 | CloudHost Pro Billing | Annual portfolio & client staging web host | $420.00
+2. 2026-02-08 | Apex Hardware Supply | Dual-monitor arm & USB-C dock for design studio | $365.00
+3. 2026-03-14 | Metro Fiber Internet | Home business internet portion (estimated 35% of $1,140/yr) | $399.00
+4. 2026-04-22 | PixelForge Software | Design & PDF editing annual subscription | $599.00
+5. 2026-06-05 | Community Food Pantry | Charitable donation (email confirmation pending receipt letter) | $1,200.00
+6. 2026-07-17 | City Youth Athletics Foundation | Annual charitable donation receipt #CYA-4410 | $2,000.00
+7. 2026-09-11 | FreshMart Groceries | Weekly household groceries (personal) | $248.50
+8. 2026-11-03 | Lakeside Travel & Air | Family weekend vacation flights (personal) | $1,180.00
+
+NOTE: Bank savings interest summary (possible Form 1099-INT) and prior-year state refund statement are not yet attached.`
+    };
+
+    const STORAGE_KEY = "ramdeck_tax_prep_vault_v1";
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+    const fmtModelName = (raw) => String(raw || "")
+      .split(/[\\/]/).pop()
+      .replace(/\.gguf$/i, "")
+      .replace(/-\d{5}-of-\d{5}$/i, "")
+      .trim();
+    const fmtUSD = (v, decimals = 0) => {
+      const n = Number(v) || 0;
+      const sign = n < 0 ? "-" : "";
+      return `${sign}$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+    };
+
+    let hubInfo = { models: [], active_model: "" };
+    let previewMode = false;
+    let state = {
+      files: [],
+      expenses: [],
+      missingDocs: [],
+      questions: [],
+      lastAnswer: "",
+      totalTokens: 0,
+      lastCalc: null,
+      baseCalc: null
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (saved && typeof saved === "object") {
+        if (saved.docText) $("docInput").value = saved.docText;
+        if (saved.inputs) {
+          for (const [k, v] of Object.entries(saved.inputs)) {
+            if ($(k)) $(k).value = v;
+          }
+        }
+        if (Array.isArray(saved.files)) state.files = saved.files;
+        if (Array.isArray(saved.expenses)) state.expenses = saved.expenses;
+        if (Array.isArray(saved.missingDocs)) state.missingDocs = saved.missingDocs;
+        if (Array.isArray(saved.questions)) state.questions = saved.questions;
+        if (typeof saved.lastAnswer === "string") state.lastAnswer = saved.lastAnswer;
+        if (Number.isFinite(Number(saved.totalTokens))) state.totalTokens = Number(saved.totalTokens);
+      }
+    } catch {}
+
+    function persist() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          docText: $("docInput").value,
+          inputs: {
+            filingStatus: $("filingStatus").value,
+            w2Wages: $("w2Wages").value,
+            income1099: $("income1099").value,
+            withheld: $("withheld").value,
+            mortgageInt: $("mortgageInt").value,
+            saltPaid: $("saltPaid").value,
+            charityPaid: $("charityPaid").value,
+            sl401k: $("sl401k").value,
+            slIra: $("slIra").value,
+            slHsa: $("slHsa").value,
+            slBiz: $("slBiz").value
+          },
+          files: state.files,
+          expenses: state.expenses,
+          missingDocs: state.missingDocs,
+          questions: state.questions,
+          lastAnswer: state.lastAnswer,
+          totalTokens: state.totalTokens
+        }));
+      } catch {}
+    }
+
+    function setStatus(msg, cls = "") {
+      const el = $("statusLine");
+      el.className = `status-line ${cls}`.trim();
+      el.textContent = msg;
+    }
+
+    function parseModelJson(raw) {
+      let txt = String(raw || "").replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+      const fence = txt.match(/```(?:json)?\s*([\s\S]*?)```/i);
+      if (fence) txt = fence[1].trim();
+      const start = txt.indexOf("{");
+      const end = txt.lastIndexOf("}");
+      if (start !== -1 && end > start) txt = txt.slice(start, end + 1);
+      return JSON.parse(txt);
+    }
+
+    function computeTax({ filingStatus, w2, nec, withheld, mortgageInt, saltPaid, charityPaid, k401, ira, hsa, biz }) {
+      const stdDed = STANDARD_DED[filingStatus] || 15000;
+      const netNec = Math.max(0, nec - biz);
+      const seTaxable = netNec * 0.9235;
+      const seTax = seTaxable * 0.153;
+      const seDed = seTax * 0.5;
+      const grossIncome = w2 + netNec;
+      const agi = Math.max(0, grossIncome - seDed - k401 - ira - hsa);
+
+      const saltCapped = Math.min(10000, Math.max(0, saltPaid));
+      const itemized = Math.max(0, mortgageInt) + saltCapped + Math.max(0, charityPaid);
+      const useItemized = itemized > stdDed;
+      const dedApplied = useItemized ? itemized : stdDed;
+      const taxableIncome = Math.max(0, agi - dedApplied);
+
+      let rem = taxableIncome;
+      let prev = 0;
+      let incomeTax = 0;
+      let marginalRate = 0.10;
+      const table = BRACKETS[filingStatus] || BRACKETS.single;
+      for (const [cap, rate] of table) {
+        if (rem <= 0) break;
+        const slice = Math.min(rem, cap - prev);
+        incomeTax += slice * rate;
+        marginalRate = rate;
+        rem -= slice;
+        prev = cap;
+      }
+
+      const totalTax = incomeTax + seTax;
+      const effRate = grossIncome > 0 ? (totalTax / grossIncome) * 100 : 0;
+      const balance = totalTax - withheld; // >0 owed, <0 refund
+      return {
+        filingStatus, w2, nec, withheld, mortgageInt, saltPaid, saltCapped, charityPaid,
+        k401, ira, hsa, biz, netNec, seTax, seDed, grossIncome, agi,
+        stdDed, itemized, useItemized, dedApplied, taxableIncome,
+        incomeTax, marginalRate, totalTax, effRate, balance
+      };
+    }
+
+    function readInputs() {
+      return {
+        filingStatus: $("filingStatus").value,
+        w2: Math.max(0, Number($("w2Wages").value) || 0),
+        nec: Math.max(0, Number($("income1099").value) || 0),
+        withheld: Math.max(0, Number($("withheld").value) || 0),
+        mortgageInt: Math.max(0, Number($("mortgageInt").value) || 0),
+        saltPaid: Math.max(0, Number($("saltPaid").value) || 0),
+        charityPaid: Math.max(0, Number($("charityPaid").value) || 0),
+        k401: Math.max(0, Number($("sl401k").value) || 0),
+        ira: Math.max(0, Number($("slIra").value) || 0),
+        hsa: Math.max(0, Number($("slHsa").value) || 0),
+        biz: Math.max(0, Number($("slBiz").value) || 0)
+      };
+    }
+
+    function drawTaxComparisonChart(base, curr) {
+      const canvas = $("taxChart");
+      const ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth || 420;
+      const h = canvas.clientHeight || 155;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      const rows = [
+        { label: "Baseline Tax", val: base.totalTax, color: "#38bdf8" },
+        { label: "What-If Tax", val: curr.totalTax, color: "#10b981" },
+        { label: "Fed Withheld", val: curr.withheld, color: "#f59e0b" }
+      ];
+      const maxVal = Math.max(1000, ...rows.map((r) => r.val));
+      const labelW = 104, valW = 78, barMaxW = Math.max(60, w - labelW - valW - 18);
+
+      rows.forEach((r, idx) => {
+        const y = 20 + idx * 42;
+        const bw = r.val > 0 ? Math.max(8, (r.val / maxVal) * barMaxW) : 0;
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "700 12px -apple-system, sans-serif";
+        ctx.fillText(r.label, 4, y + 17);
+        ctx.fillStyle = "rgba(30, 51, 86, 0.72)";
+        ctx.beginPath();
+        ctx.roundRect(labelW, y + 3, barMaxW, 18, 8);
+        ctx.fill();
+        if (bw > 0) {
+          ctx.fillStyle = r.color;
+          ctx.beginPath();
+          ctx.roundRect(labelW, y + 3, bw, 18, 8);
+          ctx.fill();
+        }
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "700 12px -apple-system, sans-serif";
+        ctx.fillText(fmtUSD(Math.round(r.val)), labelW + barMaxW + 10, y + 17);
+      });
+      ctx.restore();
+    }
+
+    function shortChartLabel(raw) {
+      const s = String(raw || "Other");
+      if (/schedule c|business/i.test(s)) return "Schedule C";
+      if (/itemized|charit/i.test(s)) return "Itemized";
+      if (/personal/i.test(s)) return "Personal";
+      return s.length > 14 ? s.slice(0, 13) + "…" : s;
+    }
+
+    function drawExpenseChart() {
+      const canvas = $("expenseChart");
+      const ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth || 420;
+      const h = canvas.clientHeight || 155;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      const totals = new Map();
+      for (const item of state.expenses) {
+        const k = shortChartLabel(item.bucket || item.category || "Other");
+        totals.set(k, (totals.get(k) || 0) + (Number(item.amount) || 0));
+      }
+      if (!totals.size) {
+        ctx.fillStyle = "#64748b";
+        ctx.font = "600 12.5px -apple-system, sans-serif";
+        ctx.fillText("Categorize a packet to chart expense buckets.", 8, h / 2 + 4);
+        ctx.restore();
+        return;
+      }
+      const entries = Array.from(totals.entries()).sort((a, b) => b[1] - a[1]).slice(0, 4);
+      const maxVal = Math.max(1, ...entries.map((e) => e[1]));
+      const colors = ["#10b981", "#38bdf8", "#a78bfa", "#94a3b8"];
+      const rowH = Math.min(36, Math.max(28, Math.floor((h - 14) / entries.length)));
+      const labelW = 104, valW = 72, barMaxW = Math.max(50, w - labelW - valW - 18);
+
+      entries.forEach(([label, val], idx) => {
+        const y = 12 + idx * rowH;
+        const bw = Math.max(8, (val / maxVal) * barMaxW);
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "700 12px -apple-system, sans-serif";
+        ctx.fillText(label, 4, y + 16);
+        ctx.fillStyle = "rgba(30, 51, 86, 0.72)";
+        ctx.beginPath();
+        ctx.roundRect(labelW, y + 3, barMaxW, 16, 7);
+        ctx.fill();
+        ctx.fillStyle = colors[idx % colors.length];
+        ctx.beginPath();
+        ctx.roundRect(labelW, y + 3, bw, 16, 7);
+        ctx.fill();
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "700 12px -apple-system, sans-serif";
+        ctx.fillText(fmtUSD(Math.round(val)), labelW + barMaxW + 10, y + 16);
+      });
+      ctx.restore();
+    }
+
+    function updateControlsState() {
+      const hasDoc = $("docInput").value.trim().length > 0;
+      const hasFigures = (Number($("w2Wages").value) || 0) + (Number($("income1099").value) || 0) > 0;
+      const hasVault = hasDoc || hasFigures || state.expenses.length > 0;
+      const hasSpeech = state.questions.length > 0 || Boolean(state.lastAnswer);
+
+      $("categorizeBtn").disabled = !hasDoc;
+      $("categorizeBtn").title = hasDoc ? "Extract and categorize expenses from your packet" : "Load the sample packet or add tax documents first";
+      $("questionsBtn").disabled = !hasVault;
+      $("questionsBtn").title = hasVault ? "Generate 5 tailored questions for your accountant" : "Load a sample packet or enter income figures first";
+      $("exportMdBtn").disabled = !hasVault;
+      $("exportMdBtn").title = hasVault ? "Download Markdown CPA & filing prep packet" : "Load documents or enter figures first to export";
+      $("exportCsvBtn").disabled = state.expenses.length === 0;
+      $("exportCsvBtn").title = state.expenses.length ? "Download categorized expense CSV" : "Categorize a packet first to export CSV";
+      $("clearBtn").disabled = !hasVault && state.files.length === 0;
+      $("clearBtn").title = hasVault || state.files.length ? "Clear all loaded records and calculations" : "Vault is already empty";
+      $("readAloudBtn").disabled = !hasSpeech;
+      $("readAloudBtn").title = hasSpeech ? "Read summary or accountant questions aloud" : "Generate questions or ask a question first";
+    }
+
+    function recalculateAndRender() {
+      const inp = readInputs();
+      $("out401k").textContent = fmtUSD(inp.k401);
+      $("outIra").textContent = fmtUSD(inp.ira);
+      $("outHsa").textContent = fmtUSD(inp.hsa);
+      $("outBiz").textContent = fmtUSD(inp.biz);
+
+      const base = computeTax({ ...inp, k401: 0, ira: 0, hsa: 0, biz: 0 });
+      const curr = computeTax(inp);
+      state.baseCalc = base;
+      state.lastCalc = curr;
+      const savings = Math.max(0, base.totalTax - curr.totalTax);
+
+      $("kpiTax").textContent = fmtUSD(Math.round(curr.totalTax));
+      $("kpiRateSub").textContent = `${curr.effRate.toFixed(1)}% eff. · ${Math.round(curr.marginalRate * 100)}% bracket`;
+      $("kpiSavings").textContent = `Save ${fmtUSD(Math.round(savings))}`;
+
+      if (curr.balance < -0.5) {
+        $("kpiBalLabel").textContent = "Est. Refund";
+        $("kpiBalance").textContent = fmtUSD(Math.round(Math.abs(curr.balance)));
+        $("kpiBalance").className = "green";
+        $("kpiBalSub").textContent = "Withheld exceeds est. tax";
+      } else if (curr.balance > 0.5) {
+        $("kpiBalLabel").textContent = "Est. Balance Due";
+        $("kpiBalance").textContent = fmtUSD(Math.round(curr.balance));
+        $("kpiBalance").className = "amber";
+        $("kpiBalSub").textContent = "Est. tax minus withheld";
+      } else {
+        $("kpiBalLabel").textContent = "Balance / Refund";
+        $("kpiBalance").textContent = "$0";
+        $("kpiBalance").className = "cyan";
+        $("kpiBalSub").textContent = "Enter wages and withholding";
+      }
+
+      $("kpiDed").textContent = fmtUSD(Math.round(curr.dedApplied));
+      $("kpiDedSub").textContent = curr.useItemized ? "Itemized deduction" : "Standard deduction";
+
+      const diff = Math.abs(curr.itemized - curr.stdDed);
+      if (curr.grossIncome === 0 && curr.itemized === 0) {
+        $("dedBanner").innerHTML = "<span>Standard vs. Itemized comparison updates live as you adjust income, giving or mortgage interest.</span>";
+      } else if (curr.useItemized) {
+        $("dedBanner").innerHTML = `<span>Itemized (${fmtUSD(curr.itemized)}, SALT capped at ${fmtUSD(curr.saltCapped)}) beats Standard (${fmtUSD(curr.stdDed)}).</span><strong>Itemizing adds ${fmtUSD(diff)} in deductions</strong>`;
+      } else {
+        $("dedBanner").innerHTML = `<span>Standard (${fmtUSD(curr.stdDed)}) beats Itemized (${fmtUSD(curr.itemized)}, SALT capped at ${fmtUSD(curr.saltCapped)}).</span><strong>Standard adds ${fmtUSD(diff)} in deductions</strong>`;
+      }
+
+      drawTaxComparisonChart(base, curr);
+      drawExpenseChart();
+      updateControlsState();
+      persist();
+    }
+
+    function renderFiles() {
+      const box = $("fileList");
+      if (!state.files.length) { box.innerHTML = ""; return; }
+      box.innerHTML = state.files.map((f, idx) => `
+        <div class="file-item">
+          <strong>${esc(f.name)}</strong>
+          <span>${esc(f.note || `${Math.max(1, Math.round((f.chars || 0) / 1024))} KB`)}</span>
+          <button type="button" data-rm="${idx}" class="ghost" style="padding:3px 8px;font-size:11px;">Remove</button>
+        </div>
+      `).join("");
+      box.querySelectorAll("button[data-rm]").forEach((btn) => {
+        btn.onclick = () => {
+          const idx = Number(btn.dataset.rm);
+          state.files.splice(idx, 1);
+          renderFiles();
+          persist();
+        };
+      });
+    }
+
+    function renderLedger() {
+      const tbody = $("ledgerBody");
+      if (!state.expenses.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="color:#64748b;text-align:center;padding:24px 12px;">Add tax documents or load the fictional sample packet, then click <strong>Categorize Packet</strong>.</td></tr>`;
+        $("ledgerSummary").textContent = "No items categorized yet";
+      } else {
+        const sumTotal = state.expenses.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+        const dedBiz = state.expenses
+          .filter((r) => /schedule c|business/i.test(String(r.bucket || "")))
+          .reduce((s, r) => s + (Number(r.amount) || 0), 0);
+        const dedChar = state.expenses
+          .filter((r) => /charit|itemized/i.test(String(r.bucket || "")))
+          .reduce((s, r) => s + (Number(r.amount) || 0), 0);
+        $("ledgerSummary").textContent = `${state.expenses.length} items · Business ${fmtUSD(dedBiz, 2)} · Itemized ${fmtUSD(dedChar, 2)} · Total ${fmtUSD(sumTotal, 2)}`;
+
+        tbody.innerHTML = state.expenses.map((r) => {
+          const b = String(r.bucket || "Personal");
+          const cls = /business|schedule c/i.test(b) ? "ded" : (/charit|itemized/i.test(b) ? "" : "pers");
+          return `
+            <tr>
+              <td style="white-space:nowrap;">${esc(r.date || "—")}</td>
+              <td><strong>${esc(r.vendor || "Unknown")}</strong><div style="font-size:11.5px;color:#94a3b8;margin-top:2px;">${esc(r.description || "")}</div></td>
+              <td>${esc(r.category || "General")}</td>
+              <td><span class="flat-label ${cls}">${esc(b)}</span></td>
+              <td class="num">${fmtUSD(r.amount, 2)}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      const mList = $("missingList");
+      mList.className = state.missingDocs.length ? "clean-list" : "clean-list muted";
+      mList.innerHTML = state.missingDocs.length
+        ? state.missingDocs.map((m) => `<li>${esc(m)}</li>`).join("")
+        : `<li>Reminders appear after packet categorization.</li>`;
+
+      const qList = $("questionsList");
+      qList.className = state.questions.length ? "clean-list" : "clean-list muted";
+      qList.innerHTML = state.questions.length
+        ? state.questions.map((q) => `<li>${esc(q)}</li>`).join("")
+        : `<li>Click Draft Questions to generate tailored CPA prep questions from your figures.</li>`;
+
+      const qa = $("qaAnswer");
+      if (state.lastAnswer) {
+        qa.className = "qa-answer";
+        qa.textContent = state.lastAnswer;
+      } else {
+        qa.className = "qa-answer empty";
+        qa.textContent = "Answers stay anchored to your loaded packet and exact calculator numbers.";
+      }
+
+      $("tokensMeta").textContent = `${state.totalTokens.toLocaleString()} tokens · $0.00 cloud cost`;
+      drawExpenseChart();
+      updateControlsState();
+    }
+
+    async function ensureHubModel() {
+      if (!window.RAMDeck) {
+        throw new Error("Open Tax Prep Vault inside the Add-ons tab to run AI analysis. The calculator and exports work right here.");
+      }
+      hubInfo = await window.RAMDeck.getHubInfo();
+      const model = hubInfo.active_model || (hubInfo.models && hubInfo.models[0]) || "";
+      if (!model) throw new Error("No model is currently loaded on your Hub.");
+      $("hubStatus").textContent = `Connected · ${fmtModelName(model)}`;
+      $("hubStatus").classList.remove("warn");
+      return model;
+    }
+
+    async function extractPdfTextSimple(arrayBuf) {
+      const bytes = new Uint8Array(arrayBuf);
+      const raw = new TextDecoder("latin1").decode(bytes);
+      const chunks = [];
+      const re = /\(([^()\\]{3,200})\)\s*Tj/g;
+      let m;
+      while ((m = re.exec(raw)) !== null && chunks.length < 400) {
+        chunks.push(m[1]);
+      }
+      const joined = chunks.join(" ").replace(/\s+/g, " ").trim();
+      return joined.length >= 20 ? joined : "";
+    }
+
+    async function handleFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      let appended = 0;
+      for (const f of files) {
+        const lower = f.name.toLowerCase();
+        try {
+          let txt = "";
+          let note = `${Math.max(1, Math.round(f.size / 1024))} KB`;
+          if (lower.endsWith(".pdf")) {
+            txt = await extractPdfTextSimple(await f.arrayBuffer());
+            if (!txt) {
+              state.files.push({ name: f.name, chars: 0, note: "Scanned/compressed PDF — paste text below" });
+              setStatus(`${f.name} looks scanned or compressed. Paste its key lines into the box below.`, "warn");
+              continue;
+            }
+            note = "Text extracted";
+          } else {
+            txt = (await f.text()).trim();
+          }
+          if (txt) {
+            const existing = $("docInput").value.trim();
+            $("docInput").value = existing ? `${existing}\n\n[FILE: ${f.name}]\n${txt.slice(0, 6000)}` : `[FILE: ${f.name}]\n${txt.slice(0, 6000)}`;
+            state.files.push({ name: f.name, chars: txt.length, note });
+            appended++;
+          }
+        } catch (err) {
+          setStatus(`Could not read ${f.name}: ${err.message}`, "err");
+        }
+      }
+      renderFiles();
+      updateControlsState();
+      persist();
+      if (appended) setStatus(`Added ${appended} file(s) to your vault. Click Categorize Packet when ready.`, "ok");
+    }
+
+    async function categorizePacket() {
+      const text = $("docInput").value.trim();
+      if (!text) {
+        setStatus("Load the sample packet or paste tax documents first.", "warn");
+        $("docInput").focus();
+        return;
+      }
+      const btn = $("categorizeBtn");
+      btn.disabled = true;
+      btn.classList.add("is-busy");
+      setStatus("Organizing receipts and checking for missing documents...");
+      try {
+        const model = await ensureHubModel();
+        const t0 = performance.now();
+        const data = await window.RAMDeck.chat({
+          model,
+          temperature: 0.1,
+          max_tokens: 1100,
+          response_format: { type: "json_object" },
+          messages: [
+            {
+              role: "system",
+              content: (
+                "You organize tax preparation documents strictly for planning (not tax or legal advice). " +
+                "Return JSON ONLY with exact keys: " +
+                "expenses (array of {date, vendor, description, category, bucket, amount} where bucket is one of 'Schedule C Review', 'Itemized Deduction', or 'Personal (Non-Deductible)'), " +
+                "missing_docs (array of 2 to 4 concise plain-English reminders about missing forms or receipts)."
+              )
+            },
+            { role: "user", content: text.slice(0, 5200) }
+          ]
+        });
+        const msg = data?.choices?.[0]?.message || {};
+        const parsed = parseModelJson((msg.content && msg.content.trim()) ? msg.content : (msg.reasoning_content || ""));
+        state.expenses = Array.isArray(parsed.expenses)
+          ? parsed.expenses.map((r) => ({
+              date: String(r.date || "—"),
+              vendor: String(r.vendor || "Unknown"),
+              description: String(r.description || ""),
+              category: String(r.category || "General"),
+              bucket: String(r.bucket || "Personal (Non-Deductible)"),
+              amount: Number(r.amount) || 0
+            }))
+          : [];
+        state.missingDocs = Array.isArray(parsed.missing_docs) ? parsed.missing_docs.map((x) => String(x)) : [];
+        state.totalTokens += Number(data?.usage?.total_tokens || 0);
+
+        const bizReviewSum = state.expenses
+          .filter((r) => /schedule c|business/i.test(r.bucket))
+          .reduce((s, r) => s + r.amount, 0);
+        if (bizReviewSum > 0 && Number($("slBiz").value) === 0) {
+          $("slBiz").value = String(Math.min(20000, Math.round(bizReviewSum / 250) * 250));
+        }
+
+        renderLedger();
+        recalculateAndRender();
+        setStatus(`Categorized ${state.expenses.length} items in ${((performance.now() - t0) / 1000).toFixed(1)}s ($0.00 cloud cost).`, "ok");
+      } catch (err) {
+        setStatus(`Categorization failed: ${err.message}`, "err");
+      } finally {
+        btn.classList.remove("is-busy");
+        updateControlsState();
+      }
+    }
+
+    async function draftQuestions() {
+      const text = $("docInput").value.trim();
+      const c = state.lastCalc || computeTax(readInputs());
+      if (!text && c.grossIncome === 0) {
+        setStatus("Load a sample packet or enter income figures first.", "warn");
+        $("docInput").focus();
+        return;
+      }
+      const btn = $("questionsBtn");
+      btn.disabled = true;
+      btn.classList.add("is-busy");
+      setStatus("Drafting accountant prep questions from your figures...");
+      try {
+        const model = await ensureHubModel();
+        const t0 = performance.now();
+        const summary = [
+          `Filing status: ${c.filingStatus}, W-2: ${fmtUSD(c.w2)}, 1099-NEC: ${fmtUSD(c.nec)}`,
+          `Standard deduction: ${fmtUSD(c.stdDed)}, Itemized (SALT capped at $10k): ${fmtUSD(c.itemized)}`,
+          `401(k): ${fmtUSD(c.k401)}, IRA: ${fmtUSD(c.ira)}, HSA: ${fmtUSD(c.hsa)}, Business / Home Office expenses (Schedule C estimate): ${fmtUSD(c.biz)}`,
+          `Estimated federal + SE tax: ${fmtUSD(Math.round(c.totalTax))}, Withheld: ${fmtUSD(c.withheld)}`,
+          `Categorized items: ${state.expenses.length}, Missing reminders: ${state.missingDocs.join("; ") || "None listed"}`
+        ].join("\n");
+
+        const data = await window.RAMDeck.chat({
+          model,
+          temperature: 0.2,
+          max_tokens: 520,
+          response_format: { type: "json_object" },
+          messages: [
+            {
+              role: "system",
+              content: "Draft 5 specific, concise plain-English questions a household should ask their licensed CPA or tax preparer based on these exact planning numbers and notes. Do NOT invent tax numbers or give legal/tax advice. Return JSON ONLY: {\"questions\": [\"...\", \"...\", \"...\", \"...\", \"...\"]}."
+            },
+            { role: "user", content: `${summary}\n\nDocument excerpt:\n${text.slice(0, 2600)}` }
+          ]
+        });
+        const msg = data?.choices?.[0]?.message || {};
+        const parsed = parseModelJson((msg.content && msg.content.trim()) ? msg.content : (msg.reasoning_content || ""));
+        state.questions = Array.isArray(parsed.questions) ? parsed.questions.slice(0, 6).map((q) => String(q)) : [];
+        state.totalTokens += Number(data?.usage?.total_tokens || 0);
+        renderLedger();
+        persist();
+        setStatus(`Ready with ${state.questions.length} CPA questions (${((performance.now() - t0) / 1000).toFixed(1)}s).`, "ok");
+      } catch (err) {
+        setStatus(`Could not draft questions: ${err.message}`, "err");
+      } finally {
+        btn.classList.remove("is-busy");
+        updateControlsState();
+      }
+    }
+
+    async function askPacket() {
+      const q = $("askInput").value.trim();
+      if (!q) {
+        setStatus("Type a question about your packet first.", "warn");
+        $("askInput").focus();
+        return;
+      }
+      const btn = $("askBtn");
+      btn.disabled = true;
+      btn.classList.add("is-busy");
+      setStatus("Reviewing your packet and calculator figures...");
+      try {
+        const model = await ensureHubModel();
+        const c = state.lastCalc || computeTax(readInputs());
+        const ctx = [
+          `Exact calculator numbers -> Status: ${c.filingStatus}, W-2: ${fmtUSD(c.w2)}, 1099-NEC: ${fmtUSD(c.nec)}, Business slider: ${fmtUSD(c.biz)}, 401(k): ${fmtUSD(c.k401)}, IRA: ${fmtUSD(c.ira)}, HSA: ${fmtUSD(c.hsa)}, Standard: ${fmtUSD(c.stdDed)}, Itemized: ${fmtUSD(c.itemized)}, Est Total Tax: ${fmtUSD(Math.round(c.totalTax))}, Withheld: ${fmtUSD(c.withheld)}.`,
+          `Categorized items:\n${state.expenses.map((r) => `- ${r.date} ${r.vendor}: ${fmtUSD(r.amount, 2)} [${r.bucket}]`).join("\n") || "None yet"}`,
+          `Document notes:\n${$("docInput").value.trim().slice(0, 2600)}`
+        ].join("\n\n");
+        const data = await window.RAMDeck.chat({
+          model,
+          temperature: 0.2,
+          max_tokens: 450,
+          messages: [
+            {
+              role: "system",
+              content: "Answer concisely in plain English text only (no Markdown headings like ##, no ** bold markers, no --- lines) using only the provided packet notes and exact calculator numbers. Never claim to give formal tax or legal advice — flag topics to confirm with a licensed CPA."
+            },
+            { role: "user", content: `${ctx}\n\nQuestion: ${q}` }
+          ]
+        });
+        const msg = data?.choices?.[0]?.message || {};
+        const cleanAns = String((msg.content || "").replace(/<think>[\s\S]*?<\/think>/gi, ""))
+          .replace(/^#{1,6}\s*/gm, "")
+          .replace(/^>\s*/gm, "")
+          .replace(/\*\*/g, "")
+          .replace(/\n{3,}/g, "\n\n")
+          .trim();
+        state.lastAnswer = cleanAns || "No reply returned.";
+        state.totalTokens += Number(data?.usage?.total_tokens || 0);
+        renderLedger();
+        persist();
+        setStatus("Answer ready.", "ok");
+      } catch (err) {
+        setStatus(`Question failed: ${err.message}`, "err");
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove("is-busy");
+      }
+    }
+
+    async function readAloud() {
+      const text = state.lastAnswer || state.questions.join(" ");
+      if (!text) return;
+      const btn = $("readAloudBtn");
+      btn.disabled = true;
+      btn.classList.add("is-busy");
+      setStatus("Preparing audio readout...");
+      try {
+        if (!window.RAMDeck?.speak) throw new Error("Voice readout is available inside the Add-ons tab.");
+        const res = await window.RAMDeck.speak(text.slice(0, 650));
+        if (res && res.audio_base64) {
+          const audio = new Audio(`data:${res.mime_type || "audio/wav"};base64,${res.audio_base64}`);
+          await audio.play();
+          setStatus("Playing readout.", "ok");
+        } else {
+          setStatus("Voice readout returned no audio.", "warn");
+        }
+      } catch (err) {
+        setStatus(`Read aloud unavailable: ${err.message}`, "err");
+      } finally {
+        btn.classList.remove("is-busy");
+        updateControlsState();
+      }
+    }
+
+    function downloadBlob(blob, filename) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function exportCpaPacket() {
+      const c = state.lastCalc || computeTax(readInputs());
+      const base = state.baseCalc || c;
+      const savings = Math.max(0, base.totalTax - c.totalTax);
+      const lines = [
+        "# Tax Prep Vault — CPA & Filing Prep Packet",
+        "",
+        "> **Planning & Organization Only:** Prepared on home hardware. Verify all figures with a licensed CPA or filing software. Not tax, legal or accounting advice.",
+        "",
+        "## Federal Estimate Summary (Deterministic Calculation)",
+        `- Filing status: ${c.filingStatus.toUpperCase()}`,
+        `- W-2 Wages: ${fmtUSD(c.w2)}`,
+        `- 1099-NEC Income: ${fmtUSD(c.nec)}`,
+        `- Business / Home Office Scenario Deduction: ${fmtUSD(c.biz)}`,
+        `- Pre-Tax 401(k): ${fmtUSD(c.k401)} | Traditional IRA: ${fmtUSD(c.ira)} | HSA: ${fmtUSD(c.hsa)}`,
+        `- Adjusted Gross Income (Est.): ${fmtUSD(Math.round(c.agi))}`,
+        `- Deduction Applied (${c.useItemized ? "Itemized" : "Standard"}): ${fmtUSD(Math.round(c.dedApplied))} (SALT capped at ${fmtUSD(c.saltCapped)})`,
+        `- Estimated Federal Income Tax + SE Tax: ${fmtUSD(Math.round(c.totalTax))} (Effective ${c.effRate.toFixed(1)}%, Marginal ${Math.round(c.marginalRate * 100)}%)`,
+        `- Federal Tax Withheld: ${fmtUSD(c.withheld)}`,
+        `- Estimated ${c.balance < 0 ? "Refund" : "Balance Due"}: ${fmtUSD(Math.round(Math.abs(c.balance)))}`,
+        `- Scenario Savings vs. Baseline: Save ${fmtUSD(Math.round(savings))} / yr`,
+        "",
+        "## Categorized Expense Ledger",
+        state.expenses.length
+          ? "| Date | Vendor | Description | Category | Bucket | Amount |\n| --- | --- | --- | --- | --- | ---: |\n" +
+            state.expenses.map((r) => `| ${r.date} | ${r.vendor} | ${r.description} | ${r.category} | ${r.bucket} | ${fmtUSD(r.amount, 2)} |`).join("\n")
+          : "_No expenses categorized yet._",
+        "",
+        "## Missing-Document Reminders",
+        state.missingDocs.length ? state.missingDocs.map((m) => `- [ ] ${m}`).join("\n") : "_None listed yet._",
+        "",
+        "## Questions for Your Accountant",
+        state.questions.length ? state.questions.map((q, i) => `${i + 1}. ${q}`).join("\n") : "_Not generated yet._",
+        ""
+      ];
+      downloadBlob(new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" }), "tax_prep_cpa_packet.md");
+      setStatus("Downloaded tax_prep_cpa_packet.md", "ok");
+    }
+
+    function exportCsv() {
+      if (!state.expenses.length) return;
+      const cols = ["date", "vendor", "description", "category", "bucket", "amount"];
+      const escCsv = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const csv = [cols.join(","), ...state.expenses.map((r) => cols.map((c) => escCsv(r[c])).join(","))].join("\n");
+      downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), "tax_prep_expenses.csv");
+      setStatus("Downloaded tax_prep_expenses.csv", "ok");
+    }
+
+    // Wire events
+    $("sampleBtn").onclick = () => {
+      $("docInput").value = SAMPLE_PACKET.text;
+      $("filingStatus").value = SAMPLE_PACKET.meta.filingStatus;
+      $("w2Wages").value = SAMPLE_PACKET.meta.w2Wages;
+      $("income1099").value = SAMPLE_PACKET.meta.income1099;
+      $("withheld").value = SAMPLE_PACKET.meta.withheld;
+      $("mortgageInt").value = SAMPLE_PACKET.meta.mortgageInt;
+      $("saltPaid").value = SAMPLE_PACKET.meta.saltPaid;
+      $("charityPaid").value = SAMPLE_PACKET.meta.charityPaid;
+      $("sl401k").value = 0;
+      $("slIra").value = 0;
+      $("slHsa").value = 0;
+      $("slBiz").value = 0;
+      state.files = [{ name: "sample_tax_packet_fictional.txt", chars: SAMPLE_PACKET.text.length, note: "Fictional sample" }];
+      state.expenses = [];
+      state.missingDocs = [];
+      state.questions = [];
+      state.lastAnswer = "";
+      renderFiles();
+      renderLedger();
+      recalculateAndRender();
+      setStatus("Loaded fictional sample packet. Adjust sliders or click Categorize Packet.", "ok");
+    };
+
+    $("clearBtn").onclick = () => {
+      $("docInput").value = "";
+      ["w2Wages", "income1099", "withheld", "mortgageInt", "saltPaid", "charityPaid", "sl401k", "slIra", "slHsa", "slBiz"].forEach((id) => {
+        $(id).value = 0;
+      });
+      state.files = [];
+      state.expenses = [];
+      state.missingDocs = [];
+      state.questions = [];
+      state.lastAnswer = "";
+      renderFiles();
+      renderLedger();
+      recalculateAndRender();
+      setStatus("Vault cleared.", "");
+    };
+
+    $("resetSlidersBtn").onclick = () => {
+      ["sl401k", "slIra", "slHsa", "slBiz"].forEach((id) => { $(id).value = 0; });
+      recalculateAndRender();
+      setStatus("Scenario sliders reset to baseline.", "");
+    };
+
+    $("browseBtn").onclick = () => $("fileInput").click();
+    $("fileInput").onchange = (e) => handleFiles(e.target.files);
+    const dz = $("dropzone");
+    dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+    dz.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dz.classList.remove("dragover");
+      handleFiles(e.dataTransfer?.files);
+    });
+
+    $("docInput").addEventListener("input", () => { updateControlsState(); persist(); });
+    ["filingStatus", "w2Wages", "income1099", "withheld", "mortgageInt", "saltPaid", "charityPaid", "sl401k", "slIra", "slHsa", "slBiz"].forEach((id) => {
+      $(id).addEventListener("input", recalculateAndRender);
+      $(id).addEventListener("change", recalculateAndRender);
+    });
+
+    $("categorizeBtn").onclick = categorizePacket;
+    $("questionsBtn").onclick = draftQuestions;
+    $("askBtn").onclick = askPacket;
+    $("askInput").addEventListener("keydown", (e) => { if (e.key === "Enter") askPacket(); });
+    $("readAloudBtn").onclick = readAloud;
+    $("exportMdBtn").onclick = exportCpaPacket;
+    $("exportCsvBtn").onclick = exportCsv;
+
+    $("backupBtn").onclick = () => {
+      const payload = localStorage.getItem(STORAGE_KEY) || JSON.stringify({ docText: $("docInput").value, expenses: state.expenses });
+      downloadBlob(new Blob([payload], { type: "application/json" }), "tax_prep_vault_backup.json");
+      setStatus("Downloaded backup JSON.", "ok");
+    };
+    $("restoreBtn").onclick = () => $("restoreInput").click();
+    $("restoreInput").onchange = async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      try {
+        const obj = JSON.parse(await f.text());
+        if (typeof obj.docText === "string") $("docInput").value = obj.docText;
+        if (obj.inputs) {
+          for (const [k, v] of Object.entries(obj.inputs)) {
+            if ($(k)) $(k).value = v;
+          }
+        }
+        state.files = Array.isArray(obj.files) ? obj.files : [];
+        state.expenses = Array.isArray(obj.expenses) ? obj.expenses : [];
+        state.missingDocs = Array.isArray(obj.missingDocs) ? obj.missingDocs : [];
+        state.questions = Array.isArray(obj.questions) ? obj.questions : [];
+        state.lastAnswer = typeof obj.lastAnswer === "string" ? obj.lastAnswer : "";
+        state.totalTokens = Number(obj.totalTokens) || 0;
+        renderFiles();
+        renderLedger();
+        recalculateAndRender();
+        setStatus(`Restored vault from ${f.name}.`, "ok");
+      } catch (err) {
+        setStatus(`Could not restore backup: ${err.message}`, "err");
+      }
+    };
+
+    window.addEventListener("resize", () => {
+      if (state.baseCalc && state.lastCalc) drawTaxComparisonChart(state.baseCalc, state.lastCalc);
+      drawExpenseChart();
+    });
+
+    // Boot
+    renderFiles();
+    renderLedger();
+    recalculateAndRender();
+    (async () => {
+      try {
+        if (window.RAMDeck && window.parent !== window) {
+          hubInfo = await Promise.race([
+            window.RAMDeck.getHubInfo(),
+            new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 3500))
+          ]);
+          if (hubInfo.active_model) {
+            $("hubStatus").textContent = `Connected · ${fmtModelName(hubInfo.active_model)}`;
+            $("hubStatus").classList.remove("warn");
+          } else {
+            $("hubStatus").textContent = "No model loaded";
+          }
+        } else {
+          previewMode = true;
+          $("hubStatus").textContent = "Preview Mode — Calculator Ready";
+        }
+      } catch {
+        $("hubStatus").textContent = window.parent === window ? "Preview Mode — Calculator Ready" : "Hub Unavailable";
+      }
+    })();
+  </script>
+</body>
+</html>
