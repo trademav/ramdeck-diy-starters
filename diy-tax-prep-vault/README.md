@@ -11,7 +11,7 @@ Organize W-2s, 1099s and household receipts, model federal estimate scenarios wi
 ## Option 1 — 1-Click Launch on Your RAMDeck Hub
 1. Open your RAMDeck Hub Dashboard (`http://ramdeck.local:8420/dashboard/`).
 2. Go to the **Add-ons** tab and click **Install** (or **Open**) on **Tax Prep Vault**.
-3. Web access stays switched **Off** by default inside the sandbox so your paperwork never leaves your home network.
+3. Web access stays switched **Off** by default. You can also flip **Web: On** to pull read-only current-year tax rules while your W-2s, receipts and calculator figures remain private inside your home network.
 
 ## Option 2 — Preview or Customize It for Your Household
 Every household handles different tax situations (state taxes, Schedule E rentals, K-1s, multi-currency or non-US brackets). Customize this single `index.html` file in plain English:

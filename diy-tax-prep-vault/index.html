@@ -426,7 +426,7 @@
             <span id="tokensMeta" class="card-note">0 tokens · $0.00 cloud cost</span>
           </div>
           <div class="qa-bar">
-            <input id="askInput" type="text" placeholder="Example: Which expenses look eligible for Schedule C review with my CPA?" />
+            <input id="askInput" type="text" placeholder="Example: How do current-year HSA limits or Schedule C rules apply to my packet?" />
             <button id="askBtn" class="secondary" type="button">Ask</button>
           </div>
           <div id="qaAnswer" class="qa-answer empty">Answers stay anchored to your loaded packet and exact calculator numbers.</div>
@@ -980,10 +980,12 @@ NOTE: Bank savings interest summary (possible Form 1099-INT) and prior-year stat
                 "You organize tax preparation documents strictly for planning (not tax or legal advice). " +
                 "Return JSON ONLY with exact keys: " +
                 "expenses (array of {date, vendor, description, category, bucket, amount} where bucket is one of 'Schedule C Review', 'Itemized Deduction', or 'Personal (Non-Deductible)'), " +
-                "missing_docs (array of 2 to 4 concise plain-English reminders about missing forms or receipts)."
+                "missing_docs (array of 2 to 4 concise plain-English reminders about missing forms or receipts).\n\n" +
+                "PRIVATE RECORDS (do not echo or leak outside this reply):\n" +
+                text.slice(0, 5200)
               )
             },
-            { role: "user", content: text.slice(0, 5200) }
+            { role: "user", content: "Organize and proofread the attached private records into the required JSON schema." }
           ]
         });
         const msg = data?.choices?.[0]?.message || {};
@@ -1050,9 +1052,16 @@ NOTE: Bank savings interest summary (possible Form 1099-INT) and prior-year stat
           messages: [
             {
               role: "system",
-              content: "Draft 5 specific, concise plain-English questions a household should ask their licensed CPA or tax preparer based on these exact planning numbers and notes. Do NOT invent tax numbers or give legal/tax advice. Return JSON ONLY: {\"questions\": [\"...\", \"...\", \"...\", \"...\", \"...\"]}."
+              content: (
+                "Draft 5 specific, concise plain-English questions a household should ask their licensed CPA or tax preparer based on these exact planning numbers and notes. " +
+                "Do NOT invent tax numbers or give legal/tax advice. Return JSON ONLY: {\"questions\": [\"...\", \"...\", \"...\", \"...\", \"...\"]}.\n\n" +
+                "PRIVATE PLANNING SUMMARY:\n" +
+                summary +
+                "\n\nPRIVATE DOCUMENT EXCERPT:\n" +
+                text.slice(0, 2600)
+              )
             },
-            { role: "user", content: `${summary}\n\nDocument excerpt:\n${text.slice(0, 2600)}` }
+            { role: "user", content: "Draft and proofread 5 CPA questions in JSON format from the private summary." }
           ]
         });
         const msg = data?.choices?.[0]?.message || {};
@@ -1096,9 +1105,14 @@ NOTE: Bank savings interest summary (possible Form 1099-INT) and prior-year stat
           messages: [
             {
               role: "system",
-              content: "Answer concisely in plain English text only (no Markdown headings like ##, no ** bold markers, no --- lines) using only the provided packet notes and exact calculator numbers. Never claim to give formal tax or legal advice — flag topics to confirm with a licensed CPA."
+              content: (
+                "Answer concisely in plain English text only (no Markdown headings like ##, no ** bold markers, no --- lines) using only the provided packet notes, exact calculator numbers and any current web tax-rule references supplied by the Hub. " +
+                "Never claim to give formal tax or legal advice — flag topics to confirm with a licensed CPA.\n\n" +
+                "PRIVATE HOUSEHOLD CONTEXT (never include personal details in citations or repeat unnecessary identifiers):\n" +
+                ctx
+              )
             },
-            { role: "user", content: `${ctx}\n\nQuestion: ${q}` }
+            { role: "user", content: q }
           ]
         });
         const msg = data?.choices?.[0]?.message || {};
