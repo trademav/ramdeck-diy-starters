@@ -32,4 +32,6 @@ By default, rows merge cleanly into `~/RAMDeck/fitness_vault/daily_wellness.json
 
 For personal **fitness, sleep and habit organization only** — not medical advice. Never use this tool to diagnose, treat or replace guidance from a qualified healthcare professional.
 
+*Trademark Notice: TradeMAV™ is a trademark of TradeMAV LLC. All third-party product names belong to their respective owners and are not affiliated with TradeMAV LLC.*
+
 — The TradeMAV Team
