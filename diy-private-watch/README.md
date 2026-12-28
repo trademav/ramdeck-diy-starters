@@ -29,4 +29,10 @@ When `--hub` points directly at a Worker Node model server, pass `--register-hub
 - Camera URLs with embedded passwords and outgoing webhook tokens are masked in API responses and logs.
 - Use **Send Test Alert** in the camera modal to verify Discord, `ntfy.sh`, Slack, Telegram or generic webhook notifications before relying on them.
 
+## Troubleshooting & Real-World Setup Tips
+- **RTSP port & viewer-only account:** Many PoE NVRs serve RTSP on port `8554` instead of `554` (for example `/Streaming/Channels/101`, `201`, `301`, `401`). Create a dedicated read-only camera user for Watch streams instead of putting your NVR admin password in stream URLs.
+- **Wiring a PoE NVR through a Wi-Fi range extender (proxy-MAC gotcha):** Many Wi-Fi extenders with an Ethernet port rewrite Layer-2 MAC addresses so your main router shows the extender's MAC for both the extender and the NVR. **Never reserve that shared proxy MAC to the NVR's IP** or the two devices will collide. Instead, either set a static IP directly on the NVR outside your router's DHCP range (for example `.50` when the pool is `.100–.249`) or add a DHCP reservation using the NVR's printed hardware MAC address. Note that if an extender also swaps the MAC inside DHCP requests after a reboot, check your LAN for port `8554` / `554` and update the camera IP if it changed.
+- **Running 24/7 on a Windows or Linux Worker Node:** Make sure `ffmpeg` is on the background service's `PATH` (add `ffprobe` too if you scan uploaded MP4/MOV clips) and allow inbound TCP port `8768` in your host firewall so your RAMDeck Hub can proxy `/vision/watch/` over home Wi-Fi and Tailscale.
+- **Enabling instant phone alerts:** Open **Edit Camera → Alert Notifications (Optional)** on any camera, paste a Discord webhook (includes snapshot photo), `ntfy.sh` topic URL, Slack webhook or Telegram bot URL and click **Send Test Alert** to confirm delivery.
+
 — The TradeMAV Team
