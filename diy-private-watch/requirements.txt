@@ -1,0 +1,5 @@
+# Optional image processing for fast local motion diffing and snapshot handling
+Pillow>=10.0.0
+
+# Note: The HTTP server, SQLite store, webhook delivery, and Hub integration use Python 3.9+ stdlib.
+# Install ffmpeg on your PATH if you want RTSP IP camera, USB webcam, or MP4/MOV clip frame extraction.
