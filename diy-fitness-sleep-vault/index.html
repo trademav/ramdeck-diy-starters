@@ -1053,7 +1053,15 @@
       const start = txt.indexOf("{");
       const end = txt.lastIndexOf("}");
       if (start !== -1 && end > start) txt = txt.slice(start, end + 1);
-      return JSON.parse(txt);
+      try {
+        return JSON.parse(txt);
+      } catch (firstErr) {
+        const repaired = txt
+          .replace(/,\s*([}\]])/g, "$1")
+          .replace(/("\s*)\r?\n(\s*")/g, '$1,\n$2')
+          .replace(/}\s*\r?\n\s*{/g, "},\n{");
+        return JSON.parse(repaired);
+      }
     }
 
     function ensureHubConnected() {
