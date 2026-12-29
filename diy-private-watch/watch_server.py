@@ -2888,6 +2888,25 @@ label.check-inline input { width: auto; }
   </div>
 </div>
 
+<div id="eventModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="evModalTitle">
+  <div class="modal wide">
+    <div class="modal-head">
+      <h3 id="evModalTitle">Event Clip</h3>
+      <button id="evModalCloseBtn" class="mini" type="button">Close</button>
+    </div>
+    <video id="evModalVideo" controls autoplay muted playsinline style="width:100%;max-height:62vh;border-radius:10px;background:#000;display:none;"></video>
+    <img id="evModalImg" style="width:100%;max-height:62vh;object-fit:contain;border-radius:10px;background:#000;display:none;" alt="Event snapshot">
+    <div id="evModalRules" class="event-alert" style="margin-top:10px;display:none;"></div>
+    <div id="evModalSummary" class="answer-text" style="margin-top:8px;"></div>
+    <div id="evModalNote" class="sub-muted" style="margin-top:6px;"></div>
+    <div class="row" style="margin-top:12px;">
+      <button id="evModalRefreshBtn" class="mini" type="button" style="display:none;">Refresh Clip</button>
+      <button id="evModalSaveKbBtn" class="mini" type="button">Save to KB</button>
+      <button id="evModalTimelineBtn" class="mini" type="button">Open Full Timeline</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (() => {
   const apiBase = window.location.pathname.endsWith("/") ? window.location.pathname : window.location.pathname + "/";
@@ -3450,6 +3469,8 @@ label.check-inline input { width: auto; }
         img.src = apiBase + ev.thumb_url;
         img.alt = ev.camera_name;
         img.loading = "lazy";
+        img.style.cursor = "pointer";
+        img.addEventListener("click", () => openEventModal(ev));
         media.appendChild(img);
       }
 
@@ -3471,7 +3492,9 @@ label.check-inline input { width: auto; }
 
       const sum = document.createElement("div");
       sum.className = "event-title";
+      sum.style.cursor = "pointer";
       sum.textContent = ev.summary;
+      sum.addEventListener("click", () => openEventModal(ev));
       body.appendChild(sum);
 
       const acts = document.createElement("div");
@@ -4114,8 +4137,113 @@ label.check-inline input { width: auto; }
     refreshEvents();
   });
 
+  const eventModal = document.getElementById("eventModal");
+  const evModalTitle = document.getElementById("evModalTitle");
+  const evModalVideo = document.getElementById("evModalVideo");
+  const evModalImg = document.getElementById("evModalImg");
+  const evModalRules = document.getElementById("evModalRules");
+  const evModalSummary = document.getElementById("evModalSummary");
+  const evModalNote = document.getElementById("evModalNote");
+  const evModalRefreshBtn = document.getElementById("evModalRefreshBtn");
+  const evModalSaveKbBtn = document.getElementById("evModalSaveKbBtn");
+  const evModalTimelineBtn = document.getElementById("evModalTimelineBtn");
+  let activeEventObj = null;
+
+  function closeEventModal() {
+    evModalVideo.pause();
+    evModalVideo.removeAttribute("src");
+    evModalVideo.load();
+    eventModal.classList.remove("show");
+  }
+
+  function openEventModal(ev) {
+    activeEventObj = ev;
+    evModalTitle.textContent = (ev.camera_name || "Event") + " · " + fmtLocalTime(ev.created_at);
+    if (ev.clip_url) {
+      evModalImg.style.display = "none";
+      evModalRefreshBtn.style.display = "none";
+      evModalVideo.style.display = "block";
+      if (ev.thumb_url) evModalVideo.poster = apiBase + ev.thumb_url;
+      evModalVideo.src = apiBase + ev.clip_url;
+      evModalVideo.play().catch(() => {});
+      evModalNote.textContent = "Playing recorded alert clip.";
+    } else {
+      evModalVideo.pause();
+      evModalVideo.removeAttribute("src");
+      evModalVideo.style.display = "none";
+      if (ev.thumb_url) {
+        evModalImg.src = apiBase + ev.thumb_url;
+        evModalImg.style.display = "block";
+      } else {
+        evModalImg.style.display = "none";
+      }
+      evModalRefreshBtn.style.display = ev.severity === "alert" ? "inline-flex" : "none";
+      evModalNote.textContent = ev.severity === "alert"
+        ? "Snapshot shown — if the video clip is still saving, click Refresh Clip."
+        : "Snapshot event (no video clip attached).";
+    }
+    if (ev.matched_rules && ev.matched_rules.length) {
+      evModalRules.textContent = "Matched: " + ev.matched_rules.join(" · ");
+      evModalRules.style.display = "block";
+    } else {
+      evModalRules.style.display = "none";
+    }
+    evModalSummary.textContent = ev.summary || "";
+    evModalSaveKbBtn.textContent = ev.saved_to_kb ? "Saved to KB" : "Save to KB";
+    evModalSaveKbBtn.disabled = Boolean(ev.saved_to_kb) || !healthState.kb_ok;
+    eventModal.classList.add("show");
+  }
+
+  async function openEventModalById(evId) {
+    try {
+      const r = await fetch(apiBase + "api/events/" + encodeURIComponent(evId), { cache: "no-store" });
+      const d = await r.json();
+      if (!r.ok || !d.ok || !d.event) {
+        setNote(eventFeedback, d.error || "Could not find that event clip.", true);
+        return;
+      }
+      openEventModal(d.event);
+    } catch (err) {
+      setNote(eventFeedback, err.message, true);
+    }
+  }
+
+  document.getElementById("evModalCloseBtn").addEventListener("click", closeEventModal);
+  eventModal.addEventListener("click", (e) => { if (e.target === eventModal) closeEventModal(); });
+  evModalTimelineBtn.addEventListener("click", () => {
+    closeEventModal();
+    const tabBtn = document.querySelector('.tab-btn[data-tab="events"]');
+    if (tabBtn) tabBtn.click();
+  });
+  evModalRefreshBtn.addEventListener("click", () => {
+    if (activeEventObj && activeEventObj.id) openEventModalById(activeEventObj.id);
+  });
+  evModalSaveKbBtn.addEventListener("click", async () => {
+    if (!activeEventObj) return;
+    evModalSaveKbBtn.disabled = true;
+    evModalSaveKbBtn.textContent = "Saving...";
+    const r = await fetch(apiBase + "api/events/" + activeEventObj.id + "/save-kb", { method: "POST" });
+    const d = await r.json();
+    if (r.ok && d.ok) {
+      activeEventObj.saved_to_kb = true;
+      evModalSaveKbBtn.textContent = "Saved to KB";
+      refreshEvents();
+    } else {
+      evModalSaveKbBtn.disabled = false;
+      evModalSaveKbBtn.textContent = "Save to KB";
+      evModalNote.textContent = d.error || "Could not save event to Knowledge Vault.";
+    }
+  });
+
   initClipPresets();
-  refreshHealth().then(() => Promise.all([refreshCameras(), refreshEvents(), refreshStorage()]));
+  refreshHealth().then(() => Promise.all([refreshCameras(), refreshEvents(), refreshStorage()])).then(() => {
+    const deepEventId = new URLSearchParams(window.location.search).get("event");
+    if (deepEventId) {
+      const tabBtn = document.querySelector('.tab-btn[data-tab="events"]');
+      if (tabBtn) tabBtn.click();
+      openEventModalById(deepEventId.trim());
+    }
+  });
 })();
 </script>
 </body>
@@ -4284,6 +4412,14 @@ def make_handler(engine: WatchEngine):
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
                 self.wfile.write(data)
+                return
+            m_ev_get = re.fullmatch(r"/api/events/([a-zA-Z0-9_-]+)", path)
+            if m_ev_get:
+                ev = engine.store.get_event(m_ev_get.group(1))
+                if not ev:
+                    self._send_json(404, {"ok": False, "error": "Event not found."})
+                    return
+                self._send_json(200, {"ok": True, "event": ev})
                 return
             self._send_json(404, {"ok": False, "error": "Not found"})
 
