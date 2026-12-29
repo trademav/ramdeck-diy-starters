@@ -34,10 +34,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 try:
-    from PIL import Image, ImageChops, ImageOps, ImageStat
+    from PIL import Image, ImageChops, ImageFilter, ImageOps, ImageStat
 except Exception:
     Image = None  # type: ignore[assignment]
     ImageChops = None  # type: ignore[assignment]
+    ImageFilter = None  # type: ignore[assignment]
     ImageOps = None  # type: ignore[assignment]
     ImageStat = None  # type: ignore[assignment]
 
@@ -301,9 +302,24 @@ def compute_motion_score(prev_bytes: bytes | None, curr_bytes: bytes) -> float:
         with Image.open(io.BytesIO(prev_bytes)) as p_img, Image.open(io.BytesIO(curr_bytes)) as c_img:
             p_gray = p_img.convert("L").resize((160, 90), Image.BILINEAR)
             c_gray = c_img.convert("L").resize((160, 90), Image.BILINEAR)
+            if ImageFilter is not None:
+                p_gray = p_gray.filter(ImageFilter.BoxBlur(1))
+                c_gray = c_gray.filter(ImageFilter.BoxBlur(1))
             diff = ImageChops.difference(p_gray, c_gray)
-            stat = ImageStat.Stat(diff)
-            return round(float(stat.mean[0]), 2)
+            global_mean = float(ImageStat.Stat(diff).mean[0])
+            tile_w, tile_h = 20, 18  # 8x5 grid over 160x90
+            tile_means: list[float] = []
+            for gy in range(5):
+                y0 = gy * tile_h
+                for gx in range(8):
+                    x0 = gx * tile_w
+                    tile = diff.crop((x0, y0, x0 + tile_w, y0 + tile_h))
+                    tile_means.append(float(ImageStat.Stat(tile).mean[0]))
+            tile_means.sort(reverse=True)
+            # 2nd-busiest tile ignores a single ticking OSD timestamp while catching
+            # localized cars/people/packages before they get diluted across dark backgrounds.
+            localized = tile_means[1] if len(tile_means) >= 2 else (tile_means[0] if tile_means else 0.0)
+            return round(max(global_mean, localized), 2)
     except Exception:
         return 255.0
 
