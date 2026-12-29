@@ -327,16 +327,29 @@ def compute_motion_score(prev_bytes: bytes | None, curr_bytes: bytes) -> float:
         return 255.0
 
 
-def compute_pcm_dbfs(pcm_bytes: bytes) -> float | None:
+def compute_pcm_dbfs(pcm_bytes: bytes, sample_rate: int = 16000, window_sec: float = 0.5) -> float | None:
     usable = len(pcm_bytes) - (len(pcm_bytes) % 2)
     if usable < 2:
         return None
     count = usable // 2
     samples = struct.unpack(f"<{count}h", pcm_bytes[:usable])
-    rms = math.sqrt(sum(s * s for s in samples) / count) / 32768.0
-    if rms <= 1e-6:
+    win = max(1, int(round(sample_rate * window_sec)))
+    if count <= win:
+        rms = math.sqrt(sum(s * s for s in samples) / count) / 32768.0
+        if rms <= 1e-6:
+            return -96.0
+        return round(20.0 * math.log10(rms), 1)
+    max_rms = 0.0
+    for start in range(0, count, win):
+        chunk = samples[start:start + win]
+        if len(chunk) < max(1, win // 4):
+            continue
+        rms = math.sqrt(sum(s * s for s in chunk) / len(chunk)) / 32768.0
+        if rms > max_rms:
+            max_rms = rms
+    if max_rms <= 1e-6:
         return -96.0
-    return round(20.0 * math.log10(rms), 1)
+    return round(20.0 * math.log10(max_rms), 1)
 
 
 def _resolve_webcam_audio_input(source_url: str) -> list[str] | None:
@@ -443,7 +456,7 @@ def sample_rtsp_audio_db(source_type: str, source_url: str, duration_sec: float 
             ],
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            timeout=8,
+            timeout=max(8, int(dur) + 6),
         )
         if proc.returncode != 0 or not proc.stdout:
             return None
@@ -756,79 +769,115 @@ def parse_multipart_form(content_type: str, body: bytes) -> tuple[dict[str, str]
     return fields, files
 
 
-def record_webcam_clip(device_id: str, dest_path: Path, duration_sec: int = 10) -> bool:
+def record_webcam_clip(device_id: str, dest_path: Path, duration_sec: int = 10, include_audio: bool = False) -> bool:
     dev = str(device_id or "").strip()
     if not dev or not shutil.which("ffmpeg"):
         return False
+    dur = str(max(2, int(duration_sec)))
     if sys.platform == "darwin":
-        src_args = ["-f", "avfoundation", "-framerate", "30", "-i", f"{dev}:none"]
+        video_only_args = ["-f", "avfoundation", "-framerate", "30", "-i", f"{dev}:none"]
     elif sys.platform.startswith("win"):
-        src_args = ["-f", "dshow", "-i", f"video={dev}"]
+        video_only_args = ["-f", "dshow", "-i", f"video={dev}"]
     else:
-        src_args = ["-f", "v4l2", "-i", dev if dev.startswith("/") else f"/dev/video{dev}"]
+        vdev = dev if dev.startswith("/") else f"/dev/video{dev}"
+        video_only_args = ["-f", "v4l2", "-i", vdev]
+
+    attempts: list[tuple[list[str], list[str]]] = []
+    if include_audio:
+        resolved = _resolve_webcam_audio_input(dev)
+        if resolved:
+            if sys.platform == "darwin":
+                aud_spec = resolved[-1]
+                aud_idx = aud_spec.split(":", 1)[1] if ":" in aud_spec else aud_spec
+                if aud_idx:
+                    attempts.append((
+                        ["-f", "avfoundation", "-framerate", "30", "-i", f"{dev}:{aud_idx}"],
+                        ["-c:a", "aac", "-b:a", "96k"],
+                    ))
+            elif sys.platform.startswith("win"):
+                aud_spec = resolved[-1]
+                aud_name = aud_spec.split("=", 1)[1] if aud_spec.startswith("audio=") else aud_spec
+                if aud_name:
+                    attempts.append((
+                        ["-f", "dshow", "-i", f"video={dev}:audio={aud_name}"],
+                        ["-c:a", "aac", "-b:a", "96k"],
+                    ))
+            else:
+                attempts.append((
+                    [*video_only_args, *resolved],
+                    ["-c:a", "aac", "-b:a", "96k"],
+                ))
+    attempts.append((video_only_args, ["-an"]))
+
     dest_path.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = dest_path.with_suffix(".tmp.mp4")
-    try:
-        res = subprocess.run(
-            [
-                "ffmpeg", "-y", "-v", "error",
-                *src_args,
-                "-t", str(max(2, int(duration_sec))),
-                "-an",
-                "-vf", "scale='min(960,iw)':-2",
-                "-c:v", "libx264",
-                "-preset", "ultrafast",
-                "-pix_fmt", "yuv420p",
-                "-movflags", "+faststart",
-                str(tmp_path),
-            ],
-            capture_output=True,
-            timeout=max(15, int(duration_sec) + 20),
-        )
-        if res.returncode == 0 and tmp_path.is_file() and tmp_path.stat().st_size > 1024:
-            tmp_path.replace(dest_path)
-            return True
-    except Exception:
-        pass
-    try:
-        tmp_path.unlink(missing_ok=True)
-    except Exception:
-        pass
+    for src_args, audio_args in attempts:
+        try:
+            res = subprocess.run(
+                [
+                    "ffmpeg", "-y", "-v", "error",
+                    *src_args,
+                    "-t", dur,
+                    *audio_args,
+                    "-vf", "scale='min(960,iw)':-2",
+                    "-c:v", "libx264",
+                    "-preset", "ultrafast",
+                    "-pix_fmt", "yuv420p",
+                    "-movflags", "+faststart",
+                    str(tmp_path),
+                ],
+                capture_output=True,
+                timeout=max(15, int(duration_sec) + 20),
+            )
+            if res.returncode == 0 and tmp_path.is_file() and tmp_path.stat().st_size > 1024:
+                tmp_path.replace(dest_path)
+                return True
+        except Exception:
+            pass
+        try:
+            tmp_path.unlink(missing_ok=True)
+        except Exception:
+            pass
     return False
 
 
-def record_rtsp_clip(source_url: str, dest_path: Path, duration_sec: int = 10) -> bool:
+def record_rtsp_clip(source_url: str, dest_path: Path, duration_sec: int = 10, include_audio: bool = False) -> bool:
     url = str(source_url or "").strip()
     if not url.lower().startswith(("rtsp://", "rtsps://")):
         return False
     if not shutil.which("ffmpeg"):
         return False
+    dur = str(max(2, int(duration_sec)))
+    attempts: list[list[str]] = []
+    if include_audio:
+        attempts.append(["-c:v", "copy", "-c:a", "aac", "-b:a", "96k"])
+    attempts.append(["-an", "-c:v", "copy"])
     dest_path.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = dest_path.with_suffix(".tmp.mp4")
-    try:
-        res = subprocess.run(
-            [
-                "ffmpeg", "-y", "-v", "error",
-                "-rtsp_transport", "tcp",
-                "-i", url,
-                "-t", str(max(2, int(duration_sec))),
-                "-an",
-                "-c:v", "copy",
-                "-movflags", "+faststart",
-                str(tmp_path),
-            ],
-            capture_output=True,
-            timeout=max(10, int(duration_sec) + 15),
-        )
-        if res.returncode == 0 and tmp_path.is_file() and tmp_path.stat().st_size > 1024:
-            tmp_path.replace(dest_path)
-            return True
-    except Exception:
-        pass
-    try:
-        tmp_path.unlink(missing_ok=True)
-    except Exception:
-        pass
+    for codec_args in attempts:
+        try:
+            res = subprocess.run(
+                [
+                    "ffmpeg", "-y", "-v", "error",
+                    "-rtsp_transport", "tcp",
+                    "-i", url,
+                    "-t", dur,
+                    *codec_args,
+                    "-movflags", "+faststart",
+                    str(tmp_path),
+                ],
+                capture_output=True,
+                timeout=max(10, int(duration_sec) + 15),
+            )
+            if res.returncode == 0 and tmp_path.is_file() and tmp_path.stat().st_size > 1024:
+                tmp_path.replace(dest_path)
+                return True
+        except Exception:
+            pass
+        try:
+            tmp_path.unlink(missing_ok=True)
+        except Exception:
+            pass
     return False
 
 
@@ -1525,6 +1574,7 @@ class WatchEngine:
         self._snapshot_cache: dict[str, tuple[float, bytes]] = {}
         self._clip_cursors: dict[str, int] = {}
         self._last_alert_ts: dict[str, float] = {}
+        self._recording_cams: set[str] = set()
         self._state_lock = threading.Lock()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -1536,7 +1586,8 @@ class WatchEngine:
         now = time.monotonic()
         with self._state_lock:
             cached = self._snapshot_cache.get(cam_id)
-            if cached and (now - cached[0]) < max_age_sec:
+            is_recording = cam_id in self._recording_cams
+            if cached and (is_recording or (now - cached[0]) < max_age_sec):
                 return cached[1]
             cursor = self._clip_cursors.get(cam_id, 0)
         frame_bytes, next_cursor = grab_frame_from_source(cam["source_type"], cam["source_url"], clip_cursor=cursor)
@@ -1545,20 +1596,38 @@ class WatchEngine:
             self._clip_cursors[cam_id] = next_cursor
         return frame_bytes
 
-    def _capture_alert_clip_async(self, ev_id: str, source_type: str, source_url: str, duration_sec: int = 10) -> None:
+    def _capture_alert_clip_async(
+        self,
+        ev_id: str,
+        source_type: str,
+        source_url: str,
+        duration_sec: int = 10,
+        cam_id: str = "",
+        include_audio: bool = False,
+    ) -> None:
         if source_type not in {"rtsp", "webcam"} or not shutil.which("ffmpeg"):
             return
 
+        lock_webcam = source_type == "webcam" and bool(cam_id)
+        if lock_webcam:
+            with self._state_lock:
+                self._recording_cams.add(cam_id)
+
         def _worker() -> None:
-            filename = f"{ev_id}.mp4"
-            dest = self.store.clips_dir / filename
-            ok = (
-                record_rtsp_clip(source_url, dest, duration_sec=duration_sec)
-                if source_type == "rtsp"
-                else record_webcam_clip(source_url, dest, duration_sec=duration_sec)
-            )
-            if ok:
-                self.store.set_event_clip(ev_id, filename)
+            try:
+                filename = f"{ev_id}.mp4"
+                dest = self.store.clips_dir / filename
+                ok = (
+                    record_rtsp_clip(source_url, dest, duration_sec=duration_sec, include_audio=include_audio)
+                    if source_type == "rtsp"
+                    else record_webcam_clip(source_url, dest, duration_sec=duration_sec, include_audio=include_audio)
+                )
+                if ok:
+                    self.store.set_event_clip(ev_id, filename)
+            finally:
+                if lock_webcam:
+                    with self._state_lock:
+                        self._recording_cams.discard(cam_id)
 
         threading.Thread(target=_worker, daemon=True).start()
 
@@ -1586,6 +1655,9 @@ class WatchEngine:
                         break
                     if not cam.get("enabled"):
                         continue
+                    with self._state_lock:
+                        if cam["id"] in self._recording_cams:
+                            continue
                     if (now - float(cam.get("last_check_ts") or 0)) < float(cam.get("interval_sec") or DEFAULT_INTERVAL_SEC):
                         continue
                     try:
@@ -1619,11 +1691,33 @@ class WatchEngine:
         with self._state_lock:
             cursor = self._clip_cursors.get(cam_id, 0)
             prev_bytes = self._prev_frames.get(cam_id)
+        audio_db_holder: list[float | None] = [None]
+        audio_thread: threading.Thread | None = None
+        if cam.get("audio_alerts_enabled") and cam["source_type"] in {"rtsp", "webcam"}:
+            src_type_for_audio = cam["source_type"]
+            src_url_for_audio = cam["source_url"]
+            audio_dur = min(4.5, max(2.0, float(cam.get("interval_sec") or DEFAULT_INTERVAL_SEC) - 0.5))
+
+            def _sample_audio() -> None:
+                try:
+                    audio_db_holder[0] = sample_rtsp_audio_db(src_type_for_audio, src_url_for_audio, duration_sec=audio_dur)
+                except Exception:
+                    audio_db_holder[0] = None
+
+            audio_thread = threading.Thread(target=_sample_audio, daemon=True)
+            audio_thread.start()
+
         try:
             frame_bytes, next_cursor = grab_frame_from_source(cam["source_type"], cam["source_url"], clip_cursor=cursor)
         except Exception as exc:
-            self.store.record_camera_status(cam_id, 0.0, last_error=str(exc))
+            if audio_thread is not None:
+                audio_thread.join(timeout=8.5)
+            self.store.record_camera_status(cam_id, 0.0, last_error=str(exc), last_audio_db=audio_db_holder[0])
             return {"ok": False, "error": str(exc)}
+
+        if audio_thread is not None:
+            audio_thread.join(timeout=8.5)
+        audio_db: float | None = audio_db_holder[0]
 
         motion = compute_motion_score(prev_bytes, frame_bytes)
         with self._state_lock:
@@ -1631,9 +1725,6 @@ class WatchEngine:
             self._snapshot_cache[cam_id] = (time.monotonic(), frame_bytes)
             self._clip_cursors[cam_id] = next_cursor
 
-        audio_db: float | None = None
-        if cam.get("audio_alerts_enabled") and cam["source_type"] in {"rtsp", "webcam"}:
-            audio_db = sample_rtsp_audio_db(cam["source_type"], cam["source_url"], duration_sec=2.0)
         audio_threshold = float(cam.get("audio_threshold_db", DEFAULT_AUDIO_THRESHOLD_DB))
         audio_triggered = audio_db is not None and audio_db >= audio_threshold
 
@@ -1659,7 +1750,14 @@ class WatchEngine:
                 )
                 with self._state_lock:
                     self._last_alert_ts[cam_id] = time.time()
-                self._capture_alert_clip_async(ev["id"], cam["source_type"], cam["source_url"], duration_sec=self.store.get_settings()["clip_duration_sec"])
+                self._capture_alert_clip_async(
+                    ev["id"],
+                    cam["source_type"],
+                    cam["source_url"],
+                    duration_sec=self.store.get_settings()["clip_duration_sec"],
+                    cam_id=cam_id,
+                    include_audio=bool(cam.get("audio_alerts_enabled")),
+                )
                 if cam.get("auto_save_kb"):
                     self._auto_save_kb_async(ev["id"])
                 self._fire_webhook(cam.get("webhook_url", ""), ev, thumb_bytes=frame_bytes)
@@ -1726,7 +1824,14 @@ class WatchEngine:
         if verdict["severity"] == "alert":
             with self._state_lock:
                 self._last_alert_ts[cam_id] = now
-            self._capture_alert_clip_async(ev["id"], cam["source_type"], cam["source_url"], duration_sec=self.store.get_settings()["clip_duration_sec"])
+            self._capture_alert_clip_async(
+                ev["id"],
+                cam["source_type"],
+                cam["source_url"],
+                duration_sec=self.store.get_settings()["clip_duration_sec"],
+                cam_id=cam_id,
+                include_audio=bool(cam.get("audio_alerts_enabled")),
+            )
             if cam.get("auto_save_kb"):
                 self._auto_save_kb_async(ev["id"])
             self._fire_webhook(cam.get("webhook_url", ""), ev, thumb_bytes=frame_bytes)
@@ -2071,13 +2176,15 @@ WEB_HTML = """<!doctype html>
 html, body {
   margin: 0;
   padding: 0;
+  max-width: 100%;
+  overflow-x: hidden;
   background: var(--bg);
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
 }
-.wrap { max-width: 1140px; margin: 0 auto; padding: 20px 18px 56px; }
+.wrap { max-width: 1140px; width: 100%; margin: 0 auto; padding: 20px 18px 56px; overflow-x: hidden; }
 .topbar {
   display: flex;
   justify-content: space-between;
@@ -2086,10 +2193,12 @@ html, body {
   flex-wrap: wrap;
   margin-bottom: 14px;
 }
+.brand { min-width: 0; max-width: 100%; }
 .brand h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
 .brand p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
-.top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.status-label { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); }
+.top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; max-width: 100%; min-width: 0; }
+.status-label { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); max-width: 100%; min-width: 0; }
+.status-label #statusText { overflow-wrap: anywhere; }
 .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); flex-shrink: 0; }
 .status-label.ok { color: #6ee7b7; }
 .status-label.ok .status-dot { background: var(--accent); box-shadow: 0 0 8px rgba(16, 185, 129, 0.7); }
@@ -2335,8 +2444,10 @@ label.check-inline input { width: auto; }
   display: none;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: 12px;
   z-index: 100;
+  max-width: 100vw;
+  overflow-x: hidden;
 }
 .modal-backdrop.show { display: flex; }
 .modal {
@@ -2344,14 +2455,16 @@ label.check-inline input { width: auto; }
   border: 1px solid var(--line);
   border-radius: 14px;
   width: 100%;
-  max-width: 680px;
+  min-width: 0;
+  max-width: min(680px, 100%);
   max-height: 92vh;
   overflow-y: auto;
-  padding: 18px;
+  overflow-x: hidden;
+  padding: 16px;
 }
-.modal.wide { max-width: 880px; }
-.modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
-.modal-head h3 { margin: 0; font-size: 17px; }
+.modal.wide { max-width: min(880px, 100%); }
+.modal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.modal-head h3 { margin: 0; font-size: 16px; min-width: 0; overflow-wrap: anywhere; }
 .source-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
 .src-btn {
   padding: 10px;
@@ -2894,7 +3007,7 @@ label.check-inline input { width: auto; }
       <h3 id="evModalTitle">Event Clip</h3>
       <button id="evModalCloseBtn" class="mini" type="button">Close</button>
     </div>
-    <video id="evModalVideo" controls autoplay muted playsinline style="width:100%;max-height:62vh;border-radius:10px;background:#000;display:none;"></video>
+    <video id="evModalVideo" controls autoplay muted playsinline style="width:100%;aspect-ratio:16/9;min-height:180px;max-height:62vh;object-fit:contain;border-radius:10px;background:#000;display:none;"></video>
     <img id="evModalImg" style="width:100%;max-height:62vh;object-fit:contain;border-radius:10px;background:#000;display:none;" alt="Event snapshot">
     <div id="evModalRules" class="event-alert" style="margin-top:10px;display:none;"></div>
     <div id="evModalSummary" class="answer-text" style="margin-top:8px;"></div>
@@ -4148,15 +4261,45 @@ label.check-inline input { width: auto; }
   const evModalSaveKbBtn = document.getElementById("evModalSaveKbBtn");
   const evModalTimelineBtn = document.getElementById("evModalTimelineBtn");
   let activeEventObj = null;
+  let evModalPollTimer = null;
+  let evModalPollAttempts = 0;
+
+  function clearEvModalPoll() {
+    if (evModalPollTimer) {
+      clearTimeout(evModalPollTimer);
+      evModalPollTimer = null;
+    }
+    evModalPollAttempts = 0;
+  }
 
   function closeEventModal() {
+    clearEvModalPoll();
     evModalVideo.pause();
     evModalVideo.removeAttribute("src");
     evModalVideo.load();
     eventModal.classList.remove("show");
   }
 
+  function scheduleClipPoll(evId) {
+    if (evModalPollAttempts >= 7 || !eventModal.classList.contains("show")) return;
+    evModalPollTimer = setTimeout(async () => {
+      evModalPollTimer = null;
+      if (!eventModal.classList.contains("show") || !activeEventObj || activeEventObj.id !== evId) return;
+      evModalPollAttempts += 1;
+      try {
+        const r = await fetch(apiBase + "api/events/" + encodeURIComponent(evId), { cache: "no-store" });
+        const d = await r.json();
+        if (r.ok && d.ok && d.event && d.event.clip_url) {
+          openEventModal(d.event);
+          return;
+        }
+      } catch (_err) {}
+      scheduleClipPoll(evId);
+    }, 3000);
+  }
+
   function openEventModal(ev) {
+    clearEvModalPoll();
     activeEventObj = ev;
     evModalTitle.textContent = (ev.camera_name || "Event") + " · " + fmtLocalTime(ev.created_at);
     if (ev.clip_url) {
@@ -4179,8 +4322,11 @@ label.check-inline input { width: auto; }
       }
       evModalRefreshBtn.style.display = ev.severity === "alert" ? "inline-flex" : "none";
       evModalNote.textContent = ev.severity === "alert"
-        ? "Snapshot shown — if the video clip is still saving, click Refresh Clip."
+        ? "Snapshot shown — checking automatically while the video clip finishes saving."
         : "Snapshot event (no video clip attached).";
+      if (ev.severity === "alert" && ev.id) {
+        scheduleClipPoll(ev.id);
+      }
     }
     if (ev.matched_rules && ev.matched_rules.length) {
       evModalRules.textContent = "Matched: " + ev.matched_rules.join(" · ");
@@ -4209,6 +4355,12 @@ label.check-inline input { width: auto; }
   }
 
   document.getElementById("evModalCloseBtn").addEventListener("click", closeEventModal);
+  evModalVideo.addEventListener("error", () => {
+    if (evModalVideo.getAttribute("src")) {
+      evModalNote.textContent = "Could not play this video clip in your browser. Tap Refresh Clip to retry.";
+      evModalRefreshBtn.style.display = "inline-flex";
+    }
+  });
   eventModal.addEventListener("click", (e) => { if (e.target === eventModal) closeEventModal(); });
   evModalTimelineBtn.addEventListener("click", () => {
     closeEventModal();
@@ -4236,14 +4388,19 @@ label.check-inline input { width: auto; }
   });
 
   initClipPresets();
-  refreshHealth().then(() => Promise.all([refreshCameras(), refreshEvents(), refreshStorage()])).then(() => {
-    const deepEventId = new URLSearchParams(window.location.search).get("event");
-    if (deepEventId) {
-      const tabBtn = document.querySelector('.tab-btn[data-tab="events"]');
-      if (tabBtn) tabBtn.click();
-      openEventModalById(deepEventId.trim());
-    }
-  });
+  const initialDeepEventId = new URLSearchParams(window.location.search).get("event");
+  if (initialDeepEventId) {
+    const tabBtn = document.querySelector('.tab-btn[data-tab="events"]');
+    if (tabBtn) tabBtn.click();
+    openEventModalById(initialDeepEventId.trim());
+    refreshHealth().then(() => {
+      setTimeout(() => {
+        Promise.all([refreshCameras(), refreshEvents(), refreshStorage()]);
+      }, 700);
+    });
+  } else {
+    refreshHealth().then(() => Promise.all([refreshCameras(), refreshEvents(), refreshStorage()]));
+  }
 })();
 </script>
 </body>
@@ -4281,6 +4438,74 @@ def make_handler(engine: WatchEngine):
             if length > 2_000_000:
                 raise ValueError("Request body too large.")
             return json.loads(self.rfile.read(length).decode("utf-8"))
+
+        def do_HEAD(self) -> None:
+            parsed = urllib.parse.urlparse(self.path)
+            path = parsed.path
+            if path in {"/", "/index.html"}:
+                body_len = len(WEB_HTML.encode("utf-8"))
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(body_len))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                return
+            if path == "/api/health":
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                return
+            m_clip = re.fullmatch(r"/api/events/([a-zA-Z0-9_-]+)/clip", path)
+            if m_clip:
+                clip = engine.store.get_event_clip_path(m_clip.group(1))
+                if not clip:
+                    self.send_response(404)
+                    self.send_header("Content-Type", "application/json; charset=utf-8")
+                    self.end_headers()
+                    return
+                size = clip.stat().st_size
+                range_hdr = str(self.headers.get("Range") or "").strip()
+                if range_hdr.startswith("bytes="):
+                    try:
+                        start_s, end_s = range_hdr[6:].split("-", 1)
+                        start = int(start_s) if start_s else 0
+                        end = int(end_s) if end_s else size - 1
+                        start = max(0, min(start, size - 1))
+                        end = max(start, min(end, size - 1))
+                        self.send_response(206)
+                        self.send_header("Content-Type", "video/mp4")
+                        self.send_header("Accept-Ranges", "bytes")
+                        self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+                        self.send_header("Content-Length", str(end - start + 1))
+                        self.send_header("Cache-Control", "no-store")
+                        self.end_headers()
+                        return
+                    except Exception:
+                        pass
+                self.send_response(200)
+                self.send_header("Content-Type", "video/mp4")
+                self.send_header("Accept-Ranges", "bytes")
+                self.send_header("Content-Length", str(size))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                return
+            m_thumb = re.fullmatch(r"/api/events/([a-zA-Z0-9_-]+)/thumb", path)
+            if m_thumb:
+                thumb = engine.store.get_event_thumb_path(m_thumb.group(1))
+                if not thumb:
+                    self.send_response(404)
+                    self.send_header("Content-Type", "application/json; charset=utf-8")
+                    self.end_headers()
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", "image/jpeg")
+                self.send_header("Content-Length", str(thumb.stat().st_size))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                return
+            self.send_response(404)
+            self.end_headers()
 
         def do_GET(self) -> None:
             parsed = urllib.parse.urlparse(self.path)
@@ -4650,6 +4875,16 @@ def main() -> None:
         help="Optional RAMDeck Hub URL for Knowledge Vault saves (defaults to --register-hub or --hub)",
     )
     parser.add_argument(
+        "--app-id",
+        default="watch",
+        help="Hub Vision app ID (default: watch)",
+    )
+    parser.add_argument(
+        "--title",
+        default="Private Watch",
+        help="Display title registered with the Hub (default: Private Watch)",
+    )
+    parser.add_argument(
         "--data-dir",
         default=os.path.join(os.path.expanduser("~"), ".ramdeck", "vision_watch"),
         help="Local Worker Node folder for SQLite events and thumbnails",
@@ -4659,6 +4894,8 @@ def main() -> None:
     adv_host = _detect_lan_ip() if args.host in {"0.0.0.0", "::"} else args.host
     register_hub = (args.register_hub or "").strip() or args.hub
     control_hub = (args.kb_hub or "").strip() or register_hub
+    app_id = re.sub(r"[^a-zA-Z0-9_-]", "", str(args.app_id or "watch")).lower() or "watch"
+    app_title = str(args.title or "Private Watch").strip() or "Private Watch"
     store = WatchStore(args.data_dir)
     engine = WatchEngine(hub_url=args.hub, control_hub_url=control_hub, store=store)
     engine.start_poller()
@@ -4666,12 +4903,12 @@ def main() -> None:
     server = ThreadingHTTPServer((args.host, args.port), make_handler(engine))
     _start_hub_registration_loop(
         register_hub,
-        app_id="watch",
+        app_id=app_id,
         upstream_url=f"http://{adv_host}:{args.port}",
-        title="Private Watch",
+        title=app_title,
         description="Local RTSP and video clip camera alerts powered by your home Hub.",
     )
-    print(f"RAMDeck Private Watch running at http://{adv_host}:{args.port} -> VLM {args.hub}", flush=True)
+    print(f"{app_title} ({app_id}) running at http://{adv_host}:{args.port} -> VLM {args.hub}", flush=True)
     if register_hub.rstrip("/") != args.hub.rstrip("/"):
         print(f"  Registered with Hub: {register_hub}", flush=True)
     try:
