@@ -339,18 +339,104 @@ def compute_pcm_dbfs(pcm_bytes: bytes) -> float | None:
     return round(20.0 * math.log10(rms), 1)
 
 
+def _resolve_webcam_audio_input(source_url: str) -> list[str] | None:
+    if not shutil.which("ffmpeg"):
+        return None
+    raw_src = str(source_url or "0").strip()
+    if sys.platform == "darwin":
+        try:
+            proc = subprocess.run(
+                ["ffmpeg", "-f", "avfoundation", "-list_devices", "true", "-i", ""],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                timeout=6,
+                text=True,
+                errors="replace",
+            )
+            listing = (proc.stderr or "") + "\n" + (proc.stdout or "")
+            video_devs: list[tuple[str, str]] = []
+            audio_devs: list[tuple[str, str]] = []
+            section = ""
+            for line in listing.splitlines():
+                if "AVFoundation video devices" in line:
+                    section = "video"
+                    continue
+                if "AVFoundation audio devices" in line:
+                    section = "audio"
+                    continue
+                m = re.search(r"\[(\d+)\]\s+(.+)$", line)
+                if m:
+                    entry = (m.group(1), m.group(2).strip())
+                    if section == "video":
+                        video_devs.append(entry)
+                    elif section == "audio":
+                        audio_devs.append(entry)
+            if not audio_devs:
+                return None
+            target_name = ""
+            for vid_id, vid_name in video_devs:
+                if vid_id == raw_src or vid_name.lower() == raw_src.lower():
+                    target_name = vid_name.lower()
+                    break
+            chosen_idx = audio_devs[0][0]
+            if target_name:
+                for aud_id, aud_name in audio_devs:
+                    if aud_name.lower() == target_name or target_name in aud_name.lower() or aud_name.lower() in target_name:
+                        chosen_idx = aud_id
+                        break
+            return ["-f", "avfoundation", "-i", f":{chosen_idx}"]
+        except Exception:
+            return None
+    if sys.platform == "win32":
+        try:
+            proc = subprocess.run(
+                ["ffmpeg", "-list_devices", "true", "-f", "dshow", "-i", "dummy"],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                timeout=6,
+                text=True,
+                errors="replace",
+            )
+            listing = (proc.stderr or "") + "\n" + (proc.stdout or "")
+            audio_names: list[str] = []
+            for line in listing.splitlines():
+                if "(audio)" in line.lower():
+                    m = re.search(r'"([^"]+)"', line)
+                    if m:
+                        audio_names.append(m.group(1).strip())
+            if not audio_names:
+                return None
+            chosen = audio_names[0]
+            low_src = raw_src.lower()
+            for name in audio_names:
+                if low_src and (low_src in name.lower() or name.lower() in low_src):
+                    chosen = name
+                    break
+            return ["-f", "dshow", "-i", f"audio={chosen}"]
+        except Exception:
+            return None
+    return ["-f", "pulse", "-i", "default"]
+
+
 def sample_rtsp_audio_db(source_type: str, source_url: str, duration_sec: float = 2.0) -> float | None:
-    if str(source_type or "").strip().lower() != "rtsp":
+    stype = str(source_type or "").strip().lower()
+    if stype not in {"rtsp", "webcam"}:
         return None
     if not shutil.which("ffmpeg"):
         return None
     dur = max(0.5, min(5.0, float(duration_sec or 2.0)))
+    if stype == "rtsp":
+        input_args = ["-rtsp_transport", "tcp", "-i", str(source_url)]
+    else:
+        resolved = _resolve_webcam_audio_input(source_url)
+        if not resolved:
+            return None
+        input_args = resolved
     try:
         proc = subprocess.run(
             [
                 "ffmpeg", "-y", "-v", "error",
-                "-rtsp_transport", "tcp",
-                "-i", str(source_url),
+                *input_args,
                 "-t", f"{dur:.1f}",
                 "-vn", "-ac", "1", "-ar", "16000",
                 "-f", "s16le", "pipe:1",
@@ -1546,7 +1632,7 @@ class WatchEngine:
             self._clip_cursors[cam_id] = next_cursor
 
         audio_db: float | None = None
-        if cam.get("audio_alerts_enabled") and cam["source_type"] == "rtsp":
+        if cam.get("audio_alerts_enabled") and cam["source_type"] in {"rtsp", "webcam"}:
             audio_db = sample_rtsp_audio_db(cam["source_type"], cam["source_url"], duration_sec=2.0)
         audio_threshold = float(cam.get("audio_threshold_db", DEFAULT_AUDIO_THRESHOLD_DB))
         audio_triggered = audio_db is not None and audio_db >= audio_threshold
@@ -2704,7 +2790,7 @@ label.check-inline input { width: auto; }
     </div>
 
     <div style="margin-top:14px;">
-      <div style="font-size:13px;font-weight:700;margin-bottom:4px;">Audio Alerts (Optional &mdash; RTSP Mic)</div>
+      <div style="font-size:13px;font-weight:700;margin-bottom:4px;">Audio Alerts (Optional &mdash; RTSP or USB Webcam Mic)</div>
       <div class="row" style="margin-top:6px;align-items:center;">
         <label class="check-inline" style="flex:1;min-width:210px;">
           <input id="mCamAudioEnabled" type="checkbox">
@@ -2716,7 +2802,7 @@ label.check-inline input { width: auto; }
           <option value="-20">Low (-20 dB)</option>
         </select>
       </div>
-      <div class="sub-muted" style="margin-top:4px;">Uses your RTSP camera microphone when available (video-only cameras skip audio cleanly). General activity awareness only &mdash; not a medical or breathing monitor.</div>
+      <div class="sub-muted" style="margin-top:4px;">Uses your RTSP or USB webcam microphone when available (video-only cameras skip audio cleanly). General activity awareness only &mdash; not a medical or breathing monitor.</div>
     </div>
 
     <div style="margin-top:14px;">
