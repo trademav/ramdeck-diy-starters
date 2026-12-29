@@ -881,6 +881,247 @@ def record_rtsp_clip(source_url: str, dest_path: Path, duration_sec: int = 10, i
     return False
 
 
+def stitch_ts_segments_to_mp4(ts_paths: list[Path], dest_path: Path) -> bool:
+    valid = [p for p in ts_paths if p.is_file() and p.stat().st_size > 512]
+    if not valid or not shutil.which("ffmpeg"):
+        return False
+    dest_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = dest_path.with_suffix(".tmp.mp4")
+    with tempfile.TemporaryDirectory(prefix="ramdeck_stitch_") as td:
+        manifest = Path(td) / "concat.txt"
+        lines: list[str] = []
+        for seg in valid:
+            escaped = str(seg.resolve()).replace("\\", "/").replace("'", "'\\''")
+            lines.append(f"file '{escaped}'")
+        manifest.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        for codec_args in (["-c", "copy"], ["-an", "-c:v", "copy"]):
+            try:
+                res = subprocess.run(
+                    [
+                        "ffmpeg", "-y", "-v", "error",
+                        "-fflags", "+genpts",
+                        "-f", "concat", "-safe", "0",
+                        "-i", str(manifest),
+                        *codec_args,
+                        "-movflags", "+faststart",
+                        str(tmp_path),
+                    ],
+                    capture_output=True,
+                    timeout=35,
+                )
+                if res.returncode == 0 and tmp_path.is_file() and tmp_path.stat().st_size > 1024:
+                    tmp_path.replace(dest_path)
+                    return True
+            except Exception:
+                pass
+            try:
+                tmp_path.unlink(missing_ok=True)
+            except Exception:
+                pass
+    return False
+
+
+class RtspRingManager:
+    """Maintains lightweight rolling MPEG-TS pre-event buffers for RTSP cameras."""
+
+    def __init__(self, ring_dir: Path, segment_sec: int = 2) -> None:
+        self.ring_dir = Path(ring_dir)
+        self.ring_dir.mkdir(parents=True, exist_ok=True)
+        self.segment_sec = max(1, int(segment_sec))
+        self._lock = threading.RLock()
+        self._workers: dict[str, dict[str, Any]] = {}
+
+    def _cam_dir(self, cam_id: str) -> Path:
+        return self.ring_dir / re.sub(r"[^a-zA-Z0-9_-]", "", str(cam_id))
+
+    def _stop_worker_locked(self, cam_id: str, remove_files: bool = False) -> None:
+        info = self._workers.pop(cam_id, None)
+        if info:
+            proc: subprocess.Popen[bytes] = info["proc"]
+            try:
+                if proc.poll() is None:
+                    proc.terminate()
+                    try:
+                        proc.wait(timeout=2.0)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+            except Exception:
+                pass
+        if remove_files:
+            cdir = self._cam_dir(cam_id)
+            if cdir.exists():
+                shutil.rmtree(cdir, ignore_errors=True)
+
+    def _spawn_worker_locked(self, cam: dict[str, Any], pre_buffer_sec: int, use_audio: bool) -> None:
+        cam_id = cam["id"]
+        cdir = self._cam_dir(cam_id)
+        cdir.mkdir(parents=True, exist_ok=True)
+        wrap_count = max(8, (int(pre_buffer_sec) // self.segment_sec) + 6)
+        pattern = str(cdir / "seg_%02d.ts")
+        codec_args = ["-c:v", "copy", "-c:a", "aac", "-b:a", "96k"] if use_audio else ["-an", "-c:v", "copy"]
+        cmd = [
+            "ffmpeg", "-y", "-v", "error",
+            "-rtsp_transport", "tcp",
+            "-i", str(cam["source_url"]),
+            *codec_args,
+            "-f", "segment",
+            "-segment_time", str(self.segment_sec),
+            "-segment_format", "mpegts",
+            "-segment_wrap", str(wrap_count),
+            "-reset_timestamps", "1",
+            pattern,
+        ]
+        creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        proc = subprocess.Popen(
+            cmd,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=creationflags,
+        )
+        self._workers[cam_id] = {
+            "proc": proc,
+            "sig": (str(cam["source_url"]), int(pre_buffer_sec), bool(cam.get("audio_alerts_enabled"))),
+            "started_at": time.monotonic(),
+            "use_audio": use_audio,
+            "audio_disabled": (not use_audio) and bool(cam.get("audio_alerts_enabled")),
+            "next_retry_at": 0.0,
+        }
+
+    def sync_cameras(self, cameras: list[dict[str, Any]], pre_buffer_sec: int) -> None:
+        if not shutil.which("ffmpeg"):
+            return
+        pre_sec = max(0, min(20, int(pre_buffer_sec or 0)))
+        with self._lock:
+            if pre_sec <= 0:
+                for cid in list(self._workers.keys()):
+                    self._stop_worker_locked(cid, remove_files=True)
+                return
+            desired: dict[str, dict[str, Any]] = {}
+            for cam in cameras:
+                if cam.get("enabled") and cam.get("source_type") == "rtsp" and str(cam.get("source_url") or "").lower().startswith(("rtsp://", "rtsps://")):
+                    desired[cam["id"]] = cam
+            for cid in list(self._workers.keys()):
+                if cid not in desired:
+                    self._stop_worker_locked(cid, remove_files=True)
+            now_mono = time.monotonic()
+            for cid, cam in desired.items():
+                want_audio = bool(cam.get("audio_alerts_enabled"))
+                sig = (str(cam["source_url"]), pre_sec, want_audio)
+                info = self._workers.get(cid)
+                if info:
+                    if info["sig"] != sig:
+                        self._stop_worker_locked(cid, remove_files=True)
+                        info = None
+                    elif info["proc"].poll() is None:
+                        continue
+                    else:
+                        ran_for = now_mono - float(info.get("started_at") or now_mono)
+                        fallback_no_audio = bool(info.get("use_audio")) and ran_for < 6.0
+                        audio_disabled = bool(info.get("audio_disabled")) or fallback_no_audio
+                        if not fallback_no_audio and now_mono < float(info.get("next_retry_at") or 0.0):
+                            continue
+                        try:
+                            info["proc"].wait(timeout=0.1)
+                        except Exception:
+                            pass
+                        use_audio = want_audio and not audio_disabled
+                        self._spawn_worker_locked(cam, pre_sec, use_audio=use_audio)
+                        self._workers[cid]["audio_disabled"] = audio_disabled
+                        self._workers[cid]["next_retry_at"] = time.monotonic() + (0.0 if fallback_no_audio else 5.0)
+                        continue
+                try:
+                    self._spawn_worker_locked(cam, pre_sec, use_audio=want_audio)
+                    self._workers[cid]["next_retry_at"] = time.monotonic() + 5.0
+                except Exception:
+                    pass
+
+    def stop_all(self) -> None:
+        with self._lock:
+            for cid in list(self._workers.keys()):
+                self._stop_worker_locked(cid, remove_files=False)
+
+    def has_warm_segments(self, cam_id: str) -> bool:
+        cdir = self._cam_dir(cam_id)
+        if not cdir.is_dir():
+            return False
+        now = time.time()
+        try:
+            for p in cdir.glob("seg_*.ts"):
+                st = p.stat()
+                if st.st_size > 1024 and (now - st.st_mtime) <= 12.0:
+                    return True
+        except OSError:
+            return False
+        return False
+
+    def capture_before_after_clip(
+        self,
+        cam_id: str,
+        dest_path: Path,
+        pre_sec: int,
+        post_sec: int,
+    ) -> bool:
+        cdir = self._cam_dir(cam_id)
+        if not cdir.is_dir():
+            return False
+        trigger_ts = time.time()
+        safe_pre = max(2, min(20, int(pre_sec or 10)))
+        safe_post = max(2, min(30, int(post_sec or 10)))
+
+        def _list_ready(min_mtime: float, max_mtime: float | None = None) -> list[tuple[float, Path]]:
+            items: list[tuple[float, Path]] = []
+            try:
+                for p in cdir.glob("seg_*.ts"):
+                    st = p.stat()
+                    if st.st_size <= 1024:
+                        continue
+                    if st.st_mtime < min_mtime:
+                        continue
+                    if max_mtime is not None and st.st_mtime > max_mtime:
+                        continue
+                    items.append((st.st_mtime, p))
+            except OSError:
+                return []
+            items.sort(key=lambda x: x[0])
+            return items
+
+        with tempfile.TemporaryDirectory(prefix="ramdeck_ring_") as td:
+            td_path = Path(td)
+            pre_items = _list_ready(trigger_ts - safe_pre - float(self.segment_sec) - 1.5)
+            # Leave a segment still actively being flushed (< 0.8s old) for the post pass so there are no duplicates.
+            if len(pre_items) >= 2 and (trigger_ts - pre_items[-1][0]) < 0.8:
+                pre_items = pre_items[:-1]
+            if not pre_items:
+                return False
+            copied: list[Path] = []
+            last_pre_mtime = 0.0
+            for idx, (mt, src) in enumerate(pre_items):
+                dst = td_path / f"pre_{idx:02d}.ts"
+                try:
+                    shutil.copy2(src, dst)
+                    copied.append(dst)
+                    if mt > last_pre_mtime:
+                        last_pre_mtime = mt
+                except OSError:
+                    continue
+            if not copied:
+                return False
+
+            time.sleep(safe_post + float(self.segment_sec) + 0.8)
+            post_cutoff = time.time() - 0.35
+            post_items = _list_ready(last_pre_mtime + 0.01, max_mtime=post_cutoff)
+            if not post_items:
+                post_items = _list_ready(last_pre_mtime + 0.01)
+            for idx, (_mt, src) in enumerate(post_items):
+                dst = td_path / f"post_{idx:02d}.ts"
+                try:
+                    shutil.copy2(src, dst)
+                    copied.append(dst)
+                except OSError:
+                    continue
+            return stitch_ts_segments_to_mp4(copied, dest_path)
+
+
 _DEFAULT_RECOMMENDED_VISION = [
     {
         "id": "qwen3-vl-8b-instruct-q4-k-m",
@@ -1050,9 +1291,11 @@ class WatchStore:
         self.data_dir = Path(data_dir).expanduser()
         self.thumbs_dir = self.data_dir / "thumbs"
         self.clips_dir = self.data_dir / "clips"
+        self.ring_dir = self.data_dir / "ring"
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self.thumbs_dir.mkdir(parents=True, exist_ok=True)
         self.clips_dir.mkdir(parents=True, exist_ok=True)
+        self.ring_dir.mkdir(parents=True, exist_ok=True)
         self.db_path = self.data_dir / "watch.db"
         self._lock = threading.RLock()
         self._init_db()
@@ -1130,6 +1373,7 @@ class WatchStore:
     def get_settings(self) -> dict[str, Any]:
         defaults = {
             "clip_duration_sec": 10,
+            "pre_buffer_sec": 10,
             "max_events": MAX_EVENTS,
             "preferred_storage_node": "",
         }
@@ -1140,6 +1384,11 @@ class WatchStore:
             if k == "clip_duration_sec":
                 try:
                     defaults[k] = max(5, min(30, int(v)))
+                except Exception:
+                    pass
+            elif k == "pre_buffer_sec":
+                try:
+                    defaults[k] = max(0, min(20, int(v)))
                 except Exception:
                     pass
             elif k == "max_events":
@@ -1155,6 +1404,8 @@ class WatchStore:
         cur = self.get_settings()
         if "clip_duration_sec" in patch:
             cur["clip_duration_sec"] = max(5, min(30, int(patch["clip_duration_sec"] or 10)))
+        if "pre_buffer_sec" in patch:
+            cur["pre_buffer_sec"] = max(0, min(20, int(patch["pre_buffer_sec"] if patch["pre_buffer_sec"] is not None else 10)))
         if "max_events" in patch:
             cur["max_events"] = max(50, min(500, int(patch["max_events"] or MAX_EVENTS)))
         if "preferred_storage_node" in patch:
@@ -1515,6 +1766,62 @@ class WatchStore:
             row = conn.execute("SELECT * FROM events WHERE id = ?", (ev_id,)).fetchone()
             return self._row_to_event(row) if row else None
 
+    def get_event_neighbors(self, ev_id: str) -> dict[str, str | None]:
+        empty: dict[str, str | None] = {
+            "prev_event_id": None,
+            "next_event_id": None,
+            "prev_clip_id": None,
+            "next_clip_id": None,
+        }
+        with self._lock, self._connect() as conn:
+            cur = conn.execute(
+                "SELECT rowid, created_at, camera_id FROM events WHERE id = ?",
+                (ev_id,),
+            ).fetchone()
+            if not cur:
+                return empty
+            cur_rowid = int(cur["rowid"])
+            cur_ts = str(cur["created_at"])
+            cam_id = str(cur["camera_id"])
+            prev_ev = conn.execute(
+                """
+                SELECT id FROM events
+                WHERE camera_id = ? AND (created_at < ? OR (created_at = ? AND rowid < ?))
+                ORDER BY created_at DESC, rowid DESC LIMIT 1
+                """,
+                (cam_id, cur_ts, cur_ts, cur_rowid),
+            ).fetchone()
+            next_ev = conn.execute(
+                """
+                SELECT id FROM events
+                WHERE camera_id = ? AND (created_at > ? OR (created_at = ? AND rowid > ?))
+                ORDER BY created_at ASC, rowid ASC LIMIT 1
+                """,
+                (cam_id, cur_ts, cur_ts, cur_rowid),
+            ).fetchone()
+            prev_clip = conn.execute(
+                """
+                SELECT id FROM events
+                WHERE camera_id = ? AND clip_file != '' AND (created_at < ? OR (created_at = ? AND rowid < ?))
+                ORDER BY created_at DESC, rowid DESC LIMIT 1
+                """,
+                (cam_id, cur_ts, cur_ts, cur_rowid),
+            ).fetchone()
+            next_clip = conn.execute(
+                """
+                SELECT id FROM events
+                WHERE camera_id = ? AND clip_file != '' AND (created_at > ? OR (created_at = ? AND rowid > ?))
+                ORDER BY created_at ASC, rowid ASC LIMIT 1
+                """,
+                (cam_id, cur_ts, cur_ts, cur_rowid),
+            ).fetchone()
+        return {
+            "prev_event_id": str(prev_ev["id"]) if prev_ev else None,
+            "next_event_id": str(next_ev["id"]) if next_ev else None,
+            "prev_clip_id": str(prev_clip["id"]) if prev_clip else None,
+            "next_clip_id": str(next_clip["id"]) if next_clip else None,
+        }
+
     def get_event_thumb_path(self, ev_id: str) -> Path | None:
         with self._lock, self._connect() as conn:
             row = conn.execute("SELECT thumb_file FROM events WHERE id = ?", (ev_id,)).fetchone()
@@ -1575,6 +1882,7 @@ class WatchEngine:
         self._clip_cursors: dict[str, int] = {}
         self._last_alert_ts: dict[str, float] = {}
         self._recording_cams: set[str] = set()
+        self._ring_manager = RtspRingManager(store.ring_dir)
         self._state_lock = threading.Lock()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -1617,11 +1925,18 @@ class WatchEngine:
             try:
                 filename = f"{ev_id}.mp4"
                 dest = self.store.clips_dir / filename
-                ok = (
-                    record_rtsp_clip(source_url, dest, duration_sec=duration_sec, include_audio=include_audio)
-                    if source_type == "rtsp"
-                    else record_webcam_clip(source_url, dest, duration_sec=duration_sec, include_audio=include_audio)
-                )
+                pre_sec = int(self.store.get_settings().get("pre_buffer_sec", 10))
+                ok = False
+                if source_type == "rtsp" and pre_sec > 0 and cam_id and self._ring_manager.has_warm_segments(cam_id):
+                    ok = self._ring_manager.capture_before_after_clip(
+                        cam_id, dest, pre_sec=pre_sec, post_sec=duration_sec
+                    )
+                if not ok:
+                    ok = (
+                        record_rtsp_clip(source_url, dest, duration_sec=duration_sec, include_audio=include_audio)
+                        if source_type == "rtsp"
+                        else record_webcam_clip(source_url, dest, duration_sec=duration_sec, include_audio=include_audio)
+                    )
                 if ok:
                     self.store.set_event_clip(ev_id, filename)
             finally:
@@ -1648,9 +1963,18 @@ class WatchEngine:
             return
 
         def _loop() -> None:
+            last_ring_sync = 0.0
             while not self._stop.is_set():
                 now = time.time()
-                for cam in self.store.list_cameras():
+                cams = self.store.list_cameras()
+                if (now - last_ring_sync) >= 3.0:
+                    last_ring_sync = now
+                    try:
+                        pre_sec = int(self.store.get_settings().get("pre_buffer_sec", 10))
+                        self._ring_manager.sync_cameras(cams, pre_sec)
+                    except Exception:
+                        pass
+                for cam in cams:
                     if self._stop.is_set():
                         break
                     if not cam.get("enabled"):
@@ -1671,6 +1995,7 @@ class WatchEngine:
 
     def stop_poller(self) -> None:
         self._stop.set()
+        self._ring_manager.stop_all()
 
     def _fire_webhook(self, url: str, event: dict[str, Any], thumb_bytes: bytes | None = None) -> None:
         if not url:
@@ -1932,7 +2257,9 @@ class WatchEngine:
             return 404, {"ok": False, "error": "Camera not found."}
         if cam["source_type"] not in {"rtsp", "webcam"}:
             return 400, {"ok": False, "error": "On-demand video clip recording requires an RTSP or USB webcam stream."}
-        dur = max(3, min(30, int(duration_sec or self.store.get_settings()["clip_duration_sec"])))
+        settings = self.store.get_settings()
+        dur = max(3, min(30, int(duration_sec or settings["clip_duration_sec"])))
+        pre_sec = int(settings.get("pre_buffer_sec", 10))
         try:
             thumb_bytes = self.get_live_snapshot(cam_id, max_age_sec=0.0)
         except Exception as exc:
@@ -1940,11 +2267,17 @@ class WatchEngine:
         temp_id = uuid.uuid4().hex[:12]
         clip_name = f"{temp_id}.mp4"
         clip_path = self.store.clips_dir / clip_name
-        recorded = (
-            record_rtsp_clip(cam["source_url"], clip_path, duration_sec=dur)
-            if cam["source_type"] == "rtsp"
-            else record_webcam_clip(cam["source_url"], clip_path, duration_sec=dur)
-        )
+        recorded = False
+        if cam["source_type"] == "rtsp" and pre_sec > 0 and self._ring_manager.has_warm_segments(cam_id):
+            recorded = self._ring_manager.capture_before_after_clip(
+                cam_id, clip_path, pre_sec=pre_sec, post_sec=dur
+            )
+        if not recorded:
+            recorded = (
+                record_rtsp_clip(cam["source_url"], clip_path, duration_sec=dur, include_audio=bool(cam.get("audio_alerts_enabled")))
+                if cam["source_type"] == "rtsp"
+                else record_webcam_clip(cam["source_url"], clip_path, duration_sec=dur, include_audio=bool(cam.get("audio_alerts_enabled")))
+            )
         if not recorded:
             return 502, {"ok": False, "error": "Could not record MP4 clip from the camera stream."}
         matched: list[str] = []
@@ -2705,7 +3038,16 @@ label.check-inline input { width: auto; }
           <div id="storagePathBox" class="path-box">Loading...</div>
         </label>
         <label class="field">
-          Alert clip length
+          Pre-event buffer (RTSP)
+          <select id="preBufferSelect">
+            <option value="0">Off (trigger time onward)</option>
+            <option value="5">5 seconds before alert</option>
+            <option value="10">10 seconds before alert</option>
+            <option value="15">15 seconds before alert</option>
+          </select>
+        </label>
+        <label class="field">
+          Alert clip length (after trigger)
           <select id="clipDurSelect">
             <option value="5">5 seconds</option>
             <option value="10">10 seconds</option>
@@ -3013,6 +3355,8 @@ label.check-inline input { width: auto; }
     <div id="evModalSummary" class="answer-text" style="margin-top:8px;"></div>
     <div id="evModalNote" class="sub-muted" style="margin-top:6px;"></div>
     <div class="row" style="margin-top:12px;">
+      <button id="evModalPrevBtn" class="mini" type="button" disabled title="No earlier event on this camera">&larr; Earlier Clip</button>
+      <button id="evModalNextBtn" class="mini" type="button" disabled title="Already on latest event">Newer Clip &rarr;</button>
       <button id="evModalRefreshBtn" class="mini" type="button" style="display:none;">Refresh Clip</button>
       <button id="evModalSaveKbBtn" class="mini" type="button">Save to KB</button>
       <button id="evModalTimelineBtn" class="mini" type="button">Open Full Timeline</button>
@@ -3112,6 +3456,7 @@ label.check-inline input { width: auto; }
   const storageNodeSelect = document.getElementById("storageNodeSelect");
   const storagePathBox = document.getElementById("storagePathBox");
   const storageNodeNote = document.getElementById("storageNodeNote");
+  const preBufferSelect = document.getElementById("preBufferSelect");
   const clipDurSelect = document.getElementById("clipDurSelect");
   const maxEventsSelect = document.getElementById("maxEventsSelect");
   const storageFeedback = document.getElementById("storageFeedback");
@@ -3574,6 +3919,7 @@ label.check-inline input { width: auto; }
         const vid = document.createElement("video");
         vid.controls = true;
         vid.preload = "metadata";
+        vid.playsInline = true;
         if (ev.thumb_url) vid.poster = apiBase + ev.thumb_url;
         vid.src = apiBase + ev.clip_url;
         media.appendChild(vid);
@@ -3612,6 +3958,14 @@ label.check-inline input { width: auto; }
 
       const acts = document.createElement("div");
       acts.className = "event-actions";
+      if (ev.clip_url) {
+        const watchBtn = document.createElement("button");
+        watchBtn.type = "button";
+        watchBtn.className = "mini";
+        watchBtn.textContent = "Watch Clip";
+        watchBtn.addEventListener("click", () => openEventModalById(ev.id));
+        acts.appendChild(watchBtn);
+      }
       const kbBtn = document.createElement("button");
       kbBtn.type = "button";
       kbBtn.className = "mini";
@@ -3658,6 +4012,7 @@ label.check-inline input { width: auto; }
     document.getElementById("statClips").textContent = String(st.clip_count || 0);
     document.getElementById("statUsed").textContent = fmtBytes(st.used_bytes);
     document.getElementById("statFree").textContent = st.disk_free_bytes ? (fmtBytes(st.disk_free_bytes) + " free") : "—";
+    preBufferSelect.value = String(cfg.pre_buffer_sec !== undefined ? cfg.pre_buffer_sec : 10);
     clipDurSelect.value = String(cfg.clip_duration_sec || 10);
     maxEventsSelect.value = String(cfg.max_events || 200);
     storageNodeSelect.innerHTML = "";
@@ -4234,6 +4589,7 @@ label.check-inline input { width: auto; }
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         preferred_storage_node: storageNodeSelect.value,
+        pre_buffer_sec: Number(preBufferSelect.value),
         clip_duration_sec: Number(clipDurSelect.value || 10),
         max_events: Number(maxEventsSelect.value || 200)
       })
@@ -4258,11 +4614,28 @@ label.check-inline input { width: auto; }
   const evModalSummary = document.getElementById("evModalSummary");
   const evModalNote = document.getElementById("evModalNote");
   const evModalRefreshBtn = document.getElementById("evModalRefreshBtn");
+  const evModalPrevBtn = document.getElementById("evModalPrevBtn");
+  const evModalNextBtn = document.getElementById("evModalNextBtn");
   const evModalSaveKbBtn = document.getElementById("evModalSaveKbBtn");
   const evModalTimelineBtn = document.getElementById("evModalTimelineBtn");
   let activeEventObj = null;
+  let activeNeighbors = {};
   let evModalPollTimer = null;
   let evModalPollAttempts = 0;
+
+  function syncModalNavButtons(neighbors) {
+    const n = neighbors || {};
+    const prevTarget = n.prev_clip_id || n.prev_event_id || "";
+    const nextTarget = n.next_clip_id || n.next_event_id || "";
+    evModalPrevBtn.dataset.targetId = prevTarget;
+    evModalNextBtn.dataset.targetId = nextTarget;
+    evModalPrevBtn.textContent = n.prev_clip_id ? "← Earlier Clip" : "← Earlier Event";
+    evModalNextBtn.textContent = n.next_clip_id ? "Newer Clip →" : "Newer Event →";
+    evModalPrevBtn.disabled = !prevTarget;
+    evModalNextBtn.disabled = !nextTarget;
+    evModalPrevBtn.title = prevTarget ? "Step to previous moment on this camera" : "No earlier clip on this camera";
+    evModalNextBtn.title = nextTarget ? "Step to next moment on this camera" : "Already on latest clip";
+  }
 
   function clearEvModalPoll() {
     if (evModalPollTimer) {
@@ -4281,7 +4654,7 @@ label.check-inline input { width: auto; }
   }
 
   function scheduleClipPoll(evId) {
-    if (evModalPollAttempts >= 7 || !eventModal.classList.contains("show")) return;
+    if (evModalPollAttempts >= 12 || !eventModal.classList.contains("show")) return;
     evModalPollTimer = setTimeout(async () => {
       evModalPollTimer = null;
       if (!eventModal.classList.contains("show") || !activeEventObj || activeEventObj.id !== evId) return;
@@ -4290,7 +4663,7 @@ label.check-inline input { width: auto; }
         const r = await fetch(apiBase + "api/events/" + encodeURIComponent(evId), { cache: "no-store" });
         const d = await r.json();
         if (r.ok && d.ok && d.event && d.event.clip_url) {
-          openEventModal(d.event);
+          openEventModal(d.event, d.neighbors);
           return;
         }
       } catch (_err) {}
@@ -4298,9 +4671,15 @@ label.check-inline input { width: auto; }
     }, 3000);
   }
 
-  function openEventModal(ev) {
+  function openEventModal(ev, neighbors) {
     clearEvModalPoll();
     activeEventObj = ev;
+    if (neighbors && typeof neighbors === "object") {
+      activeNeighbors = neighbors;
+    } else {
+      activeNeighbors = {};
+    }
+    syncModalNavButtons(activeNeighbors);
     evModalTitle.textContent = (ev.camera_name || "Event") + " · " + fmtLocalTime(ev.created_at);
     if (ev.clip_url) {
       evModalImg.style.display = "none";
@@ -4338,6 +4717,17 @@ label.check-inline input { width: auto; }
     evModalSaveKbBtn.textContent = ev.saved_to_kb ? "Saved to KB" : "Save to KB";
     evModalSaveKbBtn.disabled = Boolean(ev.saved_to_kb) || !healthState.kb_ok;
     eventModal.classList.add("show");
+    if (!neighbors && ev.id) {
+      fetch(apiBase + "api/events/" + encodeURIComponent(ev.id), { cache: "no-store" })
+        .then((r) => r.json())
+        .then((d) => {
+          if (d && d.ok && d.neighbors && activeEventObj && activeEventObj.id === ev.id) {
+            activeNeighbors = d.neighbors;
+            syncModalNavButtons(activeNeighbors);
+          }
+        })
+        .catch(() => {});
+    }
   }
 
   async function openEventModalById(evId) {
@@ -4348,11 +4738,37 @@ label.check-inline input { width: auto; }
         setNote(eventFeedback, d.error || "Could not find that event clip.", true);
         return;
       }
-      openEventModal(d.event);
+      openEventModal(d.event, d.neighbors || {});
+      try {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.searchParams.set("event", d.event.id);
+        window.history.replaceState(null, "", nextUrl.toString());
+      } catch (_err) {}
     } catch (err) {
       setNote(eventFeedback, err.message, true);
     }
   }
+
+  evModalPrevBtn.addEventListener("click", () => {
+    const tid = evModalPrevBtn.dataset.targetId || "";
+    if (tid) openEventModalById(tid);
+  });
+  evModalNextBtn.addEventListener("click", () => {
+    const tid = evModalNextBtn.dataset.targetId || "";
+    if (tid) openEventModalById(tid);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (!eventModal.classList.contains("show")) return;
+    const tag = ((e.target && e.target.tagName) || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select") return;
+    if (e.key === "ArrowLeft" && evModalPrevBtn.dataset.targetId) {
+      openEventModalById(evModalPrevBtn.dataset.targetId);
+    } else if (e.key === "ArrowRight" && evModalNextBtn.dataset.targetId) {
+      openEventModalById(evModalNextBtn.dataset.targetId);
+    } else if (e.key === "Escape") {
+      closeEventModal();
+    }
+  });
 
   document.getElementById("evModalCloseBtn").addEventListener("click", closeEventModal);
   evModalVideo.addEventListener("error", () => {
@@ -4644,7 +5060,8 @@ def make_handler(engine: WatchEngine):
                 if not ev:
                     self._send_json(404, {"ok": False, "error": "Event not found."})
                     return
-                self._send_json(200, {"ok": True, "event": ev})
+                neighbors = engine.store.get_event_neighbors(ev["id"])
+                self._send_json(200, {"ok": True, "event": ev, "neighbors": neighbors})
                 return
             self._send_json(404, {"ok": False, "error": "Not found"})
 
