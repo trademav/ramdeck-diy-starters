@@ -3,8 +3,10 @@
 Turn existing RTSP IP cameras, HTTP snapshot cameras, USB webcams or saved MP4/MOV clips into a private local camera monitor powered by your **RAMDeck** Hub at **$0/month**. No cloud camera subscriptions, no monthly storage plans and no video footage leaving your home network.
 
 ## What It Does
-- **Fast local motion filter** — ignores quiet frames on CPU so your vision model only checks moments with real movement.
-- **Plain-English watch rules** — type rules like `Person at door`, `Package delivered` or `Vehicle in driveway` per camera.
+- **Fast local motion filter** — uses an `8×5` localized grid on CPU so small cars, people or doorway movement trigger reliably even on wide night scenes without reacting to a ticking timestamp corner.
+- **1-click scene presets** — choose **Front Porch**, **Driveway**, **Nanny / Nursery**, **Playroom / Sitter** or **Pet Cam** inside **Add Camera** to fill plain-English rules, sensitivity and optional audio alerts in one click.
+- **Optional RTSP sound spike alerts** — check **Sound / crying / barking spike alerts** to sample your RTSP camera's microphone track locally (`High -34 dB`, `Medium -28 dB`, `Low -20 dB`) so loud sounds still notify you even when visual motion is subtle. General activity awareness only — not a medical or breathing monitor.
+- **Plain-English watch rules** — type rules like `Person at door`, `Package delivered`, `Vehicle in driveway`, `Adult entered room` or `Pet on couch or counter` per camera.
 - **Ask Your Cameras** — ask natural-language questions across recent snapshots and events (for example, *"Was a delivery box left on the porch today?"*).
 - **One-click Knowledge Vault save** — send important camera events straight into your Hub Knowledge Vault for later lookup from chat or voice.
 - **Optional outgoing alerts** — paste a Discord webhook (includes snapshot photo), `ntfy.sh` topic URL, Slack webhook, Telegram bot URL or any HTTP JSON endpoint inside **Add / Edit Camera → Alert Notifications**.

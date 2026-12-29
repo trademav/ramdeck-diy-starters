@@ -15,12 +15,14 @@ from email import policy
 from email.parser import BytesParser
 import io
 import json
+import math
 import os
 from pathlib import Path
 import re
 import shutil
 import socket
 import sqlite3
+import struct
 import subprocess
 import sys
 import tempfile
@@ -45,6 +47,7 @@ except Exception:
 MAX_EVENTS = 200
 MAX_CLIP_BYTES = 64_000_000
 DEFAULT_MOTION_THRESHOLD = 8.0
+DEFAULT_AUDIO_THRESHOLD_DB = -28.0
 DEFAULT_INTERVAL_SEC = 5
 DEFAULT_COOLDOWN_SEC = 30
 DEFAULT_RULES = ["Person at door", "Package delivered", "Vehicle in driveway"]
@@ -322,6 +325,45 @@ def compute_motion_score(prev_bytes: bytes | None, curr_bytes: bytes) -> float:
             return round(max(global_mean, localized), 2)
     except Exception:
         return 255.0
+
+
+def compute_pcm_dbfs(pcm_bytes: bytes) -> float | None:
+    usable = len(pcm_bytes) - (len(pcm_bytes) % 2)
+    if usable < 2:
+        return None
+    count = usable // 2
+    samples = struct.unpack(f"<{count}h", pcm_bytes[:usable])
+    rms = math.sqrt(sum(s * s for s in samples) / count) / 32768.0
+    if rms <= 1e-6:
+        return -96.0
+    return round(20.0 * math.log10(rms), 1)
+
+
+def sample_rtsp_audio_db(source_type: str, source_url: str, duration_sec: float = 2.0) -> float | None:
+    if str(source_type or "").strip().lower() != "rtsp":
+        return None
+    if not shutil.which("ffmpeg"):
+        return None
+    dur = max(0.5, min(5.0, float(duration_sec or 2.0)))
+    try:
+        proc = subprocess.run(
+            [
+                "ffmpeg", "-y", "-v", "error",
+                "-rtsp_transport", "tcp",
+                "-i", str(source_url),
+                "-t", f"{dur:.1f}",
+                "-vn", "-ac", "1", "-ar", "16000",
+                "-f", "s16le", "pipe:1",
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=8,
+        )
+        if proc.returncode != 0 or not proc.stdout:
+            return None
+        return compute_pcm_dbfs(proc.stdout)
+    except Exception:
+        return None
 
 
 def parse_semantic_verdict(raw_text: str) -> dict[str, Any]:
@@ -903,7 +945,10 @@ class WatchStore:
                     last_check_ts REAL NOT NULL DEFAULT 0,
                     last_motion REAL NOT NULL DEFAULT 0,
                     last_error TEXT NOT NULL DEFAULT '',
-                    auto_save_kb INTEGER NOT NULL DEFAULT 0
+                    auto_save_kb INTEGER NOT NULL DEFAULT 0,
+                    audio_alerts_enabled INTEGER NOT NULL DEFAULT 0,
+                    audio_threshold_db REAL NOT NULL DEFAULT -28.0,
+                    last_audio_db REAL
                 )
                 """
             )
@@ -928,6 +973,12 @@ class WatchStore:
             cam_cols = {r[1] for r in conn.execute("PRAGMA table_info(cameras)").fetchall()}
             if "auto_save_kb" not in cam_cols:
                 conn.execute("ALTER TABLE cameras ADD COLUMN auto_save_kb INTEGER NOT NULL DEFAULT 0")
+            if "audio_alerts_enabled" not in cam_cols:
+                conn.execute("ALTER TABLE cameras ADD COLUMN audio_alerts_enabled INTEGER NOT NULL DEFAULT 0")
+            if "audio_threshold_db" not in cam_cols:
+                conn.execute("ALTER TABLE cameras ADD COLUMN audio_threshold_db REAL NOT NULL DEFAULT -28.0")
+            if "last_audio_db" not in cam_cols:
+                conn.execute("ALTER TABLE cameras ADD COLUMN last_audio_db REAL")
             ev_cols = {r[1] for r in conn.execute("PRAGMA table_info(events)").fetchall()}
             if "clip_file" not in ev_cols:
                 conn.execute("ALTER TABLE events ADD COLUMN clip_file TEXT NOT NULL DEFAULT ''")
@@ -1058,6 +1109,9 @@ class WatchStore:
             "last_motion": float(row["last_motion"]),
             "last_error": row["last_error"],
             "auto_save_kb": bool(row["auto_save_kb"]) if "auto_save_kb" in row.keys() else False,
+            "audio_alerts_enabled": bool(row["audio_alerts_enabled"]) if "audio_alerts_enabled" in row.keys() else False,
+            "audio_threshold_db": float(row["audio_threshold_db"]) if ("audio_threshold_db" in row.keys() and row["audio_threshold_db"] is not None) else DEFAULT_AUDIO_THRESHOLD_DB,
+            "last_audio_db": float(row["last_audio_db"]) if ("last_audio_db" in row.keys() and row["last_audio_db"] is not None) else None,
         }
 
     def _row_to_event(self, row: sqlite3.Row) -> dict[str, Any]:
@@ -1105,20 +1159,25 @@ class WatchStore:
         if webhook_url and not webhook_url.lower().startswith(("http://", "https://")):
             raise ValueError("Webhook URL must start with http:// or https://.")
         auto_save_kb = bool(payload.get("auto_save_kb", False))
+        audio_alerts_enabled = bool(payload.get("audio_alerts_enabled", False))
+        audio_threshold_db = max(-50.0, min(-5.0, float(payload.get("audio_threshold_db") if payload.get("audio_threshold_db") is not None else DEFAULT_AUDIO_THRESHOLD_DB)))
         cam_id = uuid.uuid4().hex[:10]
         with self._lock, self._connect() as conn:
             conn.execute(
                 """
                 INSERT INTO cameras (
                     id, name, source_type, source_url, rules_json, interval_sec,
-                    motion_threshold, cooldown_sec, enabled, webhook_url, auto_save_kb
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    motion_threshold, cooldown_sec, enabled, webhook_url, auto_save_kb,
+                    audio_alerts_enabled, audio_threshold_db
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     cam_id, name, source_type, source_url, json.dumps(rules),
                     interval_sec, motion_threshold, cooldown_sec,
                     1 if payload.get("enabled", True) else 0, webhook_url,
                     1 if auto_save_kb else 0,
+                    1 if audio_alerts_enabled else 0,
+                    audio_threshold_db,
                 ),
             )
             conn.commit()
@@ -1142,26 +1201,48 @@ class WatchStore:
         cooldown_sec = max(0, min(3600, int(patch.get("cooldown_sec", existing["cooldown_sec"]))))
         enabled = bool(patch.get("enabled", existing["enabled"]))
         auto_save_kb = bool(patch.get("auto_save_kb", existing.get("auto_save_kb", False)))
+        audio_alerts_enabled = bool(patch.get("audio_alerts_enabled", existing.get("audio_alerts_enabled", False)))
+        audio_threshold_db = max(
+            -50.0,
+            min(-5.0, float(patch.get("audio_threshold_db", existing.get("audio_threshold_db", DEFAULT_AUDIO_THRESHOLD_DB)))),
+        )
         raw_hook = patch.get("webhook_url", existing["webhook_url"])
         webhook_url = existing["webhook_url"] if ("***" in str(raw_hook or "")) else str(raw_hook or "").strip()
         with self._lock, self._connect() as conn:
             conn.execute(
                 """
                 UPDATE cameras
-                SET name=?, source_type=?, source_url=?, rules_json=?, interval_sec=?, motion_threshold=?, cooldown_sec=?, enabled=?, webhook_url=?, auto_save_kb=?
+                SET name=?, source_type=?, source_url=?, rules_json=?, interval_sec=?, motion_threshold=?, cooldown_sec=?, enabled=?, webhook_url=?, auto_save_kb=?, audio_alerts_enabled=?, audio_threshold_db=?
                 WHERE id=?
                 """,
-                (name, source_type, source_url, json.dumps(rules), interval_sec, motion_threshold, cooldown_sec, 1 if enabled else 0, webhook_url, 1 if auto_save_kb else 0, cam_id),
+                (
+                    name, source_type, source_url, json.dumps(rules), interval_sec,
+                    motion_threshold, cooldown_sec, 1 if enabled else 0, webhook_url,
+                    1 if auto_save_kb else 0, 1 if audio_alerts_enabled else 0,
+                    audio_threshold_db, cam_id,
+                ),
             )
             conn.commit()
         return self.get_camera(cam_id)
 
-    def record_camera_status(self, cam_id: str, last_motion: float, last_error: str = "") -> None:
+    def record_camera_status(
+        self,
+        cam_id: str,
+        last_motion: float,
+        last_error: str = "",
+        last_audio_db: float | None = None,
+    ) -> None:
         with self._lock, self._connect() as conn:
-            conn.execute(
-                "UPDATE cameras SET last_check_ts=?, last_motion=?, last_error=? WHERE id=?",
-                (time.time(), float(last_motion), str(last_error or "")[:240], cam_id),
-            )
+            if last_audio_db is not None:
+                conn.execute(
+                    "UPDATE cameras SET last_check_ts=?, last_motion=?, last_error=?, last_audio_db=? WHERE id=?",
+                    (time.time(), float(last_motion), str(last_error or "")[:240], float(last_audio_db), cam_id),
+                )
+            else:
+                conn.execute(
+                    "UPDATE cameras SET last_check_ts=?, last_motion=?, last_error=? WHERE id=?",
+                    (time.time(), float(last_motion), str(last_error or "")[:240], cam_id),
+                )
             conn.commit()
 
     def delete_camera(self, cam_id: str) -> bool:
@@ -1464,14 +1545,47 @@ class WatchEngine:
             self._snapshot_cache[cam_id] = (time.monotonic(), frame_bytes)
             self._clip_cursors[cam_id] = next_cursor
 
-        if not force and motion < float(cam["motion_threshold"]):
-            self.store.record_camera_status(cam_id, motion, last_error="")
-            return {"ok": True, "checked_vlm": False, "motion_score": motion}
+        audio_db: float | None = None
+        if cam.get("audio_alerts_enabled") and cam["source_type"] == "rtsp":
+            audio_db = sample_rtsp_audio_db(cam["source_type"], cam["source_url"], duration_sec=2.0)
+        audio_threshold = float(cam.get("audio_threshold_db", DEFAULT_AUDIO_THRESHOLD_DB))
+        audio_triggered = audio_db is not None and audio_db >= audio_threshold
+
+        if not force and motion < float(cam["motion_threshold"]) and not audio_triggered:
+            self.store.record_camera_status(cam_id, motion, last_error="", last_audio_db=audio_db)
+            return {"ok": True, "checked_vlm": False, "motion_score": motion, "audio_db": audio_db}
 
         try:
             verdict = evaluate_frame_rules(self.hub_url, frame_bytes, cam["rules"], camera_name=cam["name"])
         except Exception as exc:
-            self.store.record_camera_status(cam_id, motion, last_error="")
+            self.store.record_camera_status(cam_id, motion, last_error="", last_audio_db=audio_db)
+            if audio_triggered and audio_db is not None:
+                audio_rule = f"Loud sound detected ({audio_db:.1f} dBFS)"
+                ev = self.store.add_event(
+                    camera_id=cam_id,
+                    camera_name=cam["name"],
+                    motion_score=motion,
+                    matched_rules=[audio_rule],
+                    severity="alert",
+                    summary=f"Sound spike detected at {audio_db:.1f} dBFS (visual AI paused).",
+                    latency_ms=0,
+                    thumb_bytes=frame_bytes,
+                )
+                with self._state_lock:
+                    self._last_alert_ts[cam_id] = time.time()
+                self._capture_alert_clip_async(ev["id"], cam["source_type"], cam["source_url"], duration_sec=self.store.get_settings()["clip_duration_sec"])
+                if cam.get("auto_save_kb"):
+                    self._auto_save_kb_async(ev["id"])
+                self._fire_webhook(cam.get("webhook_url", ""), ev, thumb_bytes=frame_bytes)
+                return {
+                    "ok": True,
+                    "checked_vlm": False,
+                    "ai_paused": True,
+                    "ai_reason": scrub_credentials_in_text(str(exc)),
+                    "motion_score": motion,
+                    "audio_db": audio_db,
+                    "event": ev,
+                }
             paused_msg = (
                 "Motion detected (AI rules paused — no vision model active)."
                 if motion >= float(cam["motion_threshold"])
@@ -1493,15 +1607,25 @@ class WatchEngine:
                 "ai_paused": True,
                 "ai_reason": scrub_credentials_in_text(str(exc)),
                 "motion_score": motion,
+                "audio_db": audio_db,
                 "event": ev,
             }
 
-        self.store.record_camera_status(cam_id, motion, last_error="")
+        if audio_triggered and audio_db is not None:
+            audio_rule = f"Loud sound detected ({audio_db:.1f} dBFS)"
+            matched = list(verdict.get("matched_rules") or [])
+            if audio_rule not in matched:
+                matched.append(audio_rule)
+            verdict["matched_rules"] = matched
+            verdict["severity"] = "alert"
+            verdict["summary"] = f"Sound spike ({audio_db:.1f} dBFS). {verdict.get('summary') or ''}".strip()
+
+        self.store.record_camera_status(cam_id, motion, last_error="", last_audio_db=audio_db)
         now = time.time()
         with self._state_lock:
             last_alert = self._last_alert_ts.get(cam_id, 0.0)
         if verdict["severity"] == "alert" and not force and (now - last_alert) < float(cam["cooldown_sec"]):
-            return {"ok": True, "checked_vlm": True, "motion_score": motion, "suppressed_cooldown": True, "verdict": verdict}
+            return {"ok": True, "checked_vlm": True, "motion_score": motion, "audio_db": audio_db, "suppressed_cooldown": True, "verdict": verdict}
 
         ev = self.store.add_event(
             camera_id=cam_id,
@@ -1520,7 +1644,7 @@ class WatchEngine:
             if cam.get("auto_save_kb"):
                 self._auto_save_kb_async(ev["id"])
             self._fire_webhook(cam.get("webhook_url", ""), ev, thumb_bytes=frame_bytes)
-        return {"ok": True, "checked_vlm": True, "motion_score": motion, "event": ev}
+        return {"ok": True, "checked_vlm": True, "motion_score": motion, "audio_db": audio_db, "event": ev}
 
     def analyze_clip(
         self,
@@ -2543,6 +2667,12 @@ label.check-inline input { width: auto; }
     </div>
 
     <div style="margin-top:14px;">
+      <div style="font-size:13px;font-weight:700;margin-bottom:4px;">Quick Scene Presets</div>
+      <div class="sub-muted">One click sets matching watch rules, sensitivity and audio alerts.</div>
+      <div id="mScenePresets" class="quick-prompts"></div>
+    </div>
+
+    <div style="margin-top:14px;">
       <div style="font-size:13px;font-weight:700;margin-bottom:4px;">Watch Rules (Plain English)</div>
       <div class="sub-muted">Click common rules below to toggle them, or type your own custom rule.</div>
       <div id="mPresetRules" class="quick-prompts"></div>
@@ -2571,6 +2701,22 @@ label.check-inline input { width: auto; }
           <option value="15">Low (major movement only)</option>
         </select>
       </label>
+    </div>
+
+    <div style="margin-top:14px;">
+      <div style="font-size:13px;font-weight:700;margin-bottom:4px;">Audio Alerts (Optional &mdash; RTSP Mic)</div>
+      <div class="row" style="margin-top:6px;align-items:center;">
+        <label class="check-inline" style="flex:1;min-width:210px;">
+          <input id="mCamAudioEnabled" type="checkbox">
+          Sound / crying / barking spike alerts
+        </label>
+        <select id="mCamAudioDb" style="min-width:170px;" disabled title="Enable audio spike alerts first">
+          <option value="-34">High sensitivity (-34 dB)</option>
+          <option value="-28" selected>Medium (-28 dB)</option>
+          <option value="-20">Low (-20 dB)</option>
+        </select>
+      </div>
+      <div class="sub-muted" style="margin-top:4px;">Uses your RTSP camera microphone when available (video-only cameras skip audio cleanly). General activity awareness only &mdash; not a medical or breathing monitor.</div>
     </div>
 
     <div style="margin-top:14px;">
@@ -2667,7 +2813,20 @@ label.check-inline input { width: auto; }
     "Animal or deer in yard",
     "Person after dark",
     "Door or gate ajar",
-    "Delivery truck"
+    "Delivery truck",
+    "Adult entered room",
+    "Child awake or standing in crib",
+    "Child near stairs or doorway",
+    "Pet on couch or counter",
+    "Pet near door",
+    "Room empty"
+  ];
+  const SCENE_PRESETS = [
+    { label: "Front Porch", rules: ["Person at front door", "Package delivered", "Door open or ajar"], interval: "5", motion: "8", audio: false, audioDb: "-28" },
+    { label: "Driveway", rules: ["Vehicle in driveway", "Person in driveway"], interval: "5", motion: "8", audio: false, audioDb: "-28" },
+    { label: "Nanny / Nursery", rules: ["Adult entered room", "Child awake or standing in crib", "Room empty"], interval: "5", motion: "4", audio: true, audioDb: "-28" },
+    { label: "Playroom / Sitter", rules: ["Adult entered room", "Child near stairs or doorway", "Activity in playroom"], interval: "5", motion: "4", audio: true, audioDb: "-26" },
+    { label: "Pet Cam", rules: ["Pet on couch or counter", "Pet near door", "Pet active in room"], interval: "5", motion: "8", audio: true, audioDb: "-26" }
   ];
 
   let healthState = { hub_vlm_ok: false, model_id: "", ai_reason: "", kb_ok: false, recommended_vision_models: [] };
@@ -2766,17 +2925,57 @@ label.check-inline input { width: auto; }
   const testConnNote = document.getElementById("testConnNote");
   const testPreviewBox = document.getElementById("testPreviewBox");
   const testPreviewImg = document.getElementById("testPreviewImg");
+  const mScenePresets = document.getElementById("mScenePresets");
   const mPresetRules = document.getElementById("mPresetRules");
   const mActiveRules = document.getElementById("mActiveRules");
   const mCustomRule = document.getElementById("mCustomRule");
   const mCamInterval = document.getElementById("mCamInterval");
   const mCamMotion = document.getElementById("mCamMotion");
+  const mCamAudioEnabled = document.getElementById("mCamAudioEnabled");
+  const mCamAudioDb = document.getElementById("mCamAudioDb");
   const mCamEnabled = document.getElementById("mCamEnabled");
   const mCamAutoKb = document.getElementById("mCamAutoKb");
   const mCamWebhookUrl = document.getElementById("mCamWebhookUrl");
   const mTestWebhookBtn = document.getElementById("mTestWebhookBtn");
   const mWebhookNote = document.getElementById("mWebhookNote");
   const mCamFeedback = document.getElementById("mCamFeedback");
+
+  function syncAudioControls() {
+    const on = Boolean(mCamAudioEnabled.checked);
+    mCamAudioDb.disabled = !on;
+    mCamAudioDb.style.cursor = on ? "pointer" : "not-allowed";
+    mCamAudioDb.title = on ? "Choose sound spike sensitivity" : "Enable audio spike alerts first";
+  }
+
+  function renderScenePresets() {
+    mScenePresets.innerHTML = "";
+    for (const sp of SCENE_PRESETS) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip-btn";
+      btn.textContent = sp.label;
+      btn.addEventListener("click", () => {
+        modalRules = [...sp.rules];
+        mCamInterval.value = sp.interval;
+        mCamMotion.value = sp.motion;
+        mCamAudioEnabled.checked = Boolean(sp.audio);
+        mCamAudioDb.value = sp.audioDb === "-26" ? "-28" : sp.audioDb;
+        if (sp.audioDb === "-26") {
+          let opt = Array.from(mCamAudioDb.options).find((o) => o.value === "-26");
+          if (!opt) {
+            opt = document.createElement("option");
+            opt.value = "-26";
+            opt.textContent = "Medium-High (-26 dB)";
+            mCamAudioDb.insertBefore(opt, mCamAudioDb.options[2] || null);
+          }
+          mCamAudioDb.value = "-26";
+        }
+        syncAudioControls();
+        renderModalRules();
+      });
+      mScenePresets.appendChild(btn);
+    }
+  }
 
   function syncWebhookTestBtn() {
     const hasUrl = Boolean(mCamWebhookUrl.value.trim());
@@ -3018,7 +3217,10 @@ label.check-inline input { width: auto; }
       ruleLine.className = "cam-rules-line";
       const rulesStr = (c.rules || []).join(" · ") || "No rules yet";
       ruleLine.title = rulesStr;
-      ruleLine.textContent = (c.auto_save_kb ? "Auto-KB · " : "") + "Rules: " + rulesStr;
+      const audioTag = c.audio_alerts_enabled
+        ? (typeof c.last_audio_db === "number" ? ("Audio: " + c.last_audio_db.toFixed(1) + " dB · ") : "Audio: On · ")
+        : "";
+      ruleLine.textContent = audioTag + (c.auto_save_kb ? "Auto-KB · " : "") + "Rules: " + rulesStr;
       body.appendChild(ruleLine);
 
       const acts = document.createElement("div");
@@ -3384,6 +3586,17 @@ label.check-inline input { width: auto; }
       mCamMotion.value = mt <= 5 ? "4" : (mt >= 12 ? "15" : "8");
       mCamEnabled.checked = Boolean(cam.enabled);
       mCamAutoKb.checked = Boolean(cam.auto_save_kb);
+      mCamAudioEnabled.checked = Boolean(cam.audio_alerts_enabled);
+      const adb = Number(cam.audio_threshold_db ?? -28);
+      mCamAudioDb.value = adb <= -31 ? "-34" : (adb >= -23 ? "-20" : (Math.abs(adb + 26) < 1.1 ? "-26" : "-28"));
+      if (Math.abs(adb + 26) < 1.1 && !Array.from(mCamAudioDb.options).some((o) => o.value === "-26")) {
+        const opt = document.createElement("option");
+        opt.value = "-26";
+        opt.textContent = "Medium-High (-26 dB)";
+        mCamAudioDb.insertBefore(opt, mCamAudioDb.options[2] || null);
+        mCamAudioDb.value = "-26";
+      }
+      syncAudioControls();
       mCamWebhookUrl.value = cam.webhook_url || "";
       mWebhookNote.textContent = cam.webhook_url ? "Leave masked URL as-is to keep your saved secret, or paste a new webhook URL." : "Leave blank to keep alerts inside Event Timeline only. Secrets stay masked.";
       syncWebhookTestBtn();
@@ -3400,8 +3613,11 @@ label.check-inline input { width: auto; }
       mCamUrl.value = "";
       mCamUrlHint.textContent = "Stored privately on this host. Passwords are always masked in API responses.";
       modalRules = ["Person at door", "Package delivered"];
-      mCamInterval.value = "15";
+      mCamInterval.value = "5";
       mCamMotion.value = "8";
+      mCamAudioEnabled.checked = false;
+      mCamAudioDb.value = "-28";
+      syncAudioControls();
       mCamEnabled.checked = true;
       mCamAutoKb.checked = false;
       mCamWebhookUrl.value = "";
@@ -3411,6 +3627,7 @@ label.check-inline input { width: auto; }
     }
     mCustomRule.value = "";
     setNote(mCamFeedback, "", false);
+    renderScenePresets();
     renderModalRules();
     camModal.classList.add("show");
   }
@@ -3550,6 +3767,7 @@ label.check-inline input { width: auto; }
     if (e.key === "Enter") { e.preventDefault(); document.getElementById("mAddRuleBtn").click(); }
   });
 
+  mCamAudioEnabled.addEventListener("change", syncAudioControls);
   mCamWebhookUrl.addEventListener("input", syncWebhookTestBtn);
   mTestWebhookBtn.addEventListener("click", async () => {
     const rawHook = mCamWebhookUrl.value.trim();
@@ -3594,8 +3812,10 @@ label.check-inline input { width: auto; }
       source_type: stype,
       source_url: mCamUrl.value.trim(),
       rules: modalRules,
-      interval_sec: Number(mCamInterval.value || 15),
+      interval_sec: Number(mCamInterval.value || 5),
       motion_threshold: Number(mCamMotion.value || 8),
+      audio_alerts_enabled: Boolean(mCamAudioEnabled.checked),
+      audio_threshold_db: Number(mCamAudioDb.value || -28),
       enabled: Boolean(mCamEnabled.checked),
       auto_save_kb: Boolean(mCamAutoKb.checked),
       webhook_url: mCamWebhookUrl.value.trim()
