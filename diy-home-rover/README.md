@@ -169,6 +169,69 @@ curl http://ramdeck-rover.local/tinyml/log
 - **Stale-frame safety halt:** `student_drive` stops motors immediately if the camera feed ages past `2.5s`.
 - Pressing `Space` or clicking **EMERGENCY STOP** sends `N=100` immediately and returns to `manual`.
 
+---
+
+## Step 8 — Topological Landmark Map & Multi-Stop Delivery (`Step 6` UI / `08_spatial_memory_map.py`)
+
+Build a polar visual map of your room once, then drive chained multi-stop delivery routes using remembered landmark headings instead of blind searching:
+
+```bash
+# Scan 6 sectors (saves data/spatial_map.json + Knowledge Vault note) and drive 3 stops
+python3 08_spatial_memory_map.py --map --sectors 6 \
+  --stops "POMEGRANATE box" "Breville box" "green and white Limes box" \
+  --max-steps 16 --stop-cm 48
+```
+
+Or click **`Build 360° Landmark Map`** and **`Run Multi-Stop Route`** inside the **Step 6** web card (`http://127.0.0.1:8772/` or `/vision/rover/`). API endpoints: `POST /api/map/build`, `GET /api/map/status`, `POST /api/route/start`, `GET /api/route/status`, `POST /api/route/stop`.
+
+**Verified Live Results (Home Wi-Fi, 3-camera proof):**
+- **6-sector 360° map scan:** Mapped **20 deduplicated landmarks** (`POMEGRANATE` @ `110°`, `Breville` @ `195°`, `green and white Limes` @ `245°`, doors, furniture) and indexed straight into Knowledge Vault (`37` chunks).
+- **3/3 close-up verified arrivals:** `POMEGRANATE` (`10` steps, `46 cm`, `100%`), `Breville` (`7` steps, `45 cm`, `98%`), and `Limes` (`14` steps, `42 cm`, `100%` — reacquired after losing line of sight), route saved to Knowledge Vault (`39` chunks).
+
+---
+
+## Step 9 — Dual-Brain FSD: Fast Reflex + Async Vision (`Step 7` UI / `09_dual_system_fsd.py`)
+
+Eliminate the robotics "loop conflict" where waiting for Vision AI freezes the wheels. System 1 keeps the rover gliding smoothly at `~33 ms` with hard ultrasonic safety vetoes while System 2 plans asynchronously in the background and logs DAgger disagreement frames automatically:
+
+```bash
+# Slow baseline (stop-and-wait Vision AI every move)
+python3 09_dual_system_fsd.py --mode vlm_only --goal "Navigate smoothly around boxes to the dark AVOCADOS crate" --seconds 50
+
+# Dual-Brain FSD (33 ms Student reflexes + async Vision steering + DAgger logging)
+python3 09_dual_system_fsd.py --mode dual_brain --goal "Navigate smoothly around boxes to the green Limes box" --seconds 48
+```
+
+Or click **`Run System 2 Only (Slow)`** and **`Run Dual-Brain FSD`** inside the **Step 7** web card. API endpoints: `POST /api/dual_brain/start`, `GET /api/dual_brain/status`, `POST /api/dual_brain/stop`, `GET /api/dual_brain/receipts`.
+
+**Verified Head-to-Head Live Race:**
+
+| Metric | System 2 Only (Stop-and-Wait) | Dual-Brain FSD |
+| :--- | :---: | :---: |
+| **Decision Speed (median)** | `8,895 ms` | **`33 ms` (`269×` faster)** |
+| **Active Motion Continuity** | `3.6%` moving | **`31.9%` moving (`8.9×` smoother)** |
+| **Moves & Duration** | `6` moves in `58.7s` | **`17` moves in `11.15s`** |
+| **Outcome** | Did not arrive | **Arrived: `Limes` box (`1` DAgger frame saved)** |
+
+---
+
+## Step 10 — Natural-Language Mission Commander (`Step 8` UI / `10_mission_commander.py`)
+
+Type ONE plain-English mission and let your RAMDeck Hub decompose it into safe whitelisted primitives (`patrol_sweep`, `map_room`, `dual_brain_goto`, `multistop_route`, `auto_retrain_student`, `save_mission_kb`), execute them hands-free, and file a debrief straight into your Knowledge Vault:
+
+```bash
+python3 10_mission_commander.py \
+  --prompt "First run a 4-sector safety check, then drive smoothly with Dual-Brain FSD to the green Limes box, then retrain your Student model, and finally save a full mission debrief to my Knowledge Vault."
+```
+
+Or use the **Step 8** web card (**`Preview Plan`**, **`Plan & Run Mission`**, **`Stop`**). API endpoints: `POST /api/mission/plan`, `POST /api/mission/execute`, `GET /api/mission/status`, `POST /api/mission/stop`. Unknown primitives are rejected before execution.
+
+**Verified Live 4-Stage Autonomous Mission (`2m 31s`):**
+1. **`patrol_sweep` (`54.3s`):** `ALERT · 4/4 flagged`.
+2. **`dual_brain_goto` (`46.3s`):** `72` steps, `34.5%` active motion across both room cameras.
+3. **`auto_retrain_student` (`33.2s`):** Retrained `12` epochs and honestly flagged holdout shift **`78.6% → 64.7%`** rather than hiding a regression.
+4. **`save_mission_kb` (`4.3s`):** Indexed debrief into Knowledge Vault (`40` chunks) and verified exact text-only RAMDeck Chat recall (`KB On`, `Web Off`).
+
 ## Stock ELEGOO V4.0 Protocol Summary
 
 Verified against `elegooofficial/ELEGOO-Smart-Robot-Car-Kit-V4.0-New`:

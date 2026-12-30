@@ -665,6 +665,84 @@
         <div class="status-line" id="tinymlLine" style="display:none;"></div>
         <p class="muted-note">After distilling updated weights, flash once with <code>cd firmware/elegoo_v4_home_wifi &amp;&amp; ./flash_home_wifi.sh</code>.</p>
       </section>
+
+      <section class="card" id="step6Card">
+        <div class="row" style="justify-content:space-between;align-items:flex-start;">
+          <div>
+            <div class="step-kicker">Step 6</div>
+            <h2>Landmark Map &amp; Multi-Stop Route</h2>
+          </div>
+          <span class="muted-note" id="mapBadge">No map yet</span>
+        </div>
+        <p class="muted-note">Scan the room once into a polar landmark map, then drive a multi-stop route by remembering where each labeled object sits.</p>
+        <div class="row">
+          <button type="button" id="mapBuildBtn" class="primary">Build 360° Landmark Map</button>
+          <span class="muted-note" id="mapStatusTxt">Ready</span>
+        </div>
+        <canvas id="polarMapCanvas" width="600" height="360" style="width:100%;max-height:300px;background:#0a1120;border:1px solid #24324a;border-radius:10px;display:block;"></canvas>
+        <div id="mapChips" class="row" style="gap:6px;"></div>
+        <input type="text" id="routeStopsInput" placeholder="Stops (comma-separated): Limes box, Breville box, AVOCADOS crate" />
+        <div class="row">
+          <button type="button" id="routeStartBtn" class="primary">Run Multi-Stop Route</button>
+          <button type="button" id="routeStopBtn">Stop Route</button>
+        </div>
+        <div class="status-line" id="routeLine" style="display:none;"></div>
+        <div id="routeGrid" class="proof-grid"></div>
+      </section>
+
+      <section class="card" id="step7Card">
+        <div class="row" style="justify-content:space-between;align-items:flex-start;">
+          <div>
+            <div class="step-kicker">Step 7</div>
+            <h2>Dual-Brain FSD (Fast Reflex + Vision AI)</h2>
+          </div>
+          <span class="muted-note" id="dbBadge">Idle</span>
+        </div>
+        <p class="muted-note">Solve the robotics loop conflict: fast local reflexes keep the wheels moving smoothly while the Vision Planner steers asynchronously and logs corrections.</p>
+        <input type="text" id="dbGoalInput" value="Navigate smoothly around boxes to the green Limes box" />
+        <div class="row">
+          <button type="button" id="dbVlmBtn">Run System 2 Only (Slow)</button>
+          <button type="button" id="dbDualBtn" class="primary">Run Dual-Brain FSD</button>
+          <button type="button" id="dbStopBtn">Stop</button>
+        </div>
+        <div class="bm-grid">
+          <div class="bm-box">
+            <span>System 1 · Fast Reflex</span>
+            <strong id="dbS1Stat">—</strong>
+            <div id="dbS1Meta">Waiting</div>
+          </div>
+          <div class="bm-box">
+            <span>System 2 · Vision Planner</span>
+            <strong id="dbS2Stat">—</strong>
+            <div id="dbS2Meta">Waiting</div>
+          </div>
+        </div>
+        <div class="status-line" id="dbLine" style="display:none;"></div>
+      </section>
+
+      <section class="card" id="step8Card">
+        <div class="row" style="justify-content:space-between;align-items:flex-start;">
+          <div>
+            <div class="step-kicker">Step 8</div>
+            <h2>Mission Commander (Plain English)</h2>
+          </div>
+          <span class="muted-note" id="msnBadge">Idle</span>
+        </div>
+        <p class="muted-note">Type one plain-English mission. Your RAMDeck Hub decomposes it into safe robot steps, executes them autonomously, saves a debrief to Knowledge Vault, and retrains your Student model.</p>
+        <div class="row" style="gap:6px;">
+          <button type="button" class="chip-btn msn-chip" data-prompt="Run a 4-sector safety check, use Dual-Brain FSD to drive smoothly to the green Limes box, save a full mission debrief to my Knowledge Vault, and retrain your Student model.">Full Patrol &amp; FSD</button>
+          <button type="button" class="chip-btn msn-chip" data-prompt="Map the room into 6 sectors, drive a route to the POMEGRANATE box and Breville box, then save a debrief to Knowledge Vault.">Map &amp; 2-Stop Route</button>
+          <button type="button" class="chip-btn msn-chip" data-prompt="Drive smoothly with Dual-Brain FSD toward the green Limes box, save a mission debrief to Knowledge Vault, and retrain your Student model.">Drive &amp; Self-Improve</button>
+        </div>
+        <textarea id="msnPrompt" rows="3" style="width:100%;box-sizing:border-box;background:#0b1220;color:#f1f5f9;border:1px solid #334155;border-radius:8px;padding:10px 12px;font-family:inherit;font-size:13px;line-height:1.4;resize:vertical;" placeholder="Describe your rover mission in plain English...">Run a 4-sector safety check, use Dual-Brain FSD to drive smoothly to the green Limes box, save a full mission debrief to my Knowledge Vault, and retrain your Student model.</textarea>
+        <div class="row">
+          <button type="button" id="msnPlanBtn">Preview Plan</button>
+          <button type="button" id="msnRunBtn" class="primary">Plan &amp; Run Mission</button>
+          <button type="button" id="msnStopBtn">Stop</button>
+        </div>
+        <div class="status-line" id="msnLine" style="display:none;"></div>
+        <div id="msnTimeline" style="display:flex;flex-direction:column;gap:6px;"></div>
+      </section>
     </div>
   </main>
 
@@ -1248,6 +1326,254 @@
       pollPatrolSweep();
     });
 
+    let lastMapKey = "";
+    let lastRouteKey = "";
+
+    function drawPolarMap(landmarks, activeHeadingDeg) {
+      const c = el("polarMapCanvas");
+      if (!c) return;
+      const ctx = c.getContext("2d");
+      const w = c.width, h = c.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#0a1120";
+      ctx.fillRect(0, 0, w, h);
+      const cx = w / 2, cy = h / 2 + 4;
+      const maxR = Math.min(w, h) * 0.42;
+      [0.33, 0.66, 1.0].forEach((f, idx) => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, maxR * f, 0, Math.PI * 2);
+        ctx.strokeStyle = "#1e2e49";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = "#64748b";
+        ctx.font = "10px system-ui, sans-serif";
+        ctx.fillText(((idx + 1) * 100) + " cm", cx + 4, cy - maxR * f + 12);
+      });
+      // Heading arrow
+      const hRad = ((Number(activeHeadingDeg || 0) - 90) * Math.PI) / 180;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(hRad) * 24, cy + Math.sin(hRad) * 24);
+      ctx.strokeStyle = "#22c55e";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+      ctx.fillStyle = "#22c55e";
+      ctx.fill();
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 10px system-ui, sans-serif";
+      ctx.fillText("0°", cx - 5, cy - maxR - 6);
+      const catColor = { box: "#38bdf8", door: "#a78bfa", hazard: "#fb7185", furniture: "#fbbf24" };
+      const placed = [];
+      (landmarks || []).forEach((lm) => {
+        const deg = Number(lm.bearing_deg || 0);
+        const dist = Math.max(30, Math.min(300, Number(lm.approx_dist_cm || 140)));
+        const r = (dist / 300) * maxR;
+        const rad = ((deg - 90) * Math.PI) / 180;
+        const x = cx + Math.cos(rad) * r;
+        const y = cy + Math.sin(rad) * r;
+        ctx.beginPath();
+        ctx.arc(x, y, lm.label_text ? 6.5 : 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = catColor[lm.category] || "#38bdf8";
+        ctx.fill();
+        const tag = String(lm.label_text || lm.name || "").slice(0, 15);
+        // Avoid crowded overlapping labels on the radar canvas
+        const tx = Math.max(8, Math.min(w - 115, x + 8));
+        const ty = Math.max(14, Math.min(h - 8, y + 4));
+        const collides = placed.some(([px, py]) => Math.abs(px - tx) < 88 && Math.abs(py - ty) < 16);
+        if (!collides || lm.label_text) {
+          placed.push([tx, ty]);
+          ctx.fillStyle = lm.label_text ? "#fde047" : "#e2e8f0";
+          ctx.font = lm.label_text ? "bold 12px system-ui, sans-serif" : "11px system-ui, sans-serif";
+          ctx.fillText(tag, tx, ty);
+        }
+      });
+    }
+
+    async function pollMapAndRoute() {
+      try {
+        const m = await api("./api/map/status");
+        const running = Boolean(m.running);
+        el("mapBuildBtn").disabled = running;
+        const lms = m.landmarks || [];
+        el("mapBadge").textContent = running
+          ? ("Scanning " + (m.sector || 0) + "/" + (m.total_sectors || 6))
+          : (lms.length > 0 ? (lms.length + " landmarks") : "No map yet");
+        el("mapStatusTxt").textContent = m.error ? m.error : (running ? "Rotating & labeling..." : (m.built_at ? "Saved locally" + (m.kb_saved ? " + Knowledge Vault" : "") : "Ready"));
+        const r = await api("./api/route/status");
+        drawPolarMap(lms, r.heading_deg || 0);
+        const mKey = lms.map((l) => (l.label_text || l.name) + "@" + l.bearing_deg).join("|");
+        if (mKey !== lastMapKey) {
+          lastMapKey = mKey;
+          el("mapChips").innerHTML = lms.slice(0, 8).map((lm) => {
+            const label = String(lm.label_text || lm.name || "").trim();
+            return '<button type="button" class="chip-btn" data-stop="' + esc(label) + '">+ ' + esc(label.slice(0, 20)) + ' (' + esc(lm.bearing_deg) + '°)</button>';
+          }).join("");
+          el("mapChips").querySelectorAll("button").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const inp = el("routeStopsInput");
+              const cur = inp.value.trim();
+              inp.value = cur ? (cur + ", " + btn.dataset.stop) : btn.dataset.stop;
+            });
+          });
+        }
+        el("routeStartBtn").disabled = Boolean(r.running);
+        const res = r.results || [];
+        const line = el("routeLine");
+        if (r.error) {
+          line.style.display = "block";
+          line.textContent = r.error;
+        } else if (res.length > 0) {
+          line.style.display = "block";
+          line.textContent = res.map((x, i) => "S" + (i + 1) + " " + x.target + ": " + String(x.status).toUpperCase()).join(" · ");
+        }
+        const rKey = res.map((x) => x.target + ":" + x.status + ":" + x.steps + ":" + x.confirm_url).join("|");
+        if (rKey !== lastRouteKey) {
+          lastRouteKey = rKey;
+          el("routeGrid").innerHTML = res.filter((x) => x.confirm_url || x.status !== "pending").map((x) => {
+            const cls = x.status === "arrived" ? "ok-txt" : (x.status === "missed" ? "bad-txt" : "");
+            const imgHtml = x.confirm_url ? ('<img src="' + esc(x.confirm_url) + '" alt="' + esc(x.target) + '" />') : "";
+            return '<div class="proof-card">' + imgHtml
+              + '<div class="proof-body"><strong>' + esc(x.target) + ' · <span class="' + cls + '">' + esc(String(x.status).toUpperCase()) + '</span></strong>'
+              + '<div class="proof-meta">' + esc(x.steps) + ' steps · Sonar ' + esc(x.sonar_cm ?? "—") + ' cm' + (x.mapped_deg != null ? (" · Map " + esc(x.mapped_deg) + "°") : "") + '</div>'
+              + (x.evidence ? ('<div>' + esc(x.evidence) + '</div>') : "")
+              + '</div></div>';
+          }).join("");
+        }
+      } catch (e) {}
+    }
+
+    el("mapBuildBtn").addEventListener("click", async () => {
+      el("mapBuildBtn").disabled = true;
+      el("mapStatusTxt").textContent = "Starting 6-sector landmark scan...";
+      const r = await api("./api/map/build", { sectors: 6, save_to_kb: el("saveKbChk").checked });
+      if (!r.ok) {
+        el("mapStatusTxt").textContent = r.error || "Could not start map scan.";
+        el("mapBuildBtn").disabled = false;
+      }
+      pollMapAndRoute();
+    });
+
+    el("routeStartBtn").addEventListener("click", async () => {
+      const stops = el("routeStopsInput").value.split(",").map((s) => s.trim()).filter(Boolean);
+      const line = el("routeLine");
+      if (stops.length === 0) {
+        line.style.display = "block";
+        line.textContent = "Enter at least one stop (or tap a mapped landmark chip above).";
+        el("routeStopsInput").focus();
+        return;
+      }
+      el("routeStartBtn").disabled = true;
+      line.style.display = "block";
+      line.textContent = "Starting " + stops.length + "-stop route...";
+      const r = await api("./api/route/start", { stops, max_steps_per_stop: 12, stop_cm: 58, save_to_kb: el("saveKbChk").checked });
+      if (!r.ok) {
+        line.textContent = r.error || "Could not start route.";
+        el("routeStartBtn").disabled = false;
+      }
+      pollMapAndRoute();
+    });
+
+    el("routeStopBtn").addEventListener("click", async () => {
+      await api("./api/route/stop", {});
+      pollMapAndRoute();
+    });
+
+    async function pollDualBrain() {
+      try {
+        const d = await api("./api/dual_brain/status");
+        const running = Boolean(d.running);
+        el("dbVlmBtn").disabled = running;
+        el("dbDualBtn").disabled = running;
+        el("dbBadge").textContent = running ? (d.mode === "vlm_only" ? "Running Baseline" : "Running Dual-Brain") : (d.arrived ? "Arrived" : "Idle");
+        el("dbS1Stat").textContent = d.s1_steps ? (d.s1_latency_ms + " ms · " + d.s1_action) : "—";
+        el("dbS1Meta").textContent = (d.s1_steps || 0) + " steps · " + (d.s1_vetoes || 0) + " vetoes · " + (d.motion_continuity_pct || 0) + "% moving";
+        el("dbS2Stat").textContent = d.s2_calls ? ((d.s2_bias || "none") + " · " + d.s2_latency_ms + " ms") : "—";
+        el("dbS2Meta").textContent = (d.s2_calls || 0) + " calls · " + (d.dagger_logged || 0) + " DAgger saved";
+        const line = el("dbLine");
+        if (d.error) {
+          line.style.display = "block";
+          line.textContent = d.error;
+        } else if (running || d.s2_note) {
+          line.style.display = "block";
+          const rc = d.receipts || {};
+          const rcTxt = (rc.vlm_only && rc.dual_brain)
+            ? (" | Race: Slow " + rc.vlm_only.motion_continuity_pct + "% vs Dual " + rc.dual_brain.motion_continuity_pct + "% moving")
+            : "";
+          line.textContent = (d.s2_note || "Running...") + rcTxt;
+        }
+      } catch (e) {}
+    }
+
+    async function triggerDualBrain(mode) {
+      const goal = el("dbGoalInput").value.trim() || "Navigate smoothly around boxes to the green Limes box";
+      el("dbVlmBtn").disabled = true;
+      el("dbDualBtn").disabled = true;
+      const r = await api("./api/dual_brain/start", { mode, goal, max_seconds: 60, stop_cm: 52 });
+      if (!r.ok) {
+        el("dbLine").style.display = "block";
+        el("dbLine").textContent = r.error || "Could not start run.";
+      }
+      pollDualBrain();
+    }
+    el("dbVlmBtn").addEventListener("click", () => triggerDualBrain("vlm_only"));
+    el("dbDualBtn").addEventListener("click", () => triggerDualBrain("dual_brain"));
+    el("dbStopBtn").addEventListener("click", async () => { await api("./api/dual_brain/stop", {}); pollDualBrain(); });
+
+    let lastMsnKey = "";
+    document.querySelectorAll(".msn-chip").forEach((btn) => {
+      btn.addEventListener("click", () => { el("msnPrompt").value = btn.dataset.prompt || ""; });
+    });
+    function renderMissionTimeline(steps) {
+      const box = el("msnTimeline");
+      const key = (steps || []).map((s) => s.primitive + ":" + s.status + ":" + s.summary).join("|");
+      if (key === lastMsnKey) return;
+      lastMsnKey = key;
+      box.innerHTML = (steps || []).map((s, i) => {
+        const cls = s.status === "done" ? "ok-txt" : (s.status === "running" ? "warn-txt" : "");
+        return '<div class="bm-box" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">'
+          + '<div><strong>' + (i + 1) + '. ' + esc(s.label || s.primitive) + '</strong>'
+          + (s.summary ? ('<div class="proof-meta">' + esc(s.summary) + '</div>') : '') + '</div>'
+          + '<span class="' + cls + '" style="font-size:12px;font-weight:700;text-transform:uppercase;">' + esc(s.status) + '</span></div>';
+      }).join("");
+    }
+    async function pollMission() {
+      try {
+        const m = await api("./api/mission/status");
+        const running = Boolean(m.running);
+        el("msnRunBtn").disabled = running;
+        el("msnPlanBtn").disabled = running;
+        el("msnBadge").textContent = running ? "Running" : ((m.steps || []).length ? "Complete" : "Idle");
+        if (m.error) {
+          el("msnLine").style.display = "block";
+          el("msnLine").textContent = m.error;
+        } else if (m.kb_saved) {
+          el("msnLine").style.display = "block";
+          el("msnLine").textContent = "Mission debrief saved to Knowledge Vault (" + (m.kb_chunks || 0) + " chunks).";
+        }
+        renderMissionTimeline(m.steps || []);
+      } catch (e) {}
+    }
+    el("msnPlanBtn").addEventListener("click", async () => {
+      el("msnLine").style.display = "block";
+      el("msnLine").textContent = "Decomposing mission on RAMDeck Hub...";
+      const r = await api("./api/mission/plan", { prompt: el("msnPrompt").value.trim() });
+      if (!r.ok) { el("msnLine").textContent = r.error || "Could not plan mission."; return; }
+      el("msnLine").textContent = "Plan ready (" + (r.steps || []).length + " steps). Tap Plan & Run Mission to execute.";
+      lastMsnKey = "";
+      renderMissionTimeline(r.steps || []);
+    });
+    el("msnRunBtn").addEventListener("click", async () => {
+      el("msnRunBtn").disabled = true;
+      el("msnLine").style.display = "block";
+      el("msnLine").textContent = "Planning & starting autonomous mission...";
+      const r = await api("./api/mission/execute", { prompt: el("msnPrompt").value.trim(), auto_plan: true });
+      if (!r.ok) { el("msnLine").textContent = r.error || "Could not start mission."; el("msnRunBtn").disabled = false; }
+      pollMission();
+    });
+    el("msnStopBtn").addEventListener("click", async () => { await api("./api/mission/stop", {}); pollMission(); });
+
     refreshStreamFallback();
     pollStatus();
     pollDistill();
@@ -1255,12 +1581,18 @@
     pollBenchmark();
     pollTinyML();
     pollPatrolSweep();
+    pollMapAndRoute();
+    pollDualBrain();
+    pollMission();
     setInterval(pollStatus, 1000);
     setInterval(pollDistill, 2000);
     setInterval(pollGallery, 4000);
     setInterval(pollBenchmark, 5000);
     setInterval(pollTinyML, 2500);
     setInterval(pollPatrolSweep, 2500);
+    setInterval(pollMapAndRoute, 2000);
+    setInterval(pollDualBrain, 1500);
+    setInterval(pollMission, 2000);
   </script>
 </body>
 </html>
