@@ -37,4 +37,7 @@ When `--hub` points directly at a Worker Node model server, pass `--register-hub
 - **Running 24/7 on a Windows or Linux Worker Node:** Make sure `ffmpeg` is on the background service's `PATH` (add `ffprobe` too if you scan uploaded MP4/MOV clips) and allow inbound TCP port `8768` in your host firewall so your RAMDeck Hub can proxy `/vision/watch/` over home Wi-Fi and Tailscale.
 - **Enabling instant phone alerts:** Open **Edit Camera → Alert Notifications (Optional)** on any camera, paste a Discord webhook (includes snapshot photo), `ntfy.sh` topic URL, Slack webhook or Telegram bot URL and click **Send Test Alert** to confirm delivery.
 
+## Have Wired Ring Cameras?
+Ring cameras do not expose a native local RTSP stream, so footage still originates from Ring's cloud before local AI analysis on your Hub. Use the companion [`ring-bridge/`](./ring-bridge/README.md) Node.js helper to authenticate once with your Ring 2FA login and expose local `http://127.0.0.1:8769/snapshot/<id>.jpg` URLs that plug straight into **Private Home Watch** alongside your LAN RTSP cameras—with plain-English carrier/delivery rules (such as `USPS, UPS, FedEx, or Amazon delivery truck or mail carrier`) and Knowledge Vault Q&A. Wired Ring cameras work reliably while battery Ring models block snapshots during active motion clips.
+
 — The TradeMAV Team
