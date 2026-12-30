@@ -173,6 +173,19 @@ class RoverController:
         self._train_stop = threading.Event()
         self._grade_state: dict[str, Any] = {"running": False, "done": 0, "total": 0, "teacher_calls": 0, "fast_kept": 0, "errors": 0, "error": ""}
         self._train_state: dict[str, Any] = {"running": False, "epoch": 0, "total_epochs": 0, "train_loss": 0.0, "train_acc": 0.0, "val_acc": 0.0, "history": [], "error": ""}
+        self.tinyml_bench_path = self.models_dir / "tinyml_benchmark.json"
+        self.tinyml_runs_path = self.models_dir / "tinyml_runs.json"
+        self._tinyml_lock = threading.Lock()
+        self._tinyml_state: dict[str, Any] = {
+            "distilling": False,
+            "running": False,
+            "phase": "idle",
+            "mode": "",
+            "error": "",
+            "benchmark": self._load_json_file(self.tinyml_bench_path),
+            "chip_benchmark": None,
+            "runs": self._load_json_file(self.tinyml_runs_path) or {},
+        }
 
         self._recent_frames: collections.deque[dict[str, Any]] = collections.deque(maxlen=6)
         self._last_forward_frame: bytes | None = None
@@ -1111,6 +1124,189 @@ class RoverController:
             "sonar_cm": self.last_sonar_cm,
         }
 
+    def _load_json_file(self, path: pathlib.Path) -> dict[str, Any] | None:
+        if not path.exists():
+            return None
+        try:
+            obj = json.loads(path.read_text(encoding="utf-8"))
+            return obj if isinstance(obj, dict) else None
+        except Exception:
+            return None
+
+    def get_tinyml_status(self) -> dict[str, Any]:
+        with self._tinyml_lock:
+            snap = {
+                "distilling": bool(self._tinyml_state.get("distilling")),
+                "running": bool(self._tinyml_state.get("running")),
+                "phase": str(self._tinyml_state.get("phase") or "idle"),
+                "mode": str(self._tinyml_state.get("mode") or ""),
+                "error": str(self._tinyml_state.get("error") or ""),
+                "benchmark": self._tinyml_state.get("benchmark"),
+                "chip_benchmark": self._tinyml_state.get("chip_benchmark"),
+                "runs": dict(self._tinyml_state.get("runs") or {}),
+            }
+        return {
+            "ok": True,
+            **snap,
+            "graded_count": self._count_jsonl_lines(self.graded_log),
+            "elegoo_connected": self.driver.driver_name == "elegoo",
+            "elegoo_host": self.elegoo_host,
+        }
+
+    def start_tinyml_distill(self, epochs: int = 60, lr: float = 0.002) -> dict[str, Any]:
+        graded = self._count_jsonl_lines(self.graded_log)
+        if graded < 10:
+            return {"ok": False, "error": f"Need at least 10 graded frames before distilling (have {graded})."}
+        with self._tinyml_lock:
+            if self._tinyml_state.get("distilling") or self._tinyml_state.get("running"):
+                return {"ok": False, "error": "An on-chip brain job is already running."}
+            self._tinyml_state["distilling"] = True
+            self._tinyml_state["phase"] = "distilling"
+            self._tinyml_state["error"] = ""
+
+        def _worker() -> None:
+            try:
+                import importlib.util
+                spec = importlib.util.spec_from_file_location("distill_onchip_tinyml", HERE / "07_distill_onchip_tinyml.py")
+                if spec is None or spec.loader is None:
+                    raise RuntimeError("Could not load 07_distill_onchip_tinyml.py")
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                header_out = HERE / "firmware" / "elegoo_v4_home_wifi" / "tinyml_student_weights.h"
+                parity_out = self.models_dir / "tinyml_parity_vectors.json"
+                res = mod.run_distill(
+                    data_dir=self.data_dir,
+                    header_out=header_out,
+                    epochs=max(2, min(150, int(epochs))),
+                    lr=max(1e-5, min(0.05, float(lr))),
+                    parity_out=parity_out,
+                )
+                with self._tinyml_lock:
+                    self._tinyml_state["benchmark"] = res
+                    self._tinyml_state["error"] = ""
+            except Exception as exc:
+                with self._tinyml_lock:
+                    self._tinyml_state["error"] = str(exc)
+            finally:
+                with self._tinyml_lock:
+                    self._tinyml_state["distilling"] = False
+                    self._tinyml_state["phase"] = "idle"
+
+        threading.Thread(target=_worker, name="rover-tinyml-distill", daemon=True).start()
+        return {"ok": True, "started": True, "epochs": epochs, "lr": lr}
+
+    def run_tinyml_chip_benchmark(self) -> dict[str, Any]:
+        if self.driver.driver_name != "elegoo":
+            return {"ok": False, "error": "Connect the ELEGOO V4.0 car first to benchmark the chip."}
+        with self._tinyml_lock:
+            if self._tinyml_state.get("distilling") or self._tinyml_state.get("running"):
+                return {"ok": False, "error": "Wait for the current on-chip job to finish."}
+            self._tinyml_state["running"] = True
+            self._tinyml_state["phase"] = "benchmarking"
+            self._tinyml_state["error"] = ""
+        self.mode = "manual"
+        self.driver.emergency_stop()
+        try:
+            self.driver.disconnect()
+            time.sleep(0.4)
+            url = f"http://{self.elegoo_host}/tinyml/benchmark"
+            data = _http_json(url, timeout=22.0)
+            with self._tinyml_lock:
+                if data.get("ok"):
+                    self._tinyml_state["chip_benchmark"] = data
+                    self._tinyml_state["error"] = ""
+                else:
+                    self._tinyml_state["error"] = str(data.get("error") or "Chip benchmark failed.")
+            return data if isinstance(data, dict) else {"ok": False, "error": "Invalid benchmark response."}
+        except Exception as exc:
+            msg = f"Chip benchmark failed ({self.elegoo_host}): {exc}"
+            with self._tinyml_lock:
+                self._tinyml_state["error"] = msg
+            return {"ok": False, "error": msg}
+        finally:
+            try:
+                self.driver.connect()
+            except Exception:
+                pass
+            with self._tinyml_lock:
+                self._tinyml_state["running"] = False
+                self._tinyml_state["phase"] = "idle"
+
+    def start_tinyml_onchip_run(
+        self,
+        *,
+        mode: str = "trained",
+        seconds: int = 20,
+        wifi_off: bool = True,
+    ) -> dict[str, Any]:
+        run_mode = str(mode or "trained").strip().lower()
+        if run_mode not in ("trained", "untrained"):
+            return {"ok": False, "error": "Mode must be 'trained' or 'untrained'."}
+        if self.driver.driver_name != "elegoo":
+            return {"ok": False, "error": "Connect the ELEGOO V4.0 car first to run on-chip driving."}
+        secs = max(5, min(45, int(seconds)))
+        with self._tinyml_lock:
+            if self._tinyml_state.get("distilling") or self._tinyml_state.get("running"):
+                return {"ok": False, "error": "An on-chip brain job is already running."}
+            self._tinyml_state["running"] = True
+            self._tinyml_state["mode"] = run_mode
+            self._tinyml_state["phase"] = "starting"
+            self._tinyml_state["error"] = ""
+        self.mode = "manual"
+        self.driver.emergency_stop()
+
+        def _worker() -> None:
+            try:
+                self.driver.disconnect()
+                time.sleep(0.4)
+                flag = 1 if wifi_off else 0
+                start_url = f"http://{self.elegoo_host}/tinyml/start?seconds={secs}&wifi_off={flag}&mode={run_mode}"
+                start_resp = _http_json(start_url, timeout=8.0)
+                if not start_resp.get("ok"):
+                    raise RuntimeError(str(start_resp.get("error") or "Rover refused /tinyml/start."))
+                with self._tinyml_lock:
+                    self._tinyml_state["phase"] = "driving_offline" if wifi_off else "driving_onchip"
+                t_wait_end = time.time() + secs + 35.0
+                time.sleep(secs + 1.0 if wifi_off else secs + 0.5)
+                with self._tinyml_lock:
+                    self._tinyml_state["phase"] = "reconnecting"
+                log_data: dict[str, Any] | None = None
+                while time.time() < t_wait_end:
+                    try:
+                        cand = _http_json(f"http://{self.elegoo_host}/tinyml/log", timeout=4.0)
+                        if cand.get("ok") and not cand.get("running"):
+                            log_data = cand
+                            break
+                    except Exception:
+                        pass
+                    time.sleep(1.5)
+                if log_data is None:
+                    raise RuntimeError("Timed out waiting for rover to reconnect and return /tinyml/log.")
+                log_data["recorded_at"] = _utc_iso()
+                with self._tinyml_lock:
+                    runs = dict(self._tinyml_state.get("runs") or {})
+                    runs[run_mode] = log_data
+                    self._tinyml_state["runs"] = runs
+                    self._tinyml_state["error"] = ""
+                    try:
+                        self.tinyml_runs_path.write_text(json.dumps(runs, indent=2), encoding="utf-8")
+                    except Exception:
+                        pass
+            except Exception as exc:
+                with self._tinyml_lock:
+                    self._tinyml_state["error"] = str(exc)
+            finally:
+                try:
+                    self.driver.connect()
+                except Exception:
+                    pass
+                with self._tinyml_lock:
+                    self._tinyml_state["running"] = False
+                    self._tinyml_state["phase"] = "idle"
+
+        threading.Thread(target=_worker, name="rover-tinyml-run", daemon=True).start()
+        return {"ok": True, "started": True, "mode": run_mode, "seconds": secs, "wifi_off": bool(wifi_off)}
+
 
 def _start_hub_registration_loop(
     register_hub_url: str,
@@ -1225,6 +1421,9 @@ def make_handler(ctrl: RoverController):
             if path == "/api/benchmark/latest":
                 self._send_json(200, ctrl.get_benchmark_latest())
                 return
+            if path == "/api/tinyml/status":
+                self._send_json(200, ctrl.get_tinyml_status())
+                return
             if path == "/api/frame.jpg":
                 jpeg, _ts = ctrl.driver.get_frame()
                 if not jpeg:
@@ -1331,6 +1530,25 @@ def make_handler(ctrl: RoverController):
                 return
             if path == "/api/distill/train":
                 res = ctrl.start_student_training(epochs=int(body.get("epochs", 12)))
+                self._send_json(200 if res.get("ok") else 400, res)
+                return
+            if path == "/api/tinyml/distill":
+                res = ctrl.start_tinyml_distill(
+                    epochs=int(body.get("epochs", 60)),
+                    lr=float(body.get("lr", 0.002)),
+                )
+                self._send_json(200 if res.get("ok") else 400, res)
+                return
+            if path == "/api/tinyml/benchmark":
+                res = ctrl.run_tinyml_chip_benchmark()
+                self._send_json(200 if res.get("ok") else 400, res)
+                return
+            if path == "/api/tinyml/run":
+                res = ctrl.start_tinyml_onchip_run(
+                    mode=str(body.get("mode") or "trained"),
+                    seconds=int(body.get("seconds", 20)),
+                    wifi_off=bool(body.get("wifi_off", True)),
+                )
                 self._send_json(200 if res.get("ok") else 400, res)
                 return
             if path == "/api/episodes/clear":

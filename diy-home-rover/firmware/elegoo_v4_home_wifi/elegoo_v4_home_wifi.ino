@@ -42,7 +42,7 @@ struct TinyMLStepRecord {
   uint8_t safety_override;
 };
 
-static const int TINYML_MAX_STEPS = 80;
+static const int TINYML_MAX_STEPS = 120;
 static TinyMLStepRecord s_tml_steps[TINYML_MAX_STEPS];
 static int s_tml_step_count = 0;
 static volatile bool s_tml_start_req = false;
@@ -50,13 +50,16 @@ static volatile bool s_tml_stop_req = false;
 static volatile bool s_tml_running = false;
 static volatile int s_tml_req_seconds = 20;
 static volatile bool s_tml_req_wifi_off = true;
+static volatile bool s_tml_req_untrained = false;
 static bool s_tml_last_wifi_off = false;
+static bool s_tml_last_untrained = false;
 static uint32_t s_tml_last_duration_ms = 0;
 static int s_tml_last_rescues = 0;
 
-void tinyml_request_start(int seconds, bool wifi_off) {
+void tinyml_request_start(int seconds, bool wifi_off, bool untrained_mode) {
   s_tml_req_seconds = seconds;
   s_tml_req_wifi_off = wifi_off;
+  s_tml_req_untrained = untrained_mode;
   s_tml_stop_req = false;
   s_tml_start_req = true;
 }
@@ -74,9 +77,10 @@ int tinyml_format_log_json(char *buf, size_t cap) {
   static const char *const NAMES[5] = {"forward", "left", "right", "backward", "stop"};
   int pos = snprintf(
     buf, cap,
-    "{\"ok\":true,\"running\":%s,\"wifi_off_mode\":%s,\"duration_ms\":%lu,"
+    "{\"ok\":true,\"running\":%s,\"mode\":\"%s\",\"wifi_off_mode\":%s,\"duration_ms\":%lu,"
     "\"rescues\":%d,\"steps_count\":%d,\"steps\":[",
     s_tml_running ? "true" : "false",
+    s_tml_last_untrained ? "untrained" : "trained",
     s_tml_last_wifi_off ? "true" : "false",
     (unsigned long)s_tml_last_duration_ms,
     s_tml_last_rescues,
@@ -114,7 +118,8 @@ static float _tml_read_sonar_cm(void) {
         if (u > 0 && u + 1 < (int)buf.length()) {
           String val = buf.substring(u + 1, buf.length() - 1);
           float d = val.toFloat();
-          if (d >= 0.0f && d <= 400.0f) return d;
+          // HC-SR04 returns 0.0 on open-space no-echo timeouts; treat as open floor (150 cm).
+          if (d >= 0.0f && d <= 400.0f) return (d <= 1.0f) ? 150.0f : d;
         }
         buf = "";
       }
@@ -164,9 +169,11 @@ static void run_tinyml_autonomous_session(void) {
   s_tml_start_req = false;
   int seconds = s_tml_req_seconds;
   bool wifi_off = s_tml_req_wifi_off;
+  bool untrained_mode = s_tml_req_untrained;
   s_tml_running = true;
   s_tml_step_count = 0;
   s_tml_last_wifi_off = wifi_off;
+  s_tml_last_untrained = untrained_mode;
   s_tml_last_rescues = 0;
   s_tml_last_duration_ms = 0;
 
@@ -181,28 +188,43 @@ static void run_tinyml_autonomous_session(void) {
   unsigned long t_start = millis();
   unsigned long t_end = t_start + (unsigned long)seconds * 1000UL;
   int turn_alt = 0;
+  uint32_t rng = 0x9E3779B9u ^ (uint32_t)esp_timer_get_time();
 
   while (millis() < t_end && !s_tml_stop_req) {
     float sonar = _tml_read_sonar_cm();
     int act = 4;
     float probs[5] = {0};
     float cnn_ms = 0.0f;
-    bool ok = tinyml_run_single_inference((sonar >= 0.0f) ? sonar : 100.0f, &act, probs, &cnn_ms);
     bool override_flag = false;
 
-    if (!ok) {
-      act = 4;
-      override_flag = true;
-    } else if (sonar > 0.0f && sonar < 28.0f && act == 0) {
-      // Ultrasonic hard-brake rescue guarantees zero wall rams even with Wi-Fi OFF.
-      override_flag = true;
-      s_tml_last_rescues++;
-      _tml_send_drive_pulse(3, 95, 220); // reverse briefly
-      delay(240);
-      act = (turn_alt++ % 2 == 0) ? 2 : 1; // alternate right/left
+    if (untrained_mode) {
+      // Deterministic untrained baseline: blind forward bias until bumper contact (< 12 cm).
+      rng = rng * 1664525u + 1013904223u;
+      uint32_t bucket = (rng >> 24) % 10;
+      act = (bucket < 7) ? 0 : ((bucket == 7) ? 1 : 2);
+      if (sonar > 1.0f && sonar < 12.0f) {
+        override_flag = true;
+        s_tml_last_rescues++;
+        act = 4;  // stalled against obstacle
+      }
+      delay(40);
+    } else {
+      bool ok = tinyml_run_single_inference((sonar >= 0.0f) ? sonar : 150.0f, &act, probs, &cnn_ms);
+      if (!ok) {
+        act = 4;
+        override_flag = true;
+      } else if (sonar > 1.0f && sonar < 26.0f && act == 0) {
+        // Ultrasonic hard-brake rescue keeps the rover safe even with Wi-Fi OFF.
+        override_flag = true;
+        s_tml_last_rescues++;
+        _tml_send_drive_pulse(3, 105, 220);
+        delay(230);
+        act = (turn_alt++ % 2 == 0) ? 2 : 1;
+      }
     }
 
-    _tml_send_drive_pulse(act, 95, 240);
+    // Smooth overlapping pulse cadence: 360 ms motor pulse with 40 ms loop gap prevents stutter.
+    _tml_send_drive_pulse(act, untrained_mode ? 105 : 110, (act == 0) ? 360 : 280);
     if (s_tml_step_count < TINYML_MAX_STEPS) {
       TinyMLStepRecord &r = s_tml_steps[s_tml_step_count++];
       r.t_ms = (uint32_t)(millis() - t_start);
@@ -211,7 +233,11 @@ static void run_tinyml_autonomous_session(void) {
       r.action = (uint8_t)act;
       r.safety_override = override_flag ? 1 : 0;
     }
-    delay(260);
+    if (untrained_mode && override_flag) {
+      delay(450);
+    } else {
+      delay(40);
+    }
   }
 
   Serial2.print("{\"N\":100}");

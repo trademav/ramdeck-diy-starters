@@ -23,10 +23,11 @@
 #endif
 #include "sdkconfig.h"
 #include "camera_index.h"
+#include "esp_jpg_decode.h"
 #include "tinyml_engine.h"
 #include <stdio.h>
 
-extern void tinyml_request_start(int seconds, bool wifi_off);
+extern void tinyml_request_start(int seconds, bool wifi_off, bool untrained_mode);
 extern void tinyml_request_stop();
 extern bool tinyml_is_running();
 extern int tinyml_format_log_json(char *buf, size_t cap);
@@ -1214,6 +1215,56 @@ static esp_err_t Test2_handler(httpd_req_t *req)
     return ESP_OK;
 }
 
+struct _TmlJpgCtx {
+  const uint8_t *src;
+  size_t src_len;
+  uint8_t *dst;
+  int dst_w;
+  int dst_h;
+  int max_bytes;
+};
+
+static size_t _tml_jpg_reader(void *arg, size_t index, uint8_t *buf, size_t len) {
+  _TmlJpgCtx *ctx = (_TmlJpgCtx *)arg;
+  if (index >= ctx->src_len) return 0;
+  size_t avail = ctx->src_len - index;
+  if (len > avail) len = avail;
+  if (buf && len > 0) {
+    memcpy(buf, ctx->src + index, len);
+  }
+  return len;
+}
+
+static bool _tml_jpg_writer(void *arg, uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint8_t *data) {
+  _TmlJpgCtx *ctx = (_TmlJpgCtx *)arg;
+  if (!data) {
+    if (x == 0 && y == 0) {
+      if ((int)w * (int)h * 3 > ctx->max_bytes) return false;
+      ctx->dst_w = (int)w;
+      ctx->dst_h = (int)h;
+    }
+    return true;
+  }
+  int dw = ctx->dst_w;
+  int dh = ctx->dst_h;
+  if (dw <= 0 || dh <= 0) return false;
+  for (int row = 0; row < (int)h; ++row) {
+    int yy = (int)y + row;
+    if (yy >= dh) break;
+    uint8_t *out_row = ctx->dst + (yy * dw * 3);
+    const uint8_t *in_row = data + (row * (int)w * 3);
+    for (int col = 0; col < (int)w; ++col) {
+      int xx = (int)x + col;
+      if (xx >= dw) break;
+      // esp_jpg_decode outputs BGR byte order; convert to RGB to match PIL/PyTorch training.
+      out_row[xx * 3 + 0] = in_row[col * 3 + 2];
+      out_row[xx * 3 + 1] = in_row[col * 3 + 1];
+      out_row[xx * 3 + 2] = in_row[col * 3 + 0];
+    }
+  }
+  return true;
+}
+
 static bool _tinyml_capture_and_infer(
   float sonar_cm,
   int *out_action,
@@ -1226,19 +1277,29 @@ static bool _tinyml_capture_and_infer(
 
   int64_t t0 = esp_timer_get_time();
   static uint8_t rgb48x36[TINYML_IMG_W * TINYML_IMG_H * 3];
+  static uint8_t jpg_scaled_rgb[128 * 96 * 3];  // fits SVGA/8x (100x75) & UXGA/16x in SRAM
   bool ok = false;
 
   if (fb->format == PIXFORMAT_RGB888 && fb->buf && fb->len >= (size_t)(fb->width * fb->height * 3)) {
     tinyml_downsample_rgb888(fb->buf, (int)fb->width, (int)fb->height, rgb48x36);
     ok = true;
+  } else if (fb->format == PIXFORMAT_JPEG && fb->buf && fb->len > 0) {
+    _TmlJpgCtx ctx;
+    ctx.src = fb->buf;
+    ctx.src_len = fb->len;
+    ctx.dst = jpg_scaled_rgb;
+    ctx.dst_w = 0;
+    ctx.dst_h = 0;
+    ctx.max_bytes = (int)sizeof(jpg_scaled_rgb);
+    // Fast 1/8th scale JPEG decode directly in SRAM (SVGA 800x600 -> 100x75, ~64x fewer pixels).
+    if (esp_jpg_decode(fb->len, JPG_SCALE_8X, _tml_jpg_reader, _tml_jpg_writer, &ctx) == ESP_OK &&
+        ctx.dst_w > 0 && ctx.dst_h > 0) {
+      tinyml_downsample_rgb888(jpg_scaled_rgb, ctx.dst_w, ctx.dst_h, rgb48x36);
+      ok = true;
+    }
   } else if (fb->buf && fb->len > 0) {
     size_t rgb_bytes = (size_t)fb->width * (size_t)fb->height * 3;
-    uint8_t *rgb_full = NULL;
-    if (psramFound()) {
-      rgb_full = (uint8_t *)ps_malloc(rgb_bytes);
-    } else {
-      rgb_full = (uint8_t *)malloc(rgb_bytes);
-    }
+    uint8_t *rgb_full = psramFound() ? (uint8_t *)ps_malloc(rgb_bytes) : (uint8_t *)malloc(rgb_bytes);
     if (rgb_full) {
       if (fmt2rgb888(fb->buf, fb->len, fb->format, rgb_full)) {
         tinyml_downsample_rgb888(rgb_full, (int)fb->width, (int)fb->height, rgb48x36);
@@ -1326,10 +1387,17 @@ static esp_err_t tinyml_start_handler(httpd_req_t *req) {
 #else
   int seconds = 20;
   bool wifi_off = true;
+  bool untrained_mode = false;
   char *buf = NULL;
   if (parse_get(req, &buf) == ESP_OK && buf) {
     seconds = parse_get_var(buf, "seconds", 20);
     wifi_off = parse_get_var(buf, "wifi_off", 1) != 0;
+    char mode_val[24] = {0};
+    if (httpd_query_key_value(buf, "mode", mode_val, sizeof(mode_val)) == ESP_OK) {
+      if (strcmp(mode_val, "untrained") == 0) {
+        untrained_mode = true;
+      }
+    }
     free(buf);
   }
   if (seconds < 5) seconds = 5;
@@ -1338,11 +1406,12 @@ static esp_err_t tinyml_start_handler(httpd_req_t *req) {
     const char *busy = "{\"ok\":false,\"error\":\"On-chip TinyML run already in progress.\"}";
     return httpd_resp_send(req, busy, strlen(busy));
   }
-  tinyml_request_start(seconds, wifi_off);
-  char out[220];
+  tinyml_request_start(seconds, wifi_off, untrained_mode);
+  char out[260];
   snprintf(
     out, sizeof(out),
-    "{\"ok\":true,\"scheduled\":true,\"seconds\":%d,\"wifi_off\":%s,\"note\":\"Poll /tinyml/log after run completes.\"}",
+    "{\"ok\":true,\"scheduled\":true,\"mode\":\"%s\",\"seconds\":%d,\"wifi_off\":%s,\"note\":\"Poll /tinyml/log after run completes.\"}",
+    untrained_mode ? "untrained" : "trained",
     seconds,
     wifi_off ? "true" : "false"
   );
@@ -1361,9 +1430,9 @@ static esp_err_t tinyml_stop_handler(httpd_req_t *req) {
 static esp_err_t tinyml_log_handler(httpd_req_t *req) {
   httpd_resp_set_type(req, "application/json");
   httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
-  char *json_buf = (char *)malloc(6144);
+  char *json_buf = (char *)malloc(12288);
   if (!json_buf) return httpd_resp_send_500(req);
-  int n = tinyml_format_log_json(json_buf, 6144);
+  int n = tinyml_format_log_json(json_buf, 12288);
   esp_err_t res = httpd_resp_send(req, json_buf, n);
   free(json_buf);
   return res;

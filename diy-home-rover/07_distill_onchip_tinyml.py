@@ -61,8 +61,12 @@ def _utc_iso() -> str:
 
 def _normalize_sonar(sonar_cm: float | int | None) -> float:
     if not isinstance(sonar_cm, (int, float)):
-        return 0.5
-    return max(0.0, min(200.0, float(sonar_cm))) / 200.0
+        return 0.75
+    val = float(sonar_cm)
+    # HC-SR04 returns 0.0 on open-space no-echo timeouts; treat as open floor (150 cm).
+    if val <= 1.0:
+        val = 150.0
+    return max(0.0, min(200.0, val)) / 200.0
 
 
 def _detect_device() -> str:
@@ -395,13 +399,28 @@ def run_distill(
     counts = np.zeros(len(ACTIONS), dtype=np.float32)
     for r in train_rows:
         counts[int(r["label_idx"])] += 1.0
-    # Balance classes via WeightedRandomSampler (avoid double-weighting inside CrossEntropyLoss).
+    # Soft-balanced sampling keeps forward >= ~40% so open floor never oscillates into backward,
+    # while boosting minority left/right/backward turns cleanly.
+    fwd_idx = ACTION_TO_IDX["forward"]
+    active_classes = [c for c in range(len(ACTIONS)) if counts[c] > 0]
+    n_non_fwd = max(1, len([c for c in active_classes if c != fwd_idx]))
+    target_prob = {}
+    if counts[fwd_idx] > 0 and n_non_fwd > 0:
+        target_prob[fwd_idx] = 0.44
+        rem = 1.0 - target_prob[fwd_idx]
+        for c in active_classes:
+            if c != fwd_idx:
+                target_prob[c] = rem / float(n_non_fwd)
+    else:
+        for c in active_classes:
+            target_prob[c] = 1.0 / float(max(1, len(active_classes)))
     sample_weights = [
-        float(1.0 / max(1.0, counts[int(r["label_idx"])])) for r in train_rows
+        float(target_prob.get(int(r["label_idx"]), 0.0) / max(1.0, counts[int(r["label_idx"])]))
+        for r in train_rows
     ]
     sampler = torch.utils.data.WeightedRandomSampler(
         weights=sample_weights,
-        num_samples=max(len(train_rows) * 2, 200),
+        num_samples=max(len(train_rows) * 2, 240),
         replacement=True,
     )
     loader = DataLoader(train_ds, batch_size=min(batch_size, len(train_ds)), sampler=sampler)

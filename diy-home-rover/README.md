@@ -132,23 +132,23 @@ Want to stop switching your computer's Wi-Fi to `ELEGOO-XXXXXXXXXXXX` (and dispa
 
 ---
 
-## Step 7 — On-Chip `ESP32-S3` Distilled INT8 TinyCNN (`07_distill_onchip_tinyml.py`)
+## Step 7 — On-Chip `ESP32-S3` Distilled INT8 TinyCNN (`Step 5` UI / `07_distill_onchip_tinyml.py`)
 
-Distill your Hub Vision Teacher's graded episodes directly into a **`~18 KB` INT8 convolutional network** (`48×36` RGB + 3-column horizontal spatial pooling + ultrasonic fusion) that runs **on the rover's own `ESP32-S3` chip with Wi-Fi completely turned OFF**:
+Everything runs right from the **Step 5 — On-Chip Brain (Wi-Fi OFF)** card in the browser UI (`http://127.0.0.1:8772/` or `/vision/rover/`): **`Distill On-Chip Brain`**, **`Benchmark Chip`**, **`Run 20s Untrained (Wi-Fi OFF)`**, and **`Run 20s Trained (Wi-Fi OFF)`** — or from the terminal if you prefer:
 
 ```bash
 # Train + quantize + export firmware/elegoo_v4_home_wifi/tinyml_student_weights.h
-python3 07_distill_onchip_tinyml.py --epochs 50 --lr 0.002
+python3 07_distill_onchip_tinyml.py --epochs 60 --lr 0.002
 ```
 
-Then flash `firmware/elegoo_v4_home_wifi/` (`./flash_home_wifi.sh`) and run the live on-chip benchmark or autonomous Wi-Fi-OFF session:
+Then flash `firmware/elegoo_v4_home_wifi/` (`./flash_home_wifi.sh`) and run the live on-chip benchmark or autonomous Wi-Fi-OFF session (Before vs. After with zero reflashing):
 
 ```bash
-# Measure on-chip decode + INT8 CNN latency over 5 live frames
+# Measure on-chip JPG_SCALE_8X decode + INT8 CNN latency over 5 live frames
 curl http://ramdeck-rover.local/tinyml/benchmark
 
-# Start a 20s autonomous drive with Wi-Fi completely OFF (auto-reconnects when done)
-curl "http://ramdeck-rover.local/tinyml/start?seconds=20&wifi_off=1"
+# Start a 20s autonomous drive with Wi-Fi completely OFF (mode=untrained or mode=trained)
+curl "http://ramdeck-rover.local/tinyml/start?seconds=20&wifi_off=1&mode=trained"
 
 # Fetch the step-by-step on-chip telemetry log after reconnection
 curl http://ramdeck-rover.local/tinyml/log
@@ -159,8 +159,8 @@ curl http://ramdeck-rover.local/tinyml/log
 | Tier | Where It Runs | Model | Footprint | Holdout / Role | Latency |
 | :--- | :--- | :--- | :---: | :---: | :---: |
 | **1 — Cluster Teacher** | RAMDeck Hub Cluster | Any Vision GGUF (`Qwen4-35B-A3B` / `Qwen3-VL-8B`) | `6–33 GB` | Grades mistakes, reads labels, runs Patrol | `~5,314 ms` (`p50`) |
-| **2 — Worker Student** | PC / Mac over Wi-Fi | `MobileNetV3-Small` FP32 | `3.9 MB` | `78.6%` holdout (`4` classes) | **`4.48 ms` neural / `22 ms` e2e** |
-| **3 — On-Chip TinyML** | `ESP32-S3` (**Wi-Fi OFF**) | `TinyRoverCNN` INT8 (`3-col` spatial pool) | **`17.7 KB`** | **`57.1%` holdout** (`0.0%` INT8 drop, `5/5` C++ parity) | **`39.0 ms` CNN** (`368 ms` w/ SVGA decode) |
+| **2 — Worker Student** | PC / Mac over Wi-Fi | `MobileNetV3-Small` FP32 | `3.9 MB` | `78.6%` holdout (`139` frames) | **`4.48 ms` neural / `22 ms` e2e** |
+| **3 — On-Chip TinyML** | `ESP32-S3` (**Wi-Fi OFF**) | `TinyRoverCNN` INT8 (`3-col` spatial pool) | **`17.7 KB`** | **`80.9%` holdout** (`339` frames, `5/5` parity) | **`39.0 ms` CNN** (`JPG_SCALE_8X` ready) |
 
 ## Safety Guardrails
 

@@ -616,10 +616,51 @@
         <hr style="border:none; border-top:1px solid var(--border); margin:4px 0;" />
         <input id="patrolPrompt" type="text" placeholder="Ask rover camera: Are boxes blocking the floor ahead?" />
         <div class="row">
-          <label class="check"><input id="saveKbChk" type="checkbox" /> Save alerts to Knowledge Vault</label>
+          <label class="check"><input id="saveKbChk" type="checkbox" /> Save patrol checks to Knowledge Vault</label>
           <button type="button" id="patrolBtn" class="primary" style="margin-left:auto;">Check Room</button>
         </div>
         <div class="status-line" id="patrolLine" style="display:none;"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <div class="step-kicker">Step 5</div>
+            <h2>On-Chip Brain (Wi-Fi OFF)</h2>
+          </div>
+          <span class="muted-note" id="tmlPhaseBadge">Idle</span>
+        </div>
+        <p class="muted-note">Distill graded frames into a tiny INT8 brain that runs directly on the rover's ESP32-S3 chip with Wi-Fi turned off.</p>
+        <div class="stat-grid">
+          <div><span>Weights</span><strong id="tmlWeights">—</strong></div>
+          <div><span>INT8 Val Acc</span><strong id="tmlValAcc">—</strong></div>
+          <div><span>On-Chip CNN</span><strong id="tmlCnnMs">—</strong></div>
+          <div><span>Total Frame</span><strong id="tmlTotalMs">—</strong></div>
+          <div><span>Run Status</span><strong id="tmlRunStatus">Idle</strong></div>
+          <div><span>Active Mode</span><strong id="tmlActiveMode">—</strong></div>
+        </div>
+        <div class="row">
+          <button type="button" id="tinymlDistillBtn" class="primary" disabled title="Grade at least 10 frames first">Distill On-Chip Brain</button>
+          <button type="button" id="tinymlBenchBtn" disabled title="Connect the ELEGOO V4.0 car first">Benchmark Chip</button>
+        </div>
+        <div class="bm-grid">
+          <div class="bm-box">
+            <span>Before &middot; Untrained (Wi-Fi OFF)</span>
+            <strong id="tmlBeforeStat">—</strong>
+            <div id="tmlBeforeMeta">Not run yet</div>
+          </div>
+          <div class="bm-box">
+            <span>After &middot; Trained On-Chip (Wi-Fi OFF)</span>
+            <strong id="tmlAfterStat">—</strong>
+            <div id="tmlAfterMeta">Not run yet</div>
+          </div>
+        </div>
+        <div class="row">
+          <button type="button" id="tmlRunUntrainedBtn" disabled title="Connect the ELEGOO V4.0 car first">Run 20s Untrained (Wi-Fi OFF)</button>
+          <button type="button" id="tmlRunTrainedBtn" class="primary" disabled title="Connect the ELEGOO V4.0 car first">Run 20s Trained (Wi-Fi OFF)</button>
+        </div>
+        <div class="status-line" id="tinymlLine" style="display:none;"></div>
+        <p class="muted-note">After distilling updated weights, flash once with <code>cd firmware/elegoo_v4_home_wifi &amp;&amp; ./flash_home_wifi.sh</code>.</p>
       </section>
     </div>
   </main>
@@ -630,6 +671,7 @@
     let lastLearnedKey = "";
     let studentReady = false;
     let benchRunning = false;
+    let tmlWasBusy = false;
 
     async function api(path, body) {
       const opts = body === undefined
@@ -1031,15 +1073,120 @@
       else if (k === "d") sendDrive("right");
     });
 
+    async function pollTinyML() {
+      try {
+        const r = await api("./api/tinyml/status");
+        const busy = Boolean(r.distilling || r.running);
+        const elegoo = Boolean(r.elegoo_connected);
+        const canDistill = !busy && (Number(r.graded_count) || 0) >= 10;
+        const canChip = !busy && elegoo;
+
+        el("tinymlDistillBtn").disabled = !canDistill;
+        el("tinymlDistillBtn").title = canDistill ? "" : (busy ? "Job in progress" : "Grade at least 10 frames first");
+        el("tinymlBenchBtn").disabled = !canChip;
+        el("tinymlBenchBtn").title = canChip ? "" : (busy ? "Job in progress" : "Connect the ELEGOO V4.0 car first");
+        el("tmlRunUntrainedBtn").disabled = !canChip;
+        el("tmlRunUntrainedBtn").title = canChip ? "" : (busy ? "Job in progress" : "Connect the ELEGOO V4.0 car first");
+        el("tmlRunTrainedBtn").disabled = !canChip;
+        el("tmlRunTrainedBtn").title = canChip ? "" : (busy ? "Job in progress" : "Connect the ELEGOO V4.0 car first");
+
+        const phaseMap = {
+          idle: "Idle",
+          distilling: "Distilling…",
+          benchmarking: "Benchmarking…",
+          starting: "Starting…",
+          driving_offline: "Wi-Fi OFF…",
+          driving_onchip: "Driving…",
+          reconnecting: "Reconnecting…",
+        };
+        const phaseTxt = phaseMap[r.phase] || r.phase || "Idle";
+        el("tmlPhaseBadge").textContent = phaseTxt;
+        el("tmlRunStatus").textContent = phaseTxt;
+        el("tmlActiveMode").textContent = r.mode ? r.mode.toUpperCase() : "—";
+
+        const bm = r.benchmark;
+        if (bm) {
+          el("tmlWeights").textContent = bm.weights_kb != null ? (Number(bm.weights_kb).toFixed(1) + " KB") : "—";
+          el("tmlValAcc").textContent = bm.int8_val_acc != null ? (Math.round(Number(bm.int8_val_acc) * 100) + "%") : "—";
+        }
+        const cb = r.chip_benchmark;
+        if (cb && cb.ok) {
+          el("tmlWeights").textContent = cb.weights_kb != null ? (Number(cb.weights_kb).toFixed(1) + " KB") : el("tmlWeights").textContent;
+          el("tmlCnnMs").textContent = cb.avg_cnn_ms != null ? (Number(cb.avg_cnn_ms).toFixed(1) + " ms") : "—";
+          el("tmlTotalMs").textContent = cb.avg_total_ms != null ? (Number(cb.avg_total_ms).toFixed(0) + " ms") : "—";
+        }
+        const runs = r.runs || {};
+        if (runs.untrained) {
+          const u = runs.untrained;
+          el("tmlBeforeStat").textContent = (u.steps_count || 0) + " steps";
+          el("tmlBeforeMeta").textContent = (u.rescues || 0) + " stops · " + ((u.duration_ms || 0) / 1000).toFixed(1) + "s";
+        }
+        if (runs.trained) {
+          const t = runs.trained;
+          el("tmlAfterStat").textContent = (t.steps_count || 0) + " steps";
+          el("tmlAfterMeta").textContent = (t.rescues || 0) + " rescues · " + ((t.duration_ms || 0) / 1000).toFixed(1) + "s";
+        }
+
+        const line = el("tinymlLine");
+        if (r.error) {
+          line.style.display = "block";
+          line.textContent = r.error;
+        } else if (busy) {
+          line.style.display = "block";
+          line.textContent = phaseTxt + (r.mode ? (" (" + r.mode + ")") : "");
+        }
+        if (tmlWasBusy && !busy && elegoo) {
+          el("liveFeed").src = "./api/stream.mjpg?t=" + Date.now();
+        }
+        tmlWasBusy = busy;
+      } catch (e) {}
+    }
+
+    el("tinymlDistillBtn").addEventListener("click", async () => {
+      const line = el("tinymlLine");
+      line.style.display = "block";
+      line.textContent = "Distilling INT8 on-chip brain...";
+      const r = await api("./api/tinyml/distill", { epochs: 60, lr: 0.002 });
+      if (!r.ok) line.textContent = r.error || "Could not start distillation.";
+      pollTinyML();
+    });
+
+    el("tinymlBenchBtn").addEventListener("click", async () => {
+      const line = el("tinymlLine");
+      line.style.display = "block";
+      line.textContent = "Benchmarking ESP32-S3 chip (5 live frames)...";
+      el("tinymlBenchBtn").disabled = true;
+      const r = await api("./api/tinyml/benchmark", {});
+      if (r.ok) {
+        line.textContent = "On-chip: CNN " + Number(r.avg_cnn_ms).toFixed(1) + " ms · Decode " + Number(r.avg_decode_ms).toFixed(1) + " ms · Total " + Number(r.avg_total_ms).toFixed(0) + " ms";
+      } else {
+        line.textContent = r.error || "Benchmark failed.";
+      }
+      pollTinyML();
+    });
+
+    async function triggerOnchipRun(mode) {
+      const line = el("tinymlLine");
+      line.style.display = "block";
+      line.textContent = "Starting 20s " + mode + " run (Wi-Fi OFF)...";
+      const r = await api("./api/tinyml/run", { mode, seconds: 20, wifi_off: true });
+      if (!r.ok) line.textContent = r.error || "Could not start on-chip run.";
+      pollTinyML();
+    }
+    el("tmlRunUntrainedBtn").addEventListener("click", () => triggerOnchipRun("untrained"));
+    el("tmlRunTrainedBtn").addEventListener("click", () => triggerOnchipRun("trained"));
+
     refreshStreamFallback();
     pollStatus();
     pollDistill();
     pollGallery();
     pollBenchmark();
+    pollTinyML();
     setInterval(pollStatus, 1000);
     setInterval(pollDistill, 2000);
     setInterval(pollGallery, 4000);
     setInterval(pollBenchmark, 5000);
+    setInterval(pollTinyML, 2500);
   </script>
 </body>
 </html>
