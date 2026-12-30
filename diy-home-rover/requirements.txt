@@ -1,0 +1,4 @@
+pillow>=10.0.0
+# Optional (required only for local MobileNetV3-Small student training & Student Live Drive):
+torch>=2.2.0
+torchvision>=0.17.0

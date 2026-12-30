@@ -1,0 +1,1045 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RAMDeck Home Rover — Zero to FSD</title>
+  <style>
+    :root {
+      --bg: #080f1d;
+      --card: #111b2e;
+      --card-inner: #0b1424;
+      --border: #233350;
+      --text: #f1f5fb;
+      --muted: #94a6c5;
+      --accent: #10b981;
+      --accent-ink: #032219;
+      --cyan: #22d3ee;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 22px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(8, 15, 29, 0.96);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .header-meta {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px 20px 36px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(360px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .card-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .card h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .step-kicker {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+    }
+    .muted-note {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0;
+    }
+    .cam-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #050a14;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .cam-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .cam-empty {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 13px;
+      background: #050a14;
+      text-align: center;
+      padding: 18px;
+    }
+    .cam-empty strong {
+      color: var(--text);
+      font-size: 15px;
+    }
+    .hud-box {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .hud-metrics {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      font-size: 12px;
+    }
+    @media (max-width: 600px) {
+      .hud-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .metric {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .metric span {
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .metric strong {
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sonar-track {
+      position: relative;
+      width: 100%;
+      height: 12px;
+      background: #1a2842;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .sonar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.2s ease, background 0.2s ease;
+    }
+    .sonar-brake {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #fff;
+    }
+    .prob-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .prob-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .prob-item-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .prob-item strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+    .prob-track {
+      height: 7px;
+      background: #1a2842;
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    .prob-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--cyan);
+      transition: width 0.15s ease;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button, select, input[type="text"], input[type="number"] {
+      font: inherit;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #0d1628;
+      color: var(--text);
+      padding: 8px 12px;
+      min-width: 0;
+    }
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    button:hover:not(:disabled) {
+      border-color: var(--accent);
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    button.active, button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+    button.warn {
+      border-color: var(--warn);
+      color: #fde68a;
+    }
+    button.danger {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #fff;
+      width: 100%;
+      padding: 12px;
+      font-size: 14px;
+      letter-spacing: 0.03em;
+    }
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      max-width: 240px;
+    }
+    .dpad .empty { visibility: hidden; }
+    .status-line {
+      font-size: 13px;
+      color: var(--muted);
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 12px;
+      word-break: break-word;
+    }
+    .label-col {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--muted);
+      flex: 1;
+      min-width: 96px;
+    }
+    label.check {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .prog-bar {
+      width: 100%;
+      height: 8px;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .prog-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.2s ease;
+    }
+    .train-chart {
+      width: 100%;
+      height: 118px;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      display: block;
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .stat-grid strong {
+      color: var(--text);
+      font-weight: 700;
+      display: block;
+      font-size: 14px;
+    }
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 560px) {
+      .gallery-grid { grid-template-columns: 1fr; }
+    }
+    .proof-card {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .proof-card img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      display: block;
+      background: #060b14;
+    }
+    .proof-body {
+      padding: 8px 10px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .proof-meta {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .ok-txt { color: #34d399; font-weight: 700; }
+    .warn-txt { color: #fcd34d; font-weight: 700; }
+    .bad-txt { color: #f87171; font-weight: 700; }
+    .bm-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .bm-box {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .bm-box strong {
+      display: block;
+      font-size: 18px;
+      color: var(--text);
+      margin: 2px 0 4px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>RAMDeck Home Rover</h1>
+      <div class="header-meta" id="headerMeta">Connecting...</div>
+    </div>
+    <div class="header-meta" id="driverMeta">—</div>
+  </header>
+
+  <main>
+    <div class="col-stack">
+      <section class="card">
+        <div class="cam-wrap">
+          <img id="liveFeed" src="./api/stream.mjpg" alt="Rover onboard camera feed" style="display:none;" />
+          <div class="cam-empty" id="camEmpty">
+            <strong>Camera Waiting</strong>
+            <span>Power on your rover or switch to Room Simulator in Step 1.</span>
+          </div>
+        </div>
+
+        <div class="hud-box">
+          <div class="hud-metrics">
+            <div class="metric"><span>Distance</span><strong id="sonarVal">—</strong></div>
+            <div class="metric"><span>Pan Angle</span><strong id="panVal">90°</strong></div>
+            <div class="metric"><span>Ground</span><strong id="groundVal">—</strong></div>
+            <div class="metric"><span>Response</span><strong id="latencyVal">—</strong></div>
+            <div class="metric"><span>Camera FPS</span><strong id="fpsVal">—</strong></div>
+          </div>
+          <div class="sonar-track" title="Live ultrasonic distance with white safety-brake threshold">
+            <div class="sonar-fill" id="sonarFill"></div>
+            <div class="sonar-brake" id="sonarBrake"></div>
+          </div>
+          <div class="prob-grid" aria-label="Live driver confidence">
+            <div class="prob-item">
+              <div class="prob-item-top"><span>Forward</span><strong id="pFwdTxt">0%</strong></div>
+              <div class="prob-track"><div class="prob-fill" id="pFwdBar"></div></div>
+            </div>
+            <div class="prob-item">
+              <div class="prob-item-top"><span>Left</span><strong id="pLeftTxt">0%</strong></div>
+              <div class="prob-track"><div class="prob-fill" id="pLeftBar"></div></div>
+            </div>
+            <div class="prob-item">
+              <div class="prob-item-top"><span>Right</span><strong id="pRightTxt">0%</strong></div>
+              <div class="prob-track"><div class="prob-fill" id="pRightBar"></div></div>
+            </div>
+            <div class="prob-item">
+              <div class="prob-item-top"><span>Reverse</span><strong id="pBackTxt">0%</strong></div>
+              <div class="prob-track"><div class="prob-fill" id="pBackBar"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="status-line" id="reasonLine">Ready.</div>
+        <button class="danger" id="estopBtn" type="button">EMERGENCY STOP (Space)</button>
+
+        <div class="row" style="justify-content:space-between;">
+          <div class="dpad">
+            <div class="empty"></div>
+            <button type="button" data-cmd="forward">Fwd</button>
+            <div class="empty"></div>
+            <button type="button" data-cmd="left">Left</button>
+            <button type="button" data-cmd="stop">Stop</button>
+            <button type="button" data-cmd="right">Right</button>
+            <div class="empty"></div>
+            <button type="button" data-cmd="backward">Rev</button>
+            <div class="empty"></div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <span class="muted-note">Camera Pan (W/A/S/D drives)</span>
+            <div class="row">
+              <button type="button" data-pan="140">Left</button>
+              <button type="button" data-pan="90">Center</button>
+              <button type="button" data-pan="40">Right</button>
+            </div>
+            <span class="muted-note" id="panScanNote">Last pan scan: —</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Mistake &rarr; Teacher Correction Gallery</h2>
+          <span class="muted-note" id="galleryCount">Waiting for graded frames</span>
+        </div>
+        <p class="muted-note">Real onboard photos reviewed by your Hub Vision Teacher showing lane status and why each turn was corrected.</p>
+        <div class="gallery-grid" id="gradedGallery"></div>
+      </section>
+    </div>
+
+    <div class="col-stack">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <div class="step-kicker">Step 1</div>
+            <h2>Onboard &amp; Calibrate</h2>
+          </div>
+          <span class="muted-note" id="calBadge">Unsaved</span>
+        </div>
+        <div class="row">
+          <select id="driverSelect" aria-label="Hardware driver">
+            <option value="sim">Room Simulator</option>
+            <option value="elegoo">ELEGOO V4.0 Car</option>
+          </select>
+          <input id="elegooHost" type="text" value="192.168.4.1" placeholder="192.168.4.1" style="flex:1; min-width:120px;" />
+          <button type="button" id="switchDriverBtn" class="primary">Connect</button>
+        </div>
+        <div class="row">
+          <button type="button" id="sanityBtn">Hardware Check</button>
+          <button type="button" id="servoBtn">Pan Sweep</button>
+          <button type="button" id="maneuverBtn">Test Maneuvers</button>
+        </div>
+        <div class="status-line" id="sanityLine" style="display:none;"></div>
+        <div class="row">
+          <div class="label-col">
+            <span>Floor Type</span>
+            <select id="floorType">
+              <option value="hardwood">Hardwood</option>
+              <option value="tile">Tile</option>
+              <option value="carpet">Carpet</option>
+            </select>
+          </div>
+          <div class="label-col">
+            <span>Brake (cm)</span>
+            <input id="brakeCm" type="number" min="12" max="80" value="28" />
+          </div>
+          <div class="label-col">
+            <span>Speed (50–200)</span>
+            <input id="speedCap" type="number" min="50" max="200" value="130" />
+          </div>
+          <div class="label-col">
+            <span>Pulse (ms)</span>
+            <input id="pulseMs" type="number" min="80" max="1000" value="340" />
+          </div>
+        </div>
+        <button type="button" id="saveCalBtn">Save Calibration</button>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <div class="step-kicker">Step 2</div>
+            <h2>Free Roam &amp; Teacher Grading</h2>
+          </div>
+          <span class="muted-note" id="roamCounts">0 ep &bull; 0 rescues</span>
+        </div>
+        <label class="check">
+          <input id="simGradeChk" type="checkbox" />
+          Simultaneous Teacher grading while roaming (recommended on multi-device clusters)
+        </label>
+        <div class="row">
+          <button type="button" data-mode="manual" class="mode-btn">Manual</button>
+          <button type="button" data-mode="explore" class="mode-btn">Explore &amp; Collect</button>
+          <button type="button" id="gradeBtn" class="primary">Auto-Grade Mistakes</button>
+          <button type="button" id="clearEpBtn">Clear</button>
+        </div>
+        <label class="check">
+          <input id="gradeAllChk" type="checkbox" />
+          Grade every frame instead of only near-obstacles and rescues
+        </label>
+        <div class="prog-bar" id="gradeProgWrap" style="display:none;"><div class="prog-fill" id="gradeProgFill"></div></div>
+        <div class="status-line" id="distillLine" style="display:none;"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <div class="step-kicker">Step 3</div>
+            <h2>Train Student &amp; What It Learned</h2>
+          </div>
+          <span class="muted-note" id="dtDevice">—</span>
+        </div>
+        <div class="stat-grid">
+          <div><span>Episodes</span><strong id="dtEpisodes">0</strong></div>
+          <div><span>Graded</span><strong id="dtGraded">0</strong></div>
+          <div><span>Student Speed</span><strong id="dtLatency">—</strong></div>
+          <div><span>Before Val</span><strong id="dtBaseAcc">—</strong></div>
+          <div><span>After Val</span><strong id="dtBestAcc">—</strong></div>
+          <div><span>Model Size</span><strong id="dtSize">~6 MB</strong></div>
+        </div>
+        <div class="row">
+          <button type="button" id="trainBtn" class="primary">Train Fast Student (20 Epochs)</button>
+        </div>
+        <svg id="trainChart" class="train-chart" viewBox="0 0 320 118" preserveAspectRatio="none" style="display:none;">
+          <polyline id="trainAccLine" fill="none" stroke="#60a5fa" stroke-width="2" points="" />
+          <polyline id="valAccLine" fill="none" stroke="#10b981" stroke-width="2.5" points="" />
+        </svg>
+        <div class="gallery-grid" id="learnedGallery"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <div class="step-kicker">Step 4</div>
+            <h2>Live FSD, Timed Benchmark &amp; Patrol</h2>
+          </div>
+        </div>
+        <div class="row">
+          <button type="button" data-mode="ai_drive" class="mode-btn warn">AI Live Drive (Before)</button>
+          <button type="button" data-mode="student_drive" class="mode-btn" id="studentModeBtn" disabled title="Train a student model first">Trained Student (After)</button>
+        </div>
+        <div class="bm-grid">
+          <div class="bm-box">
+            <span>Before &middot; Raw Hub Vision</span>
+            <strong id="bmBeforeMs">—</strong>
+            <div id="bmBeforeMeta">Not run yet</div>
+          </div>
+          <div class="bm-box">
+            <span>After &middot; Trained Student</span>
+            <strong id="bmAfterMs">—</strong>
+            <div id="bmAfterMeta">Not run yet</div>
+          </div>
+        </div>
+        <div class="row">
+          <button type="button" id="runBeforeBtn">Run 30s Before</button>
+          <button type="button" id="runAfterBtn" disabled title="Train a student model first">Run 30s After</button>
+          <span class="muted-note" id="bmTimer"></span>
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin:4px 0;" />
+        <input id="patrolPrompt" type="text" placeholder="Ask rover camera: Are boxes blocking the floor ahead?" />
+        <div class="row">
+          <label class="check"><input id="saveKbChk" type="checkbox" /> Save alerts to Knowledge Vault</label>
+          <button type="button" id="patrolBtn" class="primary" style="margin-left:auto;">Check Room</button>
+        </div>
+        <div class="status-line" id="patrolLine" style="display:none;"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const el = (id) => document.getElementById(id);
+    let lastGradedKey = "";
+    let lastLearnedKey = "";
+    let studentReady = false;
+    let benchRunning = false;
+
+    async function api(path, body) {
+      const opts = body === undefined
+        ? { method: "GET" }
+        : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+      const res = await fetch(path, opts);
+      return await res.json();
+    }
+
+    function esc(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function setProb(barId, txtId, val) {
+      const pct = Math.max(0, Math.min(100, Math.round((Number(val) || 0) * 100)));
+      el(barId).style.width = pct + "%";
+      el(txtId).textContent = pct + "%";
+    }
+
+    function refreshStreamFallback() {
+      const img = el("liveFeed");
+      const empty = el("camEmpty");
+      img.onload = () => {
+        if (img.naturalWidth > 0) {
+          img.style.display = "block";
+          if (empty) empty.style.display = "none";
+        }
+      };
+      img.onerror = () => {
+        img.style.display = "none";
+        if (empty) empty.style.display = "flex";
+        setTimeout(() => { img.src = "./api/frame.jpg?t=" + Date.now(); }, 1500);
+      };
+    }
+
+    async function pollStatus() {
+      try {
+        const s = await api("./api/status");
+        const ds = s.driver_status || {};
+        el("headerMeta").textContent = (ds.connected ? "Connected" : "Waiting for rover") + " · Mode: " + s.mode;
+        el("driverMeta").textContent = ds.driver === "elegoo" ? ("ELEGOO " + (ds.host || "")) : "Room Simulator";
+
+        const sonar = typeof s.sonar_cm === "number" ? s.sonar_cm : null;
+        el("sonarVal").textContent = sonar !== null ? (sonar.toFixed(1) + " cm") : "—";
+        const pct = sonar !== null ? Math.max(2, Math.min(100, (sonar / 150) * 100)) : 0;
+        const sf = el("sonarFill");
+        sf.style.width = pct + "%";
+        const brake = Number(s.brake_cm || 28);
+        sf.style.background = sonar !== null && sonar < brake ? "#ef4444" : (sonar !== null && sonar < 55 ? "#f59e0b" : "#10b981");
+        el("sonarBrake").style.left = Math.max(2, Math.min(95, (brake / 150) * 100)) + "%";
+
+        el("panVal").textContent = (s.pan_deg !== undefined && s.pan_deg !== null ? s.pan_deg : 90) + "°";
+        el("groundVal").textContent = s.on_ground === true ? "On Floor" : (s.on_ground === false ? "Lifted" : "—");
+        el("latencyVal").textContent = (s.last_decision_ms || 0) > 0 ? (s.last_decision_ms + " ms") : "—";
+        el("fpsVal").textContent = typeof ds.fps === "number" ? ds.fps.toFixed(1) : "—";
+        el("reasonLine").textContent = s.last_reason || "Ready.";
+        el("roamCounts").textContent = (s.episode_count || 0) + " ep · " + (s.collision_count || 0) + " rescues";
+
+        const ps = s.last_pan_scan || {};
+        if (ps.left_cm != null || ps.right_cm != null) {
+          el("panScanNote").textContent = "Last pan scan: L=" + (ps.left_cm ?? "—") + " · C=" + (ps.center_cm ?? "—") + " · R=" + (ps.right_cm ?? "—") + " cm";
+        }
+
+        const pr = s.last_probs || {};
+        setProb("pFwdBar", "pFwdTxt", pr.forward);
+        setProb("pLeftBar", "pLeftTxt", pr.left);
+        setProb("pRightBar", "pRightTxt", pr.right);
+        setProb("pBackBar", "pBackTxt", pr.backward);
+
+        document.querySelectorAll(".mode-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.mode === s.mode);
+        });
+        studentReady = !!s.student_ready;
+        const stuBtn = el("studentModeBtn");
+        stuBtn.disabled = !studentReady;
+        stuBtn.title = studentReady ? "Drive using your trained student model" : "Train a student model first";
+        const afterBtn = el("runAfterBtn");
+        afterBtn.disabled = !studentReady || benchRunning;
+        afterBtn.title = studentReady ? "Run 30s timed Student test" : "Train a student model first";
+
+        if (document.activeElement !== el("driverSelect") && ds.driver) {
+          el("driverSelect").value = ds.driver;
+        }
+        if (document.activeElement !== el("simGradeChk")) {
+          el("simGradeChk").checked = !!s.simultaneous_grade;
+        }
+        if (s.calibrated_at) {
+          el("calBadge").textContent = "Saved (" + (s.floor_type || "floor") + ")";
+        }
+        if (document.activeElement !== el("brakeCm")) el("brakeCm").value = s.brake_cm;
+        if (document.activeElement !== el("speedCap")) el("speedCap").value = s.speed_cap;
+        if (document.activeElement !== el("pulseMs")) el("pulseMs").value = s.pulse_ms;
+        if (document.activeElement !== el("floorType") && s.floor_type) el("floorType").value = s.floor_type;
+      } catch (e) {
+        el("headerMeta").textContent = "Rover bridge offline";
+      }
+    }
+
+    function renderTrainChart(history) {
+      const svg = el("trainChart");
+      if (!Array.isArray(history) || history.length === 0) {
+        svg.style.display = "none";
+        return;
+      }
+      svg.style.display = "block";
+      const n = Math.max(1, history.length - 1);
+      const pts = (key) => history.map((h, i) => {
+        const x = history.length === 1 ? 160 : (10 + (i / n) * 300);
+        const y = 104 - Math.max(0, Math.min(1, Number(h[key] || 0))) * 92;
+        return x.toFixed(1) + "," + y.toFixed(1);
+      }).join(" ");
+      el("trainAccLine").setAttribute("points", pts("train_acc"));
+      el("valAccLine").setAttribute("points", pts("val_acc"));
+    }
+
+    function renderGradedGallery(items) {
+      const box = el("gradedGallery");
+      if (!Array.isArray(items) || items.length === 0) {
+        el("galleryCount").textContent = "No graded frames yet";
+        box.innerHTML = "";
+        return;
+      }
+      el("galleryCount").textContent = items.length + " shown";
+      const key = items.map((i) => i.frame + ":" + i.label).join("|");
+      if (key === lastGradedKey) return;
+      lastGradedKey = key;
+      box.innerHTML = items.slice(0, 6).map((it) => {
+        const z = it.zones ? ("L:" + it.zones.left + " C:" + it.zones.center + " R:" + it.zones.right) : "";
+        const changed = it.orig_action !== it.label;
+        const lblCls = changed ? "ok-txt" : "warn-txt";
+        return '<div class="proof-card">'
+          + (it.frame_url ? '<img src="' + esc(it.frame_url) + '" alt="Graded rover frame" loading="lazy" />' : "")
+          + '<div class="proof-body">'
+          + '<div>Rover: <strong>' + esc(it.orig_action) + '</strong> &rarr; Teacher: <span class="' + lblCls + '">' + esc(it.label) + '</span></div>'
+          + '<div class="proof-meta">Sonar ' + (it.sonar_cm != null ? esc(it.sonar_cm) + " cm" : "—") + (z ? " · " + esc(z) : "") + '</div>'
+          + '<div class="proof-meta">' + esc(it.reason || "") + '</div>'
+          + '</div></div>';
+      }).join("");
+    }
+
+    function renderLearnedGallery(examples) {
+      const box = el("learnedGallery");
+      if (!Array.isArray(examples) || examples.length === 0) {
+        box.innerHTML = "";
+        return;
+      }
+      const flipped = examples.filter((e) => e.flipped_to_correct).slice(0, 4);
+      const list = flipped.length ? flipped : examples.slice(0, 4);
+      const key = list.map((e) => e.frame + ":" + e.after_pred).join("|");
+      if (key === lastLearnedKey) return;
+      lastLearnedKey = key;
+      box.innerHTML = list.map((ex) => {
+        const url = ex.frame ? ("./api/episodes/frame/" + encodeURIComponent(ex.frame)) : "";
+        const ok = ex.after_pred === ex.teacher_label;
+        return '<div class="proof-card">'
+          + (url ? '<img src="' + esc(url) + '" alt="Holdout frame proof" loading="lazy" />' : "")
+          + '<div class="proof-body">'
+          + '<div>Before: <span class="bad-txt">' + esc(ex.before_pred) + '</span> &rarr; After: <span class="' + (ok ? "ok-txt" : "warn-txt") + '">' + esc(ex.after_pred) + '</span> (' + Math.round((ex.after_conf || 0) * 100) + '%)</div>'
+          + '<div class="proof-meta">Target: ' + esc(ex.teacher_label) + ' · ' + esc(ex.after_ms) + ' ms</div>'
+          + '<div class="proof-meta">' + esc(ex.teacher_reason || "") + '</div>'
+          + '</div></div>';
+      }).join("");
+    }
+
+    async function pollDistill() {
+      try {
+        const d = await api("./api/distill/status");
+        el("dtEpisodes").textContent = String(d.episode_count || 0);
+        el("dtGraded").textContent = String(d.graded_count || 0);
+        el("dtDevice").textContent = String(d.device || "—").toUpperCase();
+        const meta = d.student_meta || null;
+        el("dtLatency").textContent = meta && typeof meta.inference_ms === "number" ? (meta.inference_ms.toFixed(1) + " ms") : "—";
+        el("dtBaseAcc").textContent = meta && typeof meta.baseline_val_acc === "number" ? ((meta.baseline_val_acc * 100).toFixed(0) + "%") : "—";
+        el("dtBestAcc").textContent = meta && typeof meta.best_val_acc === "number" ? ((meta.best_val_acc * 100).toFixed(0) + "%") : "—";
+
+        const gs = d.grade_state || {};
+        const ts = d.train_state || {};
+        el("gradeBtn").disabled = !!gs.running || (d.episode_count || 0) === 0;
+        el("trainBtn").disabled = !!ts.running || !d.torch_available || (d.graded_count || 0) < 12;
+
+        const progWrap = el("gradeProgWrap");
+        const box = el("distillLine");
+        if (gs.running) {
+          progWrap.style.display = "block";
+          const pct = gs.total > 0 ? Math.min(100, Math.round((gs.done / gs.total) * 100)) : 0;
+          el("gradeProgFill").style.width = pct + "%";
+          box.style.display = "block";
+          box.textContent = "Grading " + gs.done + "/" + gs.total + " (Teacher: " + gs.teacher_calls + ", Clean: " + gs.fast_kept + ", Errors: " + gs.errors + ")";
+        } else if (ts.running) {
+          progWrap.style.display = "block";
+          const pct = ts.total_epochs > 0 ? Math.min(100, Math.round((ts.epoch / ts.total_epochs) * 100)) : 0;
+          el("gradeProgFill").style.width = pct + "%";
+          box.style.display = "block";
+          box.textContent = "Training epoch " + ts.epoch + "/" + ts.total_epochs + " · Val Acc: " + ((ts.val_acc || 0) * 100).toFixed(0) + "%";
+          renderTrainChart(ts.history || []);
+        } else {
+          progWrap.style.display = "none";
+          if (gs.error || ts.error) {
+            box.style.display = "block";
+            box.textContent = gs.error || ts.error;
+          } else if (meta && Array.isArray(meta.history) && meta.history.length > 0) {
+            renderTrainChart(meta.history);
+            renderLearnedGallery(meta.eval_examples || []);
+            box.style.display = "none";
+          } else if (!d.torch_available) {
+            box.style.display = "block";
+            box.textContent = "Install torch and torchvision to enable student training.";
+          } else {
+            box.style.display = "none";
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function pollGallery() {
+      try {
+        const g = await api("./api/distill/graded?limit=6");
+        renderGradedGallery(g.graded || []);
+      } catch (e) {}
+    }
+
+    async function pollBenchmark() {
+      try {
+        const r = await api("./api/benchmark/latest");
+        const bm = r.benchmark || {};
+        if (bm.before) {
+          el("bmBeforeMs").textContent = (bm.before.p50_ms || 0) + " ms";
+          el("bmBeforeMeta").textContent = bm.before.rescues + " rescues · " + bm.before.duration_sec + "s";
+        }
+        if (bm.after) {
+          el("bmAfterMs").textContent = (bm.after.p50_ms || 0) + " ms";
+          el("bmAfterMeta").textContent = bm.after.rescues + " rescues · " + bm.after.duration_sec + "s";
+        }
+      } catch (e) {}
+    }
+
+    async function runTimedBenchmark(phase, mode, seconds) {
+      if (benchRunning) return;
+      benchRunning = true;
+      el("runBeforeBtn").disabled = true;
+      el("runAfterBtn").disabled = true;
+      const startRes = await api("./api/mode", { mode });
+      if (!startRes.ok) {
+        el("bmTimer").textContent = startRes.error || "Could not start run.";
+        benchRunning = false;
+        el("runBeforeBtn").disabled = false;
+        el("runAfterBtn").disabled = !studentReady;
+        return;
+      }
+      const decs = [];
+      let rescues0 = 0;
+      try { rescues0 = (await api("./api/status")).collision_count || 0; } catch (e) {}
+      const t0 = Date.now();
+      const timer = setInterval(async () => {
+        const rem = Math.max(0, Math.ceil(seconds - (Date.now() - t0) / 1000));
+        el("bmTimer").textContent = phase.toUpperCase() + ": " + rem + "s left";
+        try {
+          const s = await api("./api/status");
+          if (s.last_decision_ms > 0) decs.push(s.last_decision_ms);
+        } catch (e) {}
+        if (rem <= 0) {
+          clearInterval(timer);
+          await api("./api/estop", {});
+          const endS = await api("./api/status");
+          decs.sort((a, b) => a - b);
+          const p50 = decs.length ? decs[Math.floor(decs.length / 2)] : 0;
+          await api("./api/benchmark/record", {
+            phase,
+            data: {
+              mode,
+              duration_sec: seconds,
+              p50_ms: p50,
+              rescues: Math.max(0, (endS.collision_count || 0) - rescues0),
+            },
+          });
+          el("bmTimer").textContent = "Saved " + phase + " (" + p50 + " ms)";
+          benchRunning = false;
+          el("runBeforeBtn").disabled = false;
+          el("runAfterBtn").disabled = !studentReady;
+          pollBenchmark();
+          pollStatus();
+        }
+      }, 500);
+    }
+
+    el("estopBtn").addEventListener("click", async () => { await api("./api/estop", {}); pollStatus(); });
+    el("switchDriverBtn").addEventListener("click", async () => {
+      const driver = el("driverSelect").value;
+      const elegoo_host = el("elegooHost").value.trim() || "192.168.4.1";
+      el("switchDriverBtn").disabled = true;
+      await api("./api/driver", { driver, elegoo_host });
+      el("switchDriverBtn").disabled = false;
+      el("liveFeed").src = "./api/stream.mjpg?t=" + Date.now();
+      pollStatus();
+    });
+
+    document.querySelectorAll(".mode-btn").forEach((b) => {
+      b.addEventListener("click", async () => {
+        await api("./api/mode", { mode: b.dataset.mode, simultaneous_grade: el("simGradeChk").checked });
+        pollStatus();
+      });
+    });
+    el("simGradeChk").addEventListener("change", async () => {
+      await api("./api/config", { simultaneous_grade: el("simGradeChk").checked });
+    });
+
+    async function sendDrive(action) { await api("./api/cmd", { action }); pollStatus(); }
+    document.querySelectorAll("[data-cmd]").forEach((b) => b.addEventListener("click", () => sendDrive(b.dataset.cmd)));
+    document.querySelectorAll("[data-pan]").forEach((b) => b.addEventListener("click", async () => {
+      await api("./api/pan", { pan_deg: Number(b.dataset.pan) });
+      pollStatus();
+    }));
+
+    el("saveCalBtn").addEventListener("click", async () => {
+      await api("./api/calibration", {
+        floor_type: el("floorType").value,
+        brake_cm: Number(el("brakeCm").value),
+        speed_cap: Number(el("speedCap").value),
+        pulse_ms: Number(el("pulseMs").value),
+      });
+      pollStatus();
+    });
+
+    async function runOnboard(runManeuvers) {
+      const box = el("sanityLine");
+      box.style.display = "block";
+      box.textContent = runManeuvers ? "Running sensors, pan sweep, and basic maneuvers..." : "Checking hardware...";
+      const r = await api("./api/onboard/test", { run_maneuvers: runManeuvers, speed: Math.min(110, Number(el("speedCap").value) || 100), duration_ms: 200 });
+      const sc = r.servo_scan || {};
+      const mTxt = (r.maneuvers || []).map((m) => m.action + ":" + (m.skipped ? "skip" : (m.ok ? "ok" : "fail"))).join(" ");
+      box.textContent = "Control: " + (r.tcp_connected ? "OK" : "Offline")
+        + " | Cam: " + (r.camera_frame_bytes || 0) + " B"
+        + " | Sonar: " + (r.sonar_cm ?? "—") + " cm"
+        + " | Sweep L/C/R: " + (sc.left_cm ?? "—") + "/" + (sc.center_cm ?? "—") + "/" + (sc.right_cm ?? "—")
+        + (mTxt ? (" | " + mTxt) : "");
+      pollStatus();
+    }
+    el("sanityBtn").addEventListener("click", () => runOnboard(false));
+    el("servoBtn").addEventListener("click", () => runOnboard(false));
+    el("maneuverBtn").addEventListener("click", () => runOnboard(true));
+
+    el("gradeBtn").addEventListener("click", async () => {
+      const r = await api("./api/distill/grade", { grade_all: el("gradeAllChk").checked, max_frames: 400 });
+      if (!r.ok) { el("distillLine").style.display = "block"; el("distillLine").textContent = r.error || "Could not start grading."; }
+      pollDistill();
+    });
+    el("trainBtn").addEventListener("click", async () => {
+      const r = await api("./api/distill/train", { epochs: 20 });
+      if (!r.ok) { el("distillLine").style.display = "block"; el("distillLine").textContent = r.error || "Could not start training."; }
+      pollDistill();
+    });
+    el("clearEpBtn").addEventListener("click", async () => {
+      if (!confirm("Clear all collected rover frames and graded labels?")) return;
+      await api("./api/episodes/clear", {});
+      lastGradedKey = "";
+      pollStatus();
+      pollDistill();
+      pollGallery();
+    });
+
+    el("runBeforeBtn").addEventListener("click", () => runTimedBenchmark("before", "ai_drive", 30));
+    el("runAfterBtn").addEventListener("click", () => runTimedBenchmark("after", "student_drive", 30));
+
+    el("patrolBtn").addEventListener("click", async () => {
+      const promptInput = el("patrolPrompt");
+      const q = promptInput.value.trim();
+      const box = el("patrolLine");
+      if (!q) {
+        promptInput.focus();
+        box.style.display = "block";
+        box.textContent = "Enter a question for the rover to check first.";
+        return;
+      }
+      box.style.display = "block";
+      box.textContent = "Checking camera frame...";
+      el("patrolBtn").disabled = true;
+      try {
+        const r = await api("./api/patrol/run", { prompt: q, save_to_kb: el("saveKbChk").checked });
+        if (r.ok) {
+          const cls = r.verdict === "ALERT" ? "bad-txt" : "ok-txt";
+          box.innerHTML = '<span class="' + cls + '">' + esc(r.verdict) + '</span> · ' + esc(r.summary)
+            + (r.kb_saved ? " (Saved to Knowledge Vault)" : "")
+            + " · " + esc(r.latency_ms) + " ms";
+        } else {
+          box.textContent = r.error || "Check failed.";
+        }
+      } finally {
+        el("patrolBtn").disabled = false;
+      }
+    });
+
+    window.addEventListener("keydown", (ev) => {
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+      const k = ev.key.toLowerCase();
+      if (k === " ") { ev.preventDefault(); api("./api/estop", {}).then(pollStatus); }
+      else if (k === "w") sendDrive("forward");
+      else if (k === "s") sendDrive("backward");
+      else if (k === "a") sendDrive("left");
+      else if (k === "d") sendDrive("right");
+    });
+
+    refreshStreamFallback();
+    pollStatus();
+    pollDistill();
+    pollGallery();
+    pollBenchmark();
+    setInterval(pollStatus, 1000);
+    setInterval(pollDistill, 2000);
+    setInterval(pollGallery, 4000);
+    setInterval(pollBenchmark, 5000);
+  </script>
+</body>
+</html>
