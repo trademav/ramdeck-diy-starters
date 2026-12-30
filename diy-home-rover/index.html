@@ -1,119 +1,231 @@
 <!doctype html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>RAMDeck Home Rover — Zero to FSD</title>
+  <title>DIY Home Rover — RAMDeck Vision Example</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2310b981'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23070e1b'/%3E%3C/svg%3E" />
   <style>
     :root {
-      --bg: #080f1d;
-      --card: #111b2e;
-      --card-inner: #0b1424;
-      --border: #233350;
+      --bg: #070e1b;
+      --card: #101a2c;
+      --card-inner: #0a1322;
+      --border: #22324f;
+      --border-hi: #344c75;
       --text: #f1f5fb;
-      --muted: #94a6c5;
+      --muted: #93a7c7;
       --accent: #10b981;
       --accent-ink: #032219;
-      --cyan: #22d3ee;
+      --cyan: #38bdf8;
       --warn: #f59e0b;
       --danger: #ef4444;
     }
-    * { box-sizing: border-box; }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
     body {
       margin: 0;
+      padding: 0;
+    }
+
+    body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.4;
     }
+
     header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 12px;
-      padding: 14px 22px;
+      padding: 10px 18px;
       border-bottom: 1px solid var(--border);
-      background: rgba(8, 15, 29, 0.96);
+      background: rgba(8, 15, 29, 0.98);
+      position: sticky;
+      top: 0;
+      z-index: 30;
     }
+
+    .brand-block {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #64748b;
+      flex: 0 0 auto;
+    }
+
+    .status-dot.online {
+      background: var(--accent);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+    }
+
     header h1 {
       margin: 0;
-      font-size: 19px;
+      font-size: 16px;
       font-weight: 700;
       letter-spacing: -0.01em;
     }
+
     .header-meta {
-      font-size: 13px;
+      font-size: 11.5px;
       color: var(--muted);
     }
+
+    .mode-pill {
+      font-size: 11px;
+      font-weight: 700;
+      color: #d1fae5;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      padding: 2px 8px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .conn-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .conn-bar select {
+      min-width: 155px;
+      height: 34px;
+      padding: 0 10px;
+      font-size: 12.5px;
+    }
+
+    .conn-bar input {
+      width: 175px;
+      height: 34px;
+      padding: 0 10px;
+      font-size: 12.5px;
+    }
+
+    .conn-bar button {
+      height: 34px;
+      padding: 0 14px;
+      font-size: 12.5px;
+    }
+
     main {
-      max-width: 1280px;
+      max-width: 1440px;
       margin: 0 auto;
-      padding: 18px 20px 36px;
+      padding: 12px 16px 28px;
       display: grid;
-      grid-template-columns: minmax(0, 1.15fr) minmax(360px, 1fr);
-      gap: 16px;
+      grid-template-columns: minmax(430px, 500px) minmax(0, 1fr);
+      gap: 14px;
       align-items: start;
     }
-    @media (max-width: 980px) {
-      main { grid-template-columns: 1fr; }
+
+    @media (max-width: 1020px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+
+      .cockpit-col {
+        position: static !important;
+      }
     }
-    .col-stack {
+
+    .cockpit-col {
+      position: sticky;
+      top: 66px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 10px;
       min-width: 0;
     }
+
+    .workspace-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
+      border-radius: 13px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 11px;
       min-width: 0;
     }
+
     .card-head {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
       gap: 8px;
       flex-wrap: wrap;
     }
+
     .card h2 {
       margin: 0;
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 700;
       color: var(--text);
     }
-    .step-kicker {
-      font-size: 11px;
+
+    .card h3 {
+      margin: 0;
+      font-size: 12.5px;
       font-weight: 700;
+      color: #cbd5e1;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--accent);
+      letter-spacing: 0.04em;
     }
+
     .muted-note {
       font-size: 12px;
       color: var(--muted);
       margin: 0;
     }
+
     .cam-wrap {
       position: relative;
       width: 100%;
       aspect-ratio: 4 / 3;
-      background: #050a14;
+      max-height: 315px;
+      background: #040812;
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 10px;
       overflow: hidden;
     }
+
     .cam-wrap img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
     }
+
     .cam-empty {
       position: absolute;
       inset: 0;
@@ -121,67 +233,122 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 4px;
       color: var(--muted);
-      font-size: 13px;
-      background: #050a14;
+      font-size: 12.5px;
+      background: #040812;
       text-align: center;
-      padding: 18px;
+      padding: 16px;
     }
+
     .cam-empty strong {
       color: var(--text);
-      font-size: 15px;
+      font-size: 14px;
     }
-    .hud-box {
-      background: var(--card-inner);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .hud-metrics {
+
+    .deck-grid {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 8px;
-      font-size: 12px;
+      grid-template-columns: 168px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
     }
-    @media (max-width: 600px) {
-      .hud-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    @media (max-width: 520px) {
+      .deck-grid {
+        grid-template-columns: 1fr;
+      }
     }
-    .metric {
+
+    .dpad-wrap {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 8px;
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .dpad button {
+      height: 44px;
+      font-size: 18px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0c172b;
+      border-color: var(--border-hi);
+    }
+
+    .dpad button:active:not(:disabled) {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .dpad button.stop-key {
+      font-size: 13px;
+      background: #17233a;
+    }
+
+    .dpad .empty {
+      visibility: hidden;
+    }
+
+    .telemetry-side {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
       min-width: 0;
     }
+
+    .hud-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .metric {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      min-width: 0;
+    }
+
     .metric span {
       color: var(--muted);
       font-size: 11px;
     }
+
     .metric strong {
       color: var(--text);
-      font-size: 14px;
+      font-size: 12.5px;
       font-weight: 700;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
+
     .sonar-track {
       position: relative;
       width: 100%;
-      height: 12px;
+      height: 10px;
       background: #1a2842;
-      border-radius: 8px;
+      border-radius: 6px;
       overflow: hidden;
     }
+
     .sonar-fill {
       height: 100%;
       width: 0%;
       background: var(--accent);
       transition: width 0.2s ease, background 0.2s ease;
     }
+
     .sonar-brake {
       position: absolute;
       top: 0;
@@ -189,101 +356,218 @@
       width: 2px;
       background: #fff;
     }
+
+    .pan-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .pan-row button {
+      padding: 6px 4px;
+      font-size: 11.5px;
+      background: #0c172b;
+    }
+
+    .mode-seg {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+    }
+
+    .mode-seg button {
+      padding: 7px 4px;
+      font-size: 11.5px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 7px;
+      white-space: nowrap;
+    }
+
+    .mode-seg button.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    .mode-seg button.warn-mode.active {
+      background: var(--warn);
+      color: #1f1402;
+      border-color: var(--warn);
+    }
+
     .prob-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px;
+      gap: 6px;
     }
+
     .prob-item {
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      font-size: 11px;
+      gap: 3px;
+      font-size: 10.5px;
       color: var(--muted);
     }
+
     .prob-item-top {
       display: flex;
       justify-content: space-between;
-      gap: 4px;
     }
+
     .prob-item strong {
       color: var(--text);
       font-weight: 600;
     }
+
     .prob-track {
-      height: 7px;
+      height: 6px;
       background: #1a2842;
-      border-radius: 5px;
+      border-radius: 4px;
       overflow: hidden;
     }
+
     .prob-fill {
       height: 100%;
       width: 0%;
       background: var(--cyan);
       transition: width 0.15s ease;
     }
+
+    .tab-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px;
+    }
+
+    .tab-btn {
+      padding: 8px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+      border-color: transparent;
+    }
+
+    .tab-btn.active {
+      background: #172844;
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #f8fafc;
+    }
+
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tab-pane.active {
+      display: flex;
+    }
+
     .row {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
     }
-    button, select, input[type="text"], input[type="number"] {
+
+    button,
+    select,
+    input[type="text"],
+    input[type="number"],
+    textarea {
       font: inherit;
+      font-size: 12.5px;
       border-radius: 9px;
       border: 1px solid var(--border);
-      background: #0d1628;
+      background: #0b1424;
       color: var(--text);
-      padding: 8px 12px;
+      padding: 8px 11px;
       min-width: 0;
     }
+
+    select,
+    input[type="text"],
+    input[type="number"] {
+      height: 35px;
+      padding: 0 11px;
+    }
+
+    textarea {
+      width: 100%;
+      font-size: 13px;
+      line-height: 1.4;
+      resize: vertical;
+    }
+
     button {
       cursor: pointer;
       font-weight: 600;
-      font-size: 13px;
-      transition: background 0.12s, border-color 0.12s;
+      font-size: 12.5px;
+      transition: background 0.12s, border-color 0.12s, opacity 0.12s;
     }
+
     button:hover:not(:disabled) {
       border-color: var(--accent);
     }
+
     button:disabled {
-      opacity: 0.45;
+      opacity: 0.42;
       cursor: not-allowed;
     }
-    button.active, button.primary {
+
+    button.primary {
       background: var(--accent);
       border-color: var(--accent);
       color: var(--accent-ink);
     }
-    button.warn {
-      border-color: var(--warn);
-      color: #fde68a;
-    }
+
     button.danger {
       background: var(--danger);
       border-color: var(--danger);
       color: #fff;
       width: 100%;
-      padding: 12px;
-      font-size: 14px;
+      padding: 9px 10px;
+      font-size: 12px;
       letter-spacing: 0.03em;
     }
-    .dpad {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      max-width: 240px;
+
+    button.chip-btn {
+      font-size: 11.5px;
+      padding: 5px 9px;
+      background: #0e1a30;
+      border-color: var(--border-hi);
+      color: #dbeafe;
     }
-    .dpad .empty { visibility: hidden; }
+
     .status-line {
-      font-size: 13px;
-      color: var(--muted);
+      font-size: 12.5px;
+      color: #cbd5e1;
       background: var(--card-inner);
       border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 9px 12px;
+      border-radius: 8px;
+      padding: 8px 11px;
       word-break: break-word;
     }
+
     .label-col {
       display: flex;
       flex-direction: column;
@@ -291,16 +575,18 @@
       font-size: 11px;
       color: var(--muted);
       flex: 1;
-      min-width: 96px;
+      min-width: 100px;
     }
+
     label.check {
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 7px;
       font-size: 12.5px;
-      color: var(--muted);
+      color: #cbd5e1;
       cursor: pointer;
     }
+
     .prog-bar {
       width: 100%;
       height: 8px;
@@ -309,41 +595,91 @@
       border-radius: 6px;
       overflow: hidden;
     }
+
     .prog-fill {
       height: 100%;
       background: var(--accent);
       width: 0%;
       transition: width 0.2s ease;
     }
+
     .train-chart {
       width: 100%;
-      height: 118px;
+      height: 114px;
       background: var(--card-inner);
       border: 1px solid var(--border);
       border-radius: 9px;
       display: block;
     }
+
     .stat-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--muted);
     }
+
+    .stat-grid>div {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+    }
+
     .stat-grid strong {
       color: var(--text);
       font-weight: 700;
       display: block;
       font-size: 14px;
+      margin-top: 2px;
     }
-    .gallery-grid {
+
+    .bm-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
     }
-    @media (max-width: 560px) {
-      .gallery-grid { grid-template-columns: 1fr; }
+
+    .bm-box {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--muted);
     }
+
+    .bm-box strong {
+      display: block;
+      font-size: 17px;
+      color: var(--text);
+      margin: 2px 0 3px;
+    }
+
+    .proof-grid,
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 1180px) {
+
+      .proof-grid,
+      .gallery-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+
+      .proof-grid,
+      .gallery-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .proof-card {
       background: var(--card-inner);
       border: 1px solid var(--border);
@@ -353,407 +689,540 @@
       flex-direction: column;
       min-width: 0;
     }
+
     .proof-card img {
       width: 100%;
       aspect-ratio: 4 / 3;
       object-fit: cover;
       display: block;
-      background: #060b14;
+      background: #050a14;
     }
+
     .proof-body {
       padding: 8px 10px;
-      font-size: 12px;
+      font-size: 11.5px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
     }
+
     .proof-meta {
       font-size: 11px;
       color: var(--muted);
     }
-    .ok-txt { color: #34d399; font-weight: 700; }
-    .warn-txt { color: #fcd34d; font-weight: 700; }
-    .bad-txt { color: #f87171; font-weight: 700; }
-    .bm-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
+
+    .ok-txt {
+      color: #34d399;
+      font-weight: 700;
     }
-    .bm-box {
+
+    .warn-txt {
+      color: #fcd34d;
+      font-weight: 700;
+    }
+
+    .bad-txt {
+      color: #f87171;
+      font-weight: 700;
+    }
+
+    details.advanced-box {
       background: var(--card-inner);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 10px 12px;
-      font-size: 12.5px;
-      color: var(--muted);
     }
-    .bm-box strong {
-      display: block;
-      font-size: 18px;
-      color: var(--text);
-      margin: 2px 0 4px;
+
+    details.advanced-box>summary {
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #cbd5e1;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    details.advanced-box>summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.advanced-box>summary::before {
+      content: "▸";
+      color: var(--cyan);
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    details.advanced-box[open]>summary::before {
+      content: "▾";
+    }
+
+    .chart-legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: -4px;
+    }
+
+    .chart-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .chart-swatch {
+      width: 10px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .gallery-subhead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #cbd5e1;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-top: 2px;
+    }
+
+    details.advanced-box[open]>summary {
+      margin-bottom: 10px;
+    }
+
+    hr.sep {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 2px 0;
     }
   </style>
 </head>
+
 <body>
   <header>
-    <div>
-      <h1>RAMDeck Home Rover</h1>
-      <div class="header-meta" id="headerMeta">Connecting...</div>
+    <div class="brand-block">
+      <div class="brand-row">
+        <span class="status-dot" id="statusDot"></span>
+        <h1>DIY Home Rover</h1>
+        <span class="mode-pill" id="modePill">MANUAL</span>
+      </div>
+      <div class="header-meta" id="headerMeta">Free RAMDeck Vision Example · Feed any camera into your local RAMDeck Hub
+      </div>
     </div>
-    <div class="header-meta" id="driverMeta">—</div>
+    <div class="conn-bar">
+      <select id="driverSelect" aria-label="Hardware driver">
+        <option value="elegoo">ELEGOO V4.0 Car</option>
+        <option value="sim">Room Simulator</option>
+      </select>
+      <input id="elegooHost" type="text" value="" placeholder="ramdeck-rover.local" aria-label="Rover hostname or IP" />
+      <button type="button" id="switchDriverBtn" class="primary">Connect</button>
+    </div>
   </header>
 
   <main>
-    <div class="col-stack">
-      <section class="card">
+    <section class="cockpit-col" aria-label="Live Drive Cockpit">
+      <div class="card">
         <div class="cam-wrap">
           <img id="liveFeed" src="./api/stream.mjpg" alt="Rover onboard camera feed" style="display:none;" />
           <div class="cam-empty" id="camEmpty">
             <strong>Camera Waiting</strong>
-            <span>Power on your rover or switch to Room Simulator in Step 1.</span>
+            <span>Power on your rover or switch to Room Simulator in the header.</span>
           </div>
         </div>
 
-        <div class="hud-box">
-          <div class="hud-metrics">
-            <div class="metric"><span>Distance</span><strong id="sonarVal">—</strong></div>
-            <div class="metric"><span>Pan Angle</span><strong id="panVal">90°</strong></div>
-            <div class="metric"><span>Ground</span><strong id="groundVal">—</strong></div>
-            <div class="metric"><span>Response</span><strong id="latencyVal">—</strong></div>
-            <div class="metric"><span>Camera FPS</span><strong id="fpsVal">—</strong></div>
+        <div class="deck-grid">
+          <div class="dpad-wrap">
+            <div class="dpad" aria-label="Rover directional arrows">
+              <div class="empty"></div>
+              <button type="button" data-cmd="forward" title="Forward (Up Arrow / W)">&#8593;</button>
+              <div class="empty"></div>
+              <button type="button" data-cmd="left" title="Left (Left Arrow / A)">&#8592;</button>
+              <button type="button" data-cmd="stop" class="stop-key" title="Stop">&#9632;</button>
+              <button type="button" data-cmd="right" title="Right (Right Arrow / D)">&#8594;</button>
+              <div class="empty"></div>
+              <button type="button" data-cmd="backward" title="Reverse (Down Arrow / S)">&#8595;</button>
+              <div class="empty"></div>
+            </div>
+            <button class="danger" id="estopBtn" type="button">EMERGENCY STOP (Space)</button>
           </div>
-          <div class="sonar-track" title="Live ultrasonic distance with white safety-brake threshold">
-            <div class="sonar-fill" id="sonarFill"></div>
-            <div class="sonar-brake" id="sonarBrake"></div>
+
+          <div class="telemetry-side">
+            <div class="sonar-track" title="Front ultrasonic distance (white bar = safety brake threshold)">
+              <div class="sonar-fill" id="sonarFill"></div>
+              <div class="sonar-brake" id="sonarBrake"></div>
+            </div>
+            <div class="hud-metrics">
+              <div class="metric"><span>Dist</span><strong id="sonarVal">—</strong></div>
+              <div class="metric"><span>FPS</span><strong id="fpsVal">—</strong></div>
+              <div class="metric"><span>Pan</span><strong id="panVal">90°</strong></div>
+              <div class="metric"><span>Resp</span><strong id="latencyVal">—</strong></div>
+            </div>
+            <div class="pan-row" aria-label="Camera pan">
+              <button type="button" data-pan="140">Pan L</button>
+              <button type="button" data-pan="90">Center</button>
+              <button type="button" data-pan="40">Pan R</button>
+            </div>
+            <div class="muted-note" id="panScanNote">Arrows or W/A/S/D to drive · Space stops</div>
           </div>
-          <div class="prob-grid" aria-label="Live driver confidence">
-            <div class="prob-item">
-              <div class="prob-item-top"><span>Forward</span><strong id="pFwdTxt">0%</strong></div>
-              <div class="prob-track"><div class="prob-fill" id="pFwdBar"></div></div>
+        </div>
+
+        <div class="mode-seg" role="group" aria-label="Drive Mode">
+          <button type="button" data-mode="manual" class="mode-btn">Manual</button>
+          <button type="button" data-mode="explore" class="mode-btn">Explore</button>
+          <button type="button" data-mode="ai_drive" class="mode-btn warn-mode">Vision AI</button>
+          <button type="button" data-mode="student_drive" class="mode-btn" id="studentModeBtn" disabled
+            title="Train a fast driving model first">Student FSD</button>
+        </div>
+
+        <div class="prob-grid" id="probGrid" style="display:none;" aria-label="Live driver confidence">
+          <div class="prob-item">
+            <div class="prob-item-top"><span>Fwd</span><strong id="pFwdTxt">0%</strong></div>
+            <div class="prob-track">
+              <div class="prob-fill" id="pFwdBar"></div>
             </div>
-            <div class="prob-item">
-              <div class="prob-item-top"><span>Left</span><strong id="pLeftTxt">0%</strong></div>
-              <div class="prob-track"><div class="prob-fill" id="pLeftBar"></div></div>
+          </div>
+          <div class="prob-item">
+            <div class="prob-item-top"><span>Left</span><strong id="pLeftTxt">0%</strong></div>
+            <div class="prob-track">
+              <div class="prob-fill" id="pLeftBar"></div>
             </div>
-            <div class="prob-item">
-              <div class="prob-item-top"><span>Right</span><strong id="pRightTxt">0%</strong></div>
-              <div class="prob-track"><div class="prob-fill" id="pRightBar"></div></div>
+          </div>
+          <div class="prob-item">
+            <div class="prob-item-top"><span>Right</span><strong id="pRightTxt">0%</strong></div>
+            <div class="prob-track">
+              <div class="prob-fill" id="pRightBar"></div>
             </div>
-            <div class="prob-item">
-              <div class="prob-item-top"><span>Reverse</span><strong id="pBackTxt">0%</strong></div>
-              <div class="prob-track"><div class="prob-fill" id="pBackBar"></div></div>
+          </div>
+          <div class="prob-item">
+            <div class="prob-item-top"><span>Rev</span><strong id="pBackTxt">0%</strong></div>
+            <div class="prob-track">
+              <div class="prob-fill" id="pBackBar"></div>
             </div>
           </div>
         </div>
 
         <div class="status-line" id="reasonLine">Ready.</div>
-        <button class="danger" id="estopBtn" type="button">EMERGENCY STOP (Space)</button>
+      </div>
+    </section>
 
-        <div class="row" style="justify-content:space-between;">
-          <div class="dpad">
-            <div class="empty"></div>
-            <button type="button" data-cmd="forward">Fwd</button>
-            <div class="empty"></div>
-            <button type="button" data-cmd="left">Left</button>
-            <button type="button" data-cmd="stop">Stop</button>
-            <button type="button" data-cmd="right">Right</button>
-            <div class="empty"></div>
-            <button type="button" data-cmd="backward">Rev</button>
-            <div class="empty"></div>
+    <section class="workspace-col" aria-label="Rover Workflows">
+      <div class="tab-bar" role="tablist">
+        <button type="button" class="tab-btn active" role="tab" data-tab="patrol" aria-selected="true">Patrol &amp;
+          Map</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="dual" aria-selected="false">Dual-Brain FSD</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="mission" aria-selected="false">Mission
+          Commander</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="train" aria-selected="false">Train &amp;
+          On-Chip</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="setup" aria-selected="false">Setup &amp;
+          Safety</button>
+      </div>
+
+      <div class="tab-pane active" data-pane="patrol">
+        <section class="card">
+          <div class="card-head">
+            <h2>Home Patrol Check</h2>
+            <label class="check"><input id="saveKbChk" type="checkbox" checked /> Save patrol checks to Knowledge Vault</label>
           </div>
-          <div style="display:flex; flex-direction:column; gap:8px;">
-            <span class="muted-note">Camera Pan (W/A/S/D drives)</span>
-            <div class="row">
-              <button type="button" data-pan="140">Left</button>
-              <button type="button" data-pan="90">Center</button>
-              <button type="button" data-pan="40">Right</button>
+          <div class="row">
+            <input id="patrolPrompt" type="text"
+              placeholder="Ask rover camera: Are doors closed or boxes blocking the path?"
+              style="flex:1; min-width:220px;" />
+            <button type="button" id="patrolBtn">Check Frame</button>
+            <button type="button" id="patrolSweepBtn" class="primary">Run 360° Patrol</button>
+          </div>
+          <div class="status-line" id="patrolLine" style="display:none;"></div>
+          <div class="status-line" id="patrolSweepLine" style="display:none;"></div>
+          <div class="proof-grid" id="patrolSweepGrid"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>Room Landmark Map &amp; Multi-Stop Route</h2>
+            <span class="muted-note" id="mapBadge">No map yet</span>
+          </div>
+          <p class="muted-note">Scan once to log labeled targets around the room, then tap target chips to build a
+            multi-stop route.</p>
+          <div class="row">
+            <button type="button" id="mapBuildBtn" class="primary">Build 360° Landmark Map</button>
+            <span class="muted-note" id="mapStatusTxt">Ready</span>
+          </div>
+          <canvas id="polarMapCanvas" width="840" height="340"
+            style="width:100%;height:340px;background:#0a1120;border:1px solid #24324a;border-radius:10px;display:block;"></canvas>
+          <div id="mapChips" class="row" style="gap:6px;"></div>
+          <div class="row">
+            <input type="text" id="routeStopsInput"
+              placeholder="Stops (comma-separated): POMEGRANATE box, Breville box, Limes box"
+              style="flex:1; min-width:220px;" />
+            <button type="button" id="routeStartBtn" class="primary">Run Route</button>
+            <button type="button" id="routeStopBtn" disabled>Stop Route</button>
+          </div>
+          <div class="status-line" id="routeLine" style="display:none;"></div>
+          <div id="routeGrid" class="proof-grid"></div>
+        </section>
+      </div>
+
+      <div class="tab-pane" data-pane="dual">
+        <section class="card">
+          <div class="card-head">
+            <h2>Dual-Brain FSD (Fast Reflex + Local Vision AI)</h2>
+            <span class="muted-note" id="dbBadge">Idle</span>
+          </div>
+          <p class="muted-note">Fast local reflexes steer smoothly around obstacles while the bigger RAMDeck Vision
+            model guides direction asynchronously in the background.</p>
+          <input type="text" id="dbGoalInput" value="Navigate smoothly around boxes to the green Limes box" />
+          <div class="row">
+            <button type="button" id="dbVlmBtn">Run Vision AI Only (Slow)</button>
+            <button type="button" id="dbDualBtn" class="primary">Run Dual-Brain FSD</button>
+            <button type="button" id="dbStopBtn" disabled>Stop</button>
+          </div>
+          <div class="bm-grid">
+            <div class="bm-box">
+              <span>Brain 1 · Fast Reflex</span>
+              <strong id="dbS1Stat">—</strong>
+              <div id="dbS1Meta">Waiting</div>
             </div>
-            <span class="muted-note" id="panScanNote">Last pan scan: —</span>
+            <div class="bm-box">
+              <span>Brain 2 · Local Vision Guide</span>
+              <strong id="dbS2Stat">—</strong>
+              <div id="dbS2Meta">Waiting</div>
+            </div>
           </div>
-        </div>
-      </section>
+          <div class="status-line" id="dbLine" style="display:none;"></div>
+        </section>
+      </div>
 
-      <section class="card">
-        <div class="card-head">
-          <h2>Mistake &rarr; Teacher Correction Gallery</h2>
-          <span class="muted-note" id="galleryCount">Waiting for graded frames</span>
-        </div>
-        <p class="muted-note">Real onboard photos reviewed by your Hub Vision Teacher showing lane status and why each turn was corrected.</p>
-        <div class="gallery-grid" id="gradedGallery"></div>
-      </section>
-    </div>
+      <div class="tab-pane" data-pane="mission">
+        <section class="card">
+          <div class="card-head">
+            <h2>Plain-English Mission Commander</h2>
+            <span class="muted-note" id="msnBadge">Idle</span>
+          </div>
+          <p class="muted-note">Type one goal. Your RAMDeck Hub splits it into safe steps, runs them autonomously, and
+            saves a debrief to private home memory.</p>
+          <div class="row" style="gap:6px;">
+            <button type="button" class="chip-btn msn-chip"
+              data-prompt="Run a 4-sector safety check, use Dual-Brain FSD to drive smoothly to the green Limes box, retrain your Student model, and save a full mission debrief to my Knowledge Vault.">Patrol,
+              Drive &amp; Debrief</button>
+            <button type="button" class="chip-btn msn-chip"
+              data-prompt="Map the room into 6 sectors, drive a route to the POMEGRANATE box and Breville box, then save a debrief to Knowledge Vault.">Map
+              &amp; 2-Stop Route</button>
+            <button type="button" class="chip-btn msn-chip"
+              data-prompt="Drive smoothly with Dual-Brain FSD toward the green Limes box, save a mission debrief to Knowledge Vault, and retrain your Student model.">Drive
+              &amp; Self-Improve</button>
+          </div>
+          <textarea id="msnPrompt" rows="3"
+            placeholder="Describe your rover mission in plain English...">Run a 4-sector safety check, use Dual-Brain FSD to drive smoothly to the green Limes box, retrain your Student model, and save a full mission debrief to my Knowledge Vault.</textarea>
+          <div class="row">
+            <button type="button" id="msnPlanBtn">Preview Plan</button>
+            <button type="button" id="msnRunBtn" class="primary">Plan &amp; Run Mission</button>
+            <button type="button" id="msnStopBtn" disabled>Stop</button>
+          </div>
+          <div class="status-line" id="msnLine" style="display:none;"></div>
+          <div id="msnTimeline" style="display:flex;flex-direction:column;gap:6px;"></div>
+        </section>
+      </div>
 
-    <div class="col-stack">
-      <section class="card">
-        <div class="card-head">
-          <div>
-            <div class="step-kicker">Step 1</div>
-            <h2>Onboard &amp; Calibrate</h2>
+      <div class="tab-pane" data-pane="train">
+        <section class="card">
+          <div class="card-head">
+            <h2>Explore, Grade &amp; Train Fast Driver</h2>
+            <span class="muted-note" id="dtDevice">—</span>
           </div>
-          <span class="muted-note" id="calBadge">Unsaved</span>
-        </div>
-        <div class="row">
-          <select id="driverSelect" aria-label="Hardware driver">
-            <option value="sim">Room Simulator</option>
-            <option value="elegoo">ELEGOO V4.0 Car</option>
-          </select>
-          <input id="elegooHost" type="text" value="192.168.4.1" placeholder="192.168.4.1" style="flex:1; min-width:120px;" />
-          <button type="button" id="switchDriverBtn" class="primary">Connect</button>
-        </div>
-        <div class="row">
-          <button type="button" id="sanityBtn">Hardware Check</button>
-          <button type="button" id="servoBtn">Pan Sweep</button>
-          <button type="button" id="maneuverBtn">Test Maneuvers</button>
-        </div>
-        <div class="status-line" id="sanityLine" style="display:none;"></div>
-        <div class="row">
-          <div class="label-col">
-            <span>Floor Type</span>
-            <select id="floorType">
-              <option value="hardwood">Hardwood</option>
-              <option value="tile">Tile</option>
-              <option value="carpet">Carpet</option>
-            </select>
+          <div class="stat-grid">
+            <div><span>Episodes</span><strong id="dtEpisodes">0</strong></div>
+            <div><span>Graded</span><strong id="dtGraded">0</strong></div>
+            <div><span>Speed</span><strong id="dtLatency">—</strong></div>
+            <div><span>Before Val</span><strong id="dtBaseAcc">—</strong></div>
+            <div><span>After Val</span><strong id="dtBestAcc">—</strong></div>
+            <div><span>Model Size</span><strong id="dtSize">~6 MB</strong></div>
           </div>
-          <div class="label-col">
-            <span>Brake (cm)</span>
-            <input id="brakeCm" type="number" min="12" max="80" value="28" />
+          <label class="check"><input id="simGradeChk" type="checkbox" /> Simultaneous Teacher grading while
+            exploring</label>
+          <label class="check"><input id="gradeAllChk" type="checkbox" /> Grade every frame (off = only near-obstacles
+            &amp; rescues)</label>
+          <div class="row">
+            <button type="button" id="gradeBtn" class="primary">Auto-Grade Mistakes</button>
+            <button type="button" id="trainBtn" class="primary">Train Fast Student (20 Epochs)</button>
+            <button type="button" id="clearEpBtn">Clear Data</button>
           </div>
-          <div class="label-col">
-            <span>Speed (50–200)</span>
-            <input id="speedCap" type="number" min="50" max="200" value="130" />
+          <div class="prog-bar" id="gradeProgWrap" style="display:none;">
+            <div class="prog-fill" id="gradeProgFill"></div>
           </div>
-          <div class="label-col">
-            <span>Pulse (ms)</span>
-            <input id="pulseMs" type="number" min="80" max="1000" value="340" />
+          <div class="status-line" id="distillLine" style="display:none;"></div>
+          <div class="chart-legend" id="trainChartLegend" style="display:none;">
+            <span><i class="chart-swatch" style="background:#60a5fa;"></i>Train Accuracy</span>
+            <span><i class="chart-swatch" style="background:#10b981;"></i>Validation Accuracy</span>
+            <span style="margin-left:auto;" id="trainChartEpochs"></span>
           </div>
-        </div>
-        <button type="button" id="saveCalBtn">Save Calibration</button>
-      </section>
+          <div style="display:none;align-items:stretch;gap:6px;background:var(--card-inner);border:1px solid var(--border);border-radius:9px;padding:6px 8px;" id="trainChartWrap">
+            <div style="display:flex;flex-direction:column;justify-content:space-between;font-size:10px;color:#64748b;text-align:right;padding:3px 0;flex:0 0 30px;line-height:1;">
+              <span>100%</span><span>50%</span><span>0%</span>
+            </div>
+            <svg id="trainChart" class="train-chart" viewBox="0 0 300 104" preserveAspectRatio="none"
+              style="display:none;flex:1;height:102px;border:none;background:transparent;border-radius:0;">
+              <line x1="0" y1="6" x2="300" y2="6" stroke="#1e2e49" stroke-width="1" stroke-dasharray="3,3" />
+              <line x1="0" y1="52" x2="300" y2="52" stroke="#1e2e49" stroke-width="1" stroke-dasharray="3,3" />
+              <line x1="0" y1="98" x2="300" y2="98" stroke="#1e2e49" stroke-width="1" />
+              <polyline id="trainAccLine" fill="none" stroke="#60a5fa" stroke-width="2" points="" />
+              <polyline id="valAccLine" fill="none" stroke="#10b981" stroke-width="2.5" points="" />
+            </svg>
+          </div>
+          <hr class="sep" />
+          <h3>30s Timed Before vs. After Benchmark</h3>
+          <div class="bm-grid">
+            <div class="bm-box">
+              <span>Before · Vision AI Only</span>
+              <strong id="bmBeforeMs">—</strong>
+              <div id="bmBeforeMeta">Not run yet</div>
+            </div>
+            <div class="bm-box">
+              <span>After · Trained Student</span>
+              <strong id="bmAfterMs">—</strong>
+              <div id="bmAfterMeta">Not run yet</div>
+            </div>
+          </div>
+          <div class="row">
+            <button type="button" id="runBeforeBtn">Run 30s Before</button>
+            <button type="button" id="runAfterBtn" disabled title="Train a fast driving model first">Run 30s
+              After</button>
+            <span class="muted-note" id="bmTimer"></span>
+          </div>
+        </section>
 
-      <section class="card">
-        <div class="card-head">
-          <div>
-            <div class="step-kicker">Step 2</div>
-            <h2>Free Roam &amp; Teacher Grading</h2>
+        <section class="card">
+          <div class="card-head">
+            <h2>Teacher Correction Gallery</h2>
+            <span class="muted-note" id="galleryCount">Waiting for graded frames</span>
           </div>
-          <span class="muted-note" id="roamCounts">0 ep &bull; 0 rescues</span>
-        </div>
-        <label class="check">
-          <input id="simGradeChk" type="checkbox" />
-          Simultaneous Teacher grading while roaming (recommended on multi-device clusters)
-        </label>
-        <div class="row">
-          <button type="button" data-mode="manual" class="mode-btn">Manual</button>
-          <button type="button" data-mode="explore" class="mode-btn">Explore &amp; Collect</button>
-          <button type="button" id="gradeBtn" class="primary">Auto-Grade Mistakes</button>
-          <button type="button" id="clearEpBtn">Clear</button>
-        </div>
-        <label class="check">
-          <input id="gradeAllChk" type="checkbox" />
-          Grade every frame instead of only near-obstacles and rescues
-        </label>
-        <div class="prog-bar" id="gradeProgWrap" style="display:none;"><div class="prog-fill" id="gradeProgFill"></div></div>
-        <div class="status-line" id="distillLine" style="display:none;"></div>
-      </section>
+          <div class="gallery-grid" id="gradedGallery"></div>
+          <div class="gallery-subhead" id="learnedHead" style="display:none;">
+            <span>Before &rarr; After Learned Examples</span>
+            <span class="muted-note" id="learnedCount"></span>
+          </div>
+          <div class="gallery-grid" id="learnedGallery"></div>
+        </section>
 
-      <section class="card">
-        <div class="card-head">
-          <div>
-            <div class="step-kicker">Step 3</div>
-            <h2>Train Student &amp; What It Learned</h2>
+        <details class="advanced-box" id="tinymlDetails">
+          <summary>Advanced: ESP32-S3 On-Chip Brain (Wi-Fi OFF)</summary>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <p class="muted-note">Optional maker experiment: distill graded frames into a tiny INT8 model that runs
+              directly on the rover camera chip with Wi-Fi off.</p>
+            <div class="stat-grid">
+              <div><span>Weights</span><strong id="tmlWeights">—</strong></div>
+              <div><span>INT8 Val Acc</span><strong id="tmlValAcc">—</strong></div>
+              <div><span>On-Chip CNN</span><strong id="tmlCnnMs">—</strong></div>
+              <div><span>Total Frame</span><strong id="tmlTotalMs">—</strong></div>
+              <div><span>Status</span><strong id="tmlRunStatus">Idle</strong></div>
+              <div><span>Active Mode</span><strong id="tmlActiveMode">—</strong></div>
+            </div>
+            <div class="row">
+              <button type="button" id="tinymlDistillBtn" class="primary" disabled>Distill On-Chip Brain</button>
+              <button type="button" id="tinymlBenchBtn" disabled>Benchmark Chip</button>
+              <span class="muted-note" id="tmlPhaseBadge">Idle</span>
+            </div>
+            <div class="bm-grid">
+              <div class="bm-box"><span>Untrained (Wi-Fi OFF)</span><strong id="tmlBeforeStat">—</strong>
+                <div id="tmlBeforeMeta">Not run yet</div>
+              </div>
+              <div class="bm-box"><span>Trained (Wi-Fi OFF)</span><strong id="tmlAfterStat">—</strong>
+                <div id="tmlAfterMeta">Not run yet</div>
+              </div>
+            </div>
+            <div class="row">
+              <button type="button" id="tmlRunUntrainedBtn" disabled>Run 20s Untrained</button>
+              <button type="button" id="tmlRunTrainedBtn" class="primary" disabled>Run 20s Trained</button>
+            </div>
+            <div class="status-line" id="tinymlLine" style="display:none;"></div>
           </div>
-          <span class="muted-note" id="dtDevice">—</span>
-        </div>
-        <div class="stat-grid">
-          <div><span>Episodes</span><strong id="dtEpisodes">0</strong></div>
-          <div><span>Graded</span><strong id="dtGraded">0</strong></div>
-          <div><span>Student Speed</span><strong id="dtLatency">—</strong></div>
-          <div><span>Before Val</span><strong id="dtBaseAcc">—</strong></div>
-          <div><span>After Val</span><strong id="dtBestAcc">—</strong></div>
-          <div><span>Model Size</span><strong id="dtSize">~6 MB</strong></div>
-        </div>
-        <div class="row">
-          <button type="button" id="trainBtn" class="primary">Train Fast Student (20 Epochs)</button>
-        </div>
-        <svg id="trainChart" class="train-chart" viewBox="0 0 320 118" preserveAspectRatio="none" style="display:none;">
-          <polyline id="trainAccLine" fill="none" stroke="#60a5fa" stroke-width="2" points="" />
-          <polyline id="valAccLine" fill="none" stroke="#10b981" stroke-width="2.5" points="" />
-        </svg>
-        <div class="gallery-grid" id="learnedGallery"></div>
-      </section>
+        </details>
+      </div>
 
-      <section class="card">
-        <div class="card-head">
-          <div>
-            <div class="step-kicker">Step 4</div>
-            <h2>Live FSD, Timed Benchmark &amp; Patrol</h2>
+      <div class="tab-pane" data-pane="setup">
+        <section class="card">
+          <div class="card-head">
+            <h2>Hardware Checks &amp; Calibration</h2>
+            <span class="muted-note" id="calBadge">Unsaved</span>
           </div>
-        </div>
-        <div class="row">
-          <button type="button" data-mode="ai_drive" class="mode-btn warn">AI Live Drive (Before)</button>
-          <button type="button" data-mode="student_drive" class="mode-btn" id="studentModeBtn" disabled title="Train a student model first">Trained Student (After)</button>
-        </div>
-        <div class="bm-grid">
-          <div class="bm-box">
-            <span>Before &middot; Raw Hub Vision</span>
-            <strong id="bmBeforeMs">—</strong>
-            <div id="bmBeforeMeta">Not run yet</div>
+          <p class="muted-note">Customize floor limits and run safe sensor checks before autonomous driving. Use the
+            header bar above to switch between the Room Simulator and ELEGOO V4.0 car.</p>
+          <div class="row">
+            <button type="button" id="sanityBtn">Hardware Check</button>
+            <button type="button" id="servoBtn">Pan Sweep</button>
+            <button type="button" id="maneuverBtn">Test Maneuvers</button>
           </div>
-          <div class="bm-box">
-            <span>After &middot; Trained Student</span>
-            <strong id="bmAfterMs">—</strong>
-            <div id="bmAfterMeta">Not run yet</div>
+          <div class="status-line" id="sanityLine" style="display:none;"></div>
+          <hr class="sep" />
+          <div class="row">
+            <div class="label-col">
+              <span>Floor Type</span>
+              <select id="floorType">
+                <option value="hardwood">Hardwood</option>
+                <option value="tile">Tile</option>
+                <option value="carpet">Carpet</option>
+              </select>
+            </div>
+            <div class="label-col">
+              <span>Brake (cm)</span>
+              <input id="brakeCm" type="number" min="12" max="80" value="28" />
+            </div>
+            <div class="label-col">
+              <span>Speed (50–200)</span>
+              <input id="speedCap" type="number" min="50" max="200" value="130" />
+            </div>
+            <div class="label-col">
+              <span>Pulse (ms)</span>
+              <input id="pulseMs" type="number" min="80" max="1000" value="340" />
+            </div>
           </div>
-        </div>
-        <div class="row">
-          <button type="button" id="runBeforeBtn">Run 30s Before</button>
-          <button type="button" id="runAfterBtn" disabled title="Train a student model first">Run 30s After</button>
-          <span class="muted-note" id="bmTimer"></span>
-        </div>
+          <div class="row">
+            <button type="button" id="saveCalBtn" class="primary">Save Calibration</button>
+            <span class="muted-note" id="calToast"></span>
+          </div>
+        </section>
 
-        <hr style="border:none; border-top:1px solid var(--border); margin:4px 0;" />
-        <input id="patrolPrompt" type="text" placeholder="Ask rover camera: Are boxes blocking the floor ahead?" />
-        <div class="row">
-          <label class="check"><input id="saveKbChk" type="checkbox" checked /> Save patrol checks to Knowledge Vault</label>
-          <button type="button" id="patrolBtn" style="margin-left:auto;">Check Room</button>
-          <button type="button" id="patrolSweepBtn" class="primary">Run 360° Patrol</button>
-        </div>
-        <div class="status-line" id="patrolLine" style="display:none;"></div>
-        <div class="status-line" id="patrolSweepLine" style="display:none;"></div>
-        <div class="gallery-grid" id="patrolSweepGrid"></div>
-      </section>
-
-      <section class="card">
-        <div class="card-head">
-          <div>
-            <div class="step-kicker">Step 5</div>
-            <h2>On-Chip Brain (Wi-Fi OFF)</h2>
+        <section class="card">
+          <h2>About This Free Example</h2>
+          <p class="muted-note">This rover interface is one free DIY example built on <strong>RAMDeck Vision</strong>.
+            Your RAMDeck Hardware Hub runs local AI models privately across your home computers for chat, voice, memory,
+            coding, and custom vision workflows. Swap or extend these scripts to feed any home camera into your local
+            brain.</p>
+          <div class="stat-grid">
+            <div><span>Episodes Saved</span><strong id="setupEpCount">0</strong></div>
+            <div><span>Graded Labels</span><strong id="setupGradedCount">0</strong></div>
+            <div><span>Ground Sensor</span><strong id="groundVal">—</strong></div>
           </div>
-          <span class="muted-note" id="tmlPhaseBadge">Idle</span>
-        </div>
-        <p class="muted-note">Distill graded frames into a tiny INT8 brain that runs directly on the rover's ESP32-S3 chip with Wi-Fi turned off.</p>
-        <div class="stat-grid">
-          <div><span>Weights</span><strong id="tmlWeights">—</strong></div>
-          <div><span>INT8 Val Acc</span><strong id="tmlValAcc">—</strong></div>
-          <div><span>On-Chip CNN</span><strong id="tmlCnnMs">—</strong></div>
-          <div><span>Total Frame</span><strong id="tmlTotalMs">—</strong></div>
-          <div><span>Run Status</span><strong id="tmlRunStatus">Idle</strong></div>
-          <div><span>Active Mode</span><strong id="tmlActiveMode">—</strong></div>
-        </div>
-        <div class="row">
-          <button type="button" id="tinymlDistillBtn" class="primary" disabled title="Grade at least 10 frames first">Distill On-Chip Brain</button>
-          <button type="button" id="tinymlBenchBtn" disabled title="Connect the ELEGOO V4.0 car first">Benchmark Chip</button>
-        </div>
-        <div class="bm-grid">
-          <div class="bm-box">
-            <span>Before &middot; Untrained (Wi-Fi OFF)</span>
-            <strong id="tmlBeforeStat">—</strong>
-            <div id="tmlBeforeMeta">Not run yet</div>
-          </div>
-          <div class="bm-box">
-            <span>After &middot; Trained On-Chip (Wi-Fi OFF)</span>
-            <strong id="tmlAfterStat">—</strong>
-            <div id="tmlAfterMeta">Not run yet</div>
-          </div>
-        </div>
-        <div class="row">
-          <button type="button" id="tmlRunUntrainedBtn" disabled title="Connect the ELEGOO V4.0 car first">Run 20s Untrained (Wi-Fi OFF)</button>
-          <button type="button" id="tmlRunTrainedBtn" class="primary" disabled title="Connect the ELEGOO V4.0 car first">Run 20s Trained (Wi-Fi OFF)</button>
-        </div>
-        <div class="status-line" id="tinymlLine" style="display:none;"></div>
-        <p class="muted-note">After distilling updated weights, flash once with <code>cd firmware/elegoo_v4_home_wifi &amp;&amp; ./flash_home_wifi.sh</code>.</p>
-      </section>
-
-      <section class="card" id="step6Card">
-        <div class="row" style="justify-content:space-between;align-items:flex-start;">
-          <div>
-            <div class="step-kicker">Step 6</div>
-            <h2>Landmark Map &amp; Multi-Stop Route</h2>
-          </div>
-          <span class="muted-note" id="mapBadge">No map yet</span>
-        </div>
-        <p class="muted-note">Scan the room once into a polar landmark map, then drive a multi-stop route by remembering where each labeled object sits.</p>
-        <div class="row">
-          <button type="button" id="mapBuildBtn" class="primary">Build 360° Landmark Map</button>
-          <span class="muted-note" id="mapStatusTxt">Ready</span>
-        </div>
-        <canvas id="polarMapCanvas" width="600" height="360" style="width:100%;max-height:300px;background:#0a1120;border:1px solid #24324a;border-radius:10px;display:block;"></canvas>
-        <div id="mapChips" class="row" style="gap:6px;"></div>
-        <input type="text" id="routeStopsInput" placeholder="Stops (comma-separated): Limes box, Breville box, AVOCADOS crate" />
-        <div class="row">
-          <button type="button" id="routeStartBtn" class="primary">Run Multi-Stop Route</button>
-          <button type="button" id="routeStopBtn">Stop Route</button>
-        </div>
-        <div class="status-line" id="routeLine" style="display:none;"></div>
-        <div id="routeGrid" class="proof-grid"></div>
-      </section>
-
-      <section class="card" id="step7Card">
-        <div class="row" style="justify-content:space-between;align-items:flex-start;">
-          <div>
-            <div class="step-kicker">Step 7</div>
-            <h2>Dual-Brain FSD (Fast Reflex + Vision AI)</h2>
-          </div>
-          <span class="muted-note" id="dbBadge">Idle</span>
-        </div>
-        <p class="muted-note">Solve the robotics loop conflict: fast local reflexes keep the wheels moving smoothly while the Vision Planner steers asynchronously and logs corrections.</p>
-        <input type="text" id="dbGoalInput" value="Navigate smoothly around boxes to the green Limes box" />
-        <div class="row">
-          <button type="button" id="dbVlmBtn">Run System 2 Only (Slow)</button>
-          <button type="button" id="dbDualBtn" class="primary">Run Dual-Brain FSD</button>
-          <button type="button" id="dbStopBtn">Stop</button>
-        </div>
-        <div class="bm-grid">
-          <div class="bm-box">
-            <span>System 1 · Fast Reflex</span>
-            <strong id="dbS1Stat">—</strong>
-            <div id="dbS1Meta">Waiting</div>
-          </div>
-          <div class="bm-box">
-            <span>System 2 · Vision Planner</span>
-            <strong id="dbS2Stat">—</strong>
-            <div id="dbS2Meta">Waiting</div>
-          </div>
-        </div>
-        <div class="status-line" id="dbLine" style="display:none;"></div>
-      </section>
-
-      <section class="card" id="step8Card">
-        <div class="row" style="justify-content:space-between;align-items:flex-start;">
-          <div>
-            <div class="step-kicker">Step 8</div>
-            <h2>Mission Commander (Plain English)</h2>
-          </div>
-          <span class="muted-note" id="msnBadge">Idle</span>
-        </div>
-        <p class="muted-note">Type one plain-English mission. Your RAMDeck Hub decomposes it into safe robot steps, executes them autonomously, saves a debrief to Knowledge Vault, and retrains your Student model.</p>
-        <div class="row" style="gap:6px;">
-          <button type="button" class="chip-btn msn-chip" data-prompt="Run a 4-sector safety check, use Dual-Brain FSD to drive smoothly to the green Limes box, save a full mission debrief to my Knowledge Vault, and retrain your Student model.">Full Patrol &amp; FSD</button>
-          <button type="button" class="chip-btn msn-chip" data-prompt="Map the room into 6 sectors, drive a route to the POMEGRANATE box and Breville box, then save a debrief to Knowledge Vault.">Map &amp; 2-Stop Route</button>
-          <button type="button" class="chip-btn msn-chip" data-prompt="Drive smoothly with Dual-Brain FSD toward the green Limes box, save a mission debrief to Knowledge Vault, and retrain your Student model.">Drive &amp; Self-Improve</button>
-        </div>
-        <textarea id="msnPrompt" rows="3" style="width:100%;box-sizing:border-box;background:#0b1220;color:#f1f5f9;border:1px solid #334155;border-radius:8px;padding:10px 12px;font-family:inherit;font-size:13px;line-height:1.4;resize:vertical;" placeholder="Describe your rover mission in plain English...">Run a 4-sector safety check, use Dual-Brain FSD to drive smoothly to the green Limes box, save a full mission debrief to my Knowledge Vault, and retrain your Student model.</textarea>
-        <div class="row">
-          <button type="button" id="msnPlanBtn">Preview Plan</button>
-          <button type="button" id="msnRunBtn" class="primary">Plan &amp; Run Mission</button>
-          <button type="button" id="msnStopBtn">Stop</button>
-        </div>
-        <div class="status-line" id="msnLine" style="display:none;"></div>
-        <div id="msnTimeline" style="display:flex;flex-direction:column;gap:6px;"></div>
-      </section>
-    </div>
+        </section>
+      </div>
+    </section>
   </main>
 
   <script>
     const el = (id) => document.getElementById(id);
-    let lastGradedKey = "";
-    let lastLearnedKey = "";
+    let activeTab = "patrol";
     let studentReady = false;
     let benchRunning = false;
-    let tmlWasBusy = false;
+    let roverOnline = false;
+    let feedPollActive = false;
+    let feedPollTimer = null;
+    let lastLandmarks = [];
+    let lastHeadingDeg = 0;
     let lastPatrolKey = "";
+    let lastMapKey = "";
+    let lastRouteKey = "";
+    let lastMsnKey = "";
+    let lastGradedKey = "";
+    let lastLearnedKey = "";
+    let tmlWasBusy = false;
+    let hostSynced = false;
+    const inFlight = {};
 
     async function api(path, body) {
       const opts = body === undefined
@@ -767,40 +1236,85 @@
       return String(str ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
     }
 
+    function cleanEvidence(raw) {
+      const s = String(raw ?? "").trim();
+      if (!s) return "";
+      if (/[.!?)]$/.test(s) || s.length < 150) return s;
+      const trimmed = s.replace(/\s+\S*$/, "").replace(/[\s,;:\-]+$/, "");
+      return (trimmed || s) + "…";
+    }
+
     function setProb(barId, txtId, val) {
       const pct = Math.max(0, Math.min(100, Math.round((Number(val) || 0) * 100)));
       el(barId).style.width = pct + "%";
       el(txtId).textContent = pct + "%";
     }
 
-    function refreshStreamFallback() {
+    function withLock(name, fn) {
+      if (inFlight[name]) return;
+      inFlight[name] = true;
+      Promise.resolve(fn()).catch(() => { }).finally(() => { inFlight[name] = false; });
+    }
+
+    function switchTab(name) {
+      activeTab = name;
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        const on = b.dataset.tab === name;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-selected", String(on));
+      });
+      document.querySelectorAll(".tab-pane").forEach((p) => {
+        p.classList.toggle("active", p.dataset.pane === name);
+      });
+      if (name === "patrol" && lastLandmarks.length) {
+        requestAnimationFrame(() => drawPolarMap(lastLandmarks, lastHeadingDeg));
+      }
+      pollActiveTab(true);
+    }
+    document.querySelectorAll(".tab-btn").forEach((b) => {
+      b.addEventListener("click", () => switchTab(b.dataset.tab));
+    });
+
+    function setFeedOnline(online) {
       const img = el("liveFeed");
       const empty = el("camEmpty");
-      let usingPoll = false;
-      const startFramePoll = () => {
-        if (usingPoll) return;
-        usingPoll = true;
-        const tick = () => { img.src = "./api/frame.jpg?t=" + Date.now(); };
-        tick();
-        setInterval(tick, 450);
+      roverOnline = Boolean(online);
+      if (!roverOnline) {
+        if (feedPollTimer) { clearTimeout(feedPollTimer); feedPollTimer = null; }
+        feedPollActive = false;
+        img.style.display = "none";
+        if (empty) empty.style.display = "flex";
+        return;
+      }
+      if (!feedPollActive) {
+        feedPollActive = true;
+        img.src = "./api/frame.jpg?t=" + Date.now();
+      }
+    }
+
+    function startLiveFeed() {
+      const img = el("liveFeed");
+      const empty = el("camEmpty");
+      const schedulePoll = (delayMs) => {
+        if (feedPollTimer) clearTimeout(feedPollTimer);
+        if (!roverOnline) { feedPollActive = false; return; }
+        feedPollTimer = setTimeout(() => {
+          if (!roverOnline) { feedPollActive = false; return; }
+          if (document.hidden) { schedulePoll(1200); return; }
+          img.src = "./api/frame.jpg?t=" + Date.now();
+        }, delayMs);
       };
       img.onload = () => {
         if (img.naturalWidth > 0) {
           img.style.display = "block";
           if (empty) empty.style.display = "none";
         }
+        schedulePoll(240);
       };
-      if (window.location.pathname.includes("/vision/")) {
-        startFramePoll();
-      } else {
-        setTimeout(() => {
-          if (!img.complete || img.naturalWidth === 0) startFramePoll();
-        }, 1500);
-      }
       img.onerror = () => {
         img.style.display = "none";
         if (empty) empty.style.display = "flex";
-        setTimeout(() => { img.src = "./api/frame.jpg?t=" + Date.now(); }, 1500);
+        schedulePoll(1800);
       };
     }
 
@@ -808,11 +1322,15 @@
       try {
         const s = await api("./api/status");
         const ds = s.driver_status || {};
-        el("headerMeta").textContent = (ds.connected ? "Connected" : "Waiting for rover") + " · Mode: " + s.mode;
-        el("driverMeta").textContent = ds.driver === "elegoo" ? ("ELEGOO " + (ds.host || "")) : "Room Simulator";
+        const online = Boolean(ds.connected);
+        setFeedOnline(online);
+        el("statusDot").classList.toggle("online", online);
+        el("modePill").textContent = String(s.mode || "manual").replace("_", " ");
+        el("headerMeta").textContent = (online ? "Connected" : "Waiting for rover")
+          + " · Free RAMDeck Vision Example · Feed any camera into your local RAMDeck Hub";
 
         const sonar = typeof s.sonar_cm === "number" ? s.sonar_cm : null;
-        el("sonarVal").textContent = sonar !== null ? (sonar.toFixed(1) + " cm") : "—";
+        el("sonarVal").textContent = sonar !== null ? (sonar.toFixed(0) + " cm") : "—";
         const pct = sonar !== null ? Math.max(2, Math.min(100, (sonar / 150) * 100)) : 0;
         const sf = el("sonarFill");
         sf.style.width = pct + "%";
@@ -825,262 +1343,459 @@
         el("latencyVal").textContent = (s.last_decision_ms || 0) > 0 ? (s.last_decision_ms + " ms") : "—";
         el("fpsVal").textContent = typeof ds.fps === "number" ? ds.fps.toFixed(1) : "—";
         el("reasonLine").textContent = s.last_reason || "Ready.";
-        el("roamCounts").textContent = (s.episode_count || 0) + " ep · " + (s.collision_count || 0) + " rescues";
+        el("setupEpCount").textContent = String(s.episode_count || 0);
+        el("setupGradedCount").textContent = String(s.graded_count || 0);
 
         const ps = s.last_pan_scan || {};
         if (ps.left_cm != null || ps.right_cm != null) {
-          el("panScanNote").textContent = "Last pan scan: L=" + (ps.left_cm ?? "—") + " · C=" + (ps.center_cm ?? "—") + " · R=" + (ps.right_cm ?? "—") + " cm";
+          el("panScanNote").textContent = "Scan L=" + (ps.left_cm ?? "—") + " · C=" + (ps.center_cm ?? "—") + " · R=" + (ps.right_cm ?? "—") + " cm";
         }
 
-        const pr = s.last_probs || {};
-        setProb("pFwdBar", "pFwdTxt", pr.forward);
-        setProb("pLeftBar", "pLeftTxt", pr.left);
-        setProb("pRightBar", "pRightTxt", pr.right);
-        setProb("pBackBar", "pBackTxt", pr.backward);
+        const autoMode = ["explore", "ai_drive", "student_drive"].includes(s.mode);
+        el("probGrid").style.display = autoMode ? "grid" : "none";
+        if (autoMode) {
+          const pr = s.last_probs || {};
+          setProb("pFwdBar", "pFwdTxt", pr.forward);
+          setProb("pLeftBar", "pLeftTxt", pr.left);
+          setProb("pRightBar", "pRightTxt", pr.right);
+          setProb("pBackBar", "pBackTxt", pr.backward);
+        }
 
-        document.querySelectorAll(".mode-btn").forEach((b) => {
-          b.classList.toggle("active", b.dataset.mode === s.mode);
-        });
+        document.querySelectorAll(".mode-btn").forEach((b) => b.classList.toggle("active", b.dataset.mode === s.mode));
         studentReady = !!s.student_ready;
-        const stuBtn = el("studentModeBtn");
-        stuBtn.disabled = !studentReady;
-        stuBtn.title = studentReady ? "Drive using your trained student model" : "Train a student model first";
-        const afterBtn = el("runAfterBtn");
-        afterBtn.disabled = !studentReady || benchRunning;
-        afterBtn.title = studentReady ? "Run 30s timed Student test" : "Train a student model first";
+        el("studentModeBtn").disabled = !studentReady;
+        el("studentModeBtn").title = studentReady ? "Drive using your trained fast model" : "Train a fast driving model first";
+        el("runAfterBtn").disabled = !studentReady || benchRunning;
+        el("runAfterBtn").title = !studentReady
+          ? "Train a fast driving model first"
+          : (benchRunning ? "Benchmark running..." : "Run 30s benchmark with your trained Student model");
 
-        if (document.activeElement !== el("driverSelect") && ds.driver) {
-          el("driverSelect").value = ds.driver;
+        if (document.activeElement !== el("driverSelect") && ds.driver) el("driverSelect").value = ds.driver;
+        if (!hostSynced && ds.host && document.activeElement !== el("elegooHost")) {
+          el("elegooHost").value = ds.host;
+          hostSynced = true;
         }
-        if (document.activeElement !== el("simGradeChk")) {
-          el("simGradeChk").checked = !!s.simultaneous_grade;
-        }
-        if (s.calibrated_at) {
-          el("calBadge").textContent = "Saved (" + (s.floor_type || "floor") + ")";
-        }
+        if (document.activeElement !== el("simGradeChk")) el("simGradeChk").checked = !!s.simultaneous_grade;
+        if (s.calibrated_at) el("calBadge").textContent = "Saved (" + (s.floor_type || "floor") + ")";
         if (document.activeElement !== el("brakeCm")) el("brakeCm").value = s.brake_cm;
         if (document.activeElement !== el("speedCap")) el("speedCap").value = s.speed_cap;
         if (document.activeElement !== el("pulseMs")) el("pulseMs").value = s.pulse_ms;
         if (document.activeElement !== el("floorType") && s.floor_type) el("floorType").value = s.floor_type;
       } catch (e) {
-        el("headerMeta").textContent = "Rover bridge offline";
+        el("statusDot").classList.remove("online");
+        el("headerMeta").textContent = "Rover bridge offline — check rover_server.py";
       }
+    }
+
+    function drawPolarMap(landmarks, activeHeadingDeg) {
+      lastLandmarks = landmarks || [];
+      lastHeadingDeg = activeHeadingDeg || 0;
+      const c = el("polarMapCanvas");
+      if (!c) return;
+      const rect = c.getBoundingClientRect();
+      const w = Math.max(320, Math.round(rect.width || 840));
+      const h = Math.max(260, Math.round(rect.height || 340));
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+        c.width = Math.round(w * dpr);
+        c.height = Math.round(h * dpr);
+      }
+      const ctx = c.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#0a1120";
+      ctx.fillRect(0, 0, w, h);
+      const cx = w / 2, cy = h / 2 + 8;
+      const maxR = Math.min(w * 0.28, h * 0.39);
+      [0.33, 0.66, 1.0].forEach((f, idx) => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, maxR * f, 0, Math.PI * 2);
+        ctx.strokeStyle = "#1e2e49";
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.fillStyle = "#64748b";
+        ctx.font = "10.5px system-ui, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(((idx + 1) * 100) + " cm", cx + 6, cy + maxR * f - 4);
+      });
+      const hRad = ((Number(activeHeadingDeg || 0) - 90) * Math.PI) / 180;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(hRad) * 24, cy + Math.sin(hRad) * 24);
+      ctx.strokeStyle = "#22c55e";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy, 7.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#22c55e";
+      ctx.fill();
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("0°", cx, cy - maxR - 9);
+      ctx.fillStyle = "#64748b";
+      ctx.font = "10px system-ui, sans-serif";
+      ctx.fillText("180°", cx, cy + maxR + 14);
+      ctx.textAlign = "right";
+      ctx.fillText("270°", cx - maxR - 10, cy + 4);
+      ctx.textAlign = "left";
+      ctx.fillText("90°", cx + maxR + 10, cy + 4);
+
+      const catColor = { box: "#38bdf8", door: "#a78bfa", hazard: "#fb7185", furniture: "#fbbf24" };
+      const sorted = [...(landmarks || [])].sort((a, b) => (b.label_text ? 1 : 0) - (a.label_text ? 1 : 0));
+      // Reserve cardinal ticks + range labels so landmark text never covers them
+      const placedBoxes = [
+        [cx - 16, cy - maxR - 6, 32],
+        [cx - 22, cy + maxR + 18, 44],
+        [cx - maxR - 38, cy + 8, 34],
+        [cx + maxR + 6, cy + 8, 28],
+        [cx + 4, cy + maxR * 0.33, 44],
+        [cx + 4, cy + maxR * 0.66, 44],
+        [cx + 4, cy + maxR, 44],
+      ];
+      sorted.forEach((lm) => {
+        const deg = Number(lm.bearing_deg || 0);
+        const dist = Math.max(32, Math.min(300, Number(lm.approx_dist_cm || 140)));
+        const r = (dist / 300) * maxR;
+        const rad = ((deg - 90) * Math.PI) / 180;
+        const x = cx + Math.cos(rad) * r;
+        const y = cy + Math.sin(rad) * r;
+        ctx.beginPath();
+        ctx.arc(x, y, lm.label_text ? 6 : 4, 0, Math.PI * 2);
+        ctx.fillStyle = catColor[lm.category] || "#38bdf8";
+        ctx.fill();
+        const rawTag = String(lm.label_text || lm.name || "").trim();
+        if (!rawTag) return;
+        const tag = rawTag.length > 18 ? (rawTag.slice(0, 17).trim() + "…") : rawTag;
+        ctx.font = lm.label_text ? "bold 11.5px system-ui, sans-serif" : "10.5px system-ui, sans-serif";
+        const tw = ctx.measureText(tag).width;
+        const isRight = Math.cos(rad) >= -0.05;
+        const anchorX = isRight ? (x + 11) : (x - 11);
+        const bx = Math.max(8, Math.min(w - tw - 10, isRight ? anchorX : anchorX - tw));
+        const by = Math.max(16, Math.min(h - 10, y + 4));
+        const tryOffsets = [0, -16, 16, -32, 32, -48, 48];
+        let chosenY = null;
+        for (const off of tryOffsets) {
+          const cyTry = Math.max(16, Math.min(h - 8, by + off));
+          const hits = placedBoxes.some(([px, py, pw]) =>
+            Math.abs(cyTry - py) < 16 && bx < px + pw + 8 && bx + tw + 8 > px
+          );
+          if (!hits) { chosenY = cyTry; break; }
+        }
+        if (chosenY === null) return;
+        if (Math.abs(chosenY - (y + 4)) > 4) {
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(isRight ? bx - 3 : bx + tw + 3, chosenY - 4);
+          ctx.strokeStyle = "rgba(148,163,184,0.35)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+        placedBoxes.push([bx, chosenY, tw]);
+        ctx.fillStyle = "rgba(10,17,32,0.88)";
+        ctx.fillRect(bx - 3, chosenY - 11, tw + 6, 14);
+        ctx.fillStyle = lm.label_text ? "#fde047" : "#dbeafe";
+        ctx.textAlign = "left";
+        ctx.fillText(tag, bx, chosenY);
+      });
+    }
+
+    async function pollPatrolAndMap() {
+      const p = await api("./api/patrol/sweep/status");
+      const pRun = Boolean(p.running);
+      el("patrolSweepBtn").disabled = pRun;
+      const pLine = el("patrolSweepLine");
+      if (p.error) { pLine.style.display = "block"; pLine.textContent = p.error; }
+      else if (pRun) { pLine.style.display = "block"; pLine.textContent = "Inspecting sector " + (p.sector || 1) + "/" + (p.total_sectors || 4) + "..."; }
+      else if ((p.sectors || []).length > 0 && p.overall_verdict) {
+        pLine.style.display = "block";
+        const cls = p.overall_verdict === "ALERT" ? "bad-txt" : "ok-txt";
+        pLine.innerHTML = '<span class="' + cls + '">' + esc(p.overall_verdict) + '</span> · '
+          + esc(p.alert_count || 0) + "/" + esc((p.sectors || []).length) + " flagged"
+          + (p.kb_saved ? (" · Saved to Knowledge Vault" + (p.kb_chunks ? (" (" + esc(p.kb_chunks) + " chunks)") : "")) : "");
+      }
+      const pKey = (p.sectors || []).map((s) => s.sector + ":" + s.verdict + ":" + s.frame_url).join("|");
+      if (pKey !== lastPatrolKey) {
+        lastPatrolKey = pKey;
+        el("patrolSweepGrid").innerHTML = (p.sectors || []).map((s) => {
+          const cls = s.verdict === "ALERT" ? "bad-txt" : "ok-txt";
+          return '<div class="proof-card"><img src="' + esc(s.frame_url) + '" alt="Sector ' + esc(s.sector) + '" loading="lazy" />'
+            + '<div class="proof-body"><strong>S' + esc(s.sector) + ' · ' + esc(s.approx_deg) + '° · <span class="' + cls + '">' + esc(s.verdict) + '</span></strong>'
+            + '<div class="proof-meta">Sonar ' + esc(s.sonar_cm ?? "—") + ' cm</div>'
+            + '<div>' + esc(s.summary) + '</div></div></div>';
+        }).join("");
+      }
+
+      const [m, r] = await Promise.all([api("./api/map/status"), api("./api/route/status")]);
+      const mRun = Boolean(m.running);
+      const rRun = Boolean(r.running);
+      el("mapBuildBtn").disabled = mRun || rRun;
+      el("routeStartBtn").disabled = rRun || mRun;
+      el("routeStopBtn").disabled = !rRun;
+      el("routeStopBtn").title = rRun ? "Stop active route" : "No route running";
+      const lms = m.landmarks || [];
+      el("mapBadge").textContent = mRun ? ("Scanning " + (m.sector || 0) + "/" + (m.total_sectors || 6)) : (lms.length ? (lms.length + " landmarks") : "No map yet");
+      el("mapStatusTxt").textContent = m.error ? m.error : (mRun ? "Rotating & labeling..." : (m.built_at ? ("Saved" + (m.kb_saved ? " + Knowledge Vault" : "")) : "Ready"));
+      drawPolarMap(lms, r.heading_deg || 0);
+
+      const mKey = lms.map((l) => (l.label_text || l.name) + "@" + l.bearing_deg).join("|");
+      if (mKey !== lastMapKey) {
+        lastMapKey = mKey;
+        el("mapChips").innerHTML = lms.slice(0, 8).map((lm) => {
+          const label = String(lm.label_text || lm.name || "").trim();
+          return '<button type="button" class="chip-btn" data-stop="' + esc(label) + '">+ ' + esc(label.slice(0, 18)) + ' (' + esc(lm.bearing_deg) + '°)</button>';
+        }).join("");
+        el("mapChips").querySelectorAll("button").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const inp = el("routeStopsInput");
+            inp.value = inp.value.trim() ? (inp.value.trim() + ", " + btn.dataset.stop) : btn.dataset.stop;
+          });
+        });
+      }
+
+      const res = r.results || [];
+      const rLine = el("routeLine");
+      if (r.error) { rLine.style.display = "block"; rLine.textContent = r.error; }
+      else if (res.length > 0) {
+        rLine.style.display = "block";
+        rLine.textContent = res.map((x, i) => "S" + (i + 1) + " " + x.target + ": " + String(x.status).toUpperCase()).join(" · ");
+      }
+      const rKey = res.map((x) => x.target + ":" + x.status + ":" + x.steps + ":" + x.confirm_url).join("|");
+      if (rKey !== lastRouteKey) {
+        lastRouteKey = rKey;
+        el("routeGrid").innerHTML = res.filter((x) => x.confirm_url || x.status !== "pending").map((x) => {
+          const cls = x.status === "arrived" ? "ok-txt" : (x.status === "missed" ? "bad-txt" : "");
+          return '<div class="proof-card">'
+            + (x.confirm_url ? '<img src="' + esc(x.confirm_url) + '" alt="' + esc(x.target) + '" loading="lazy" />' : "")
+            + '<div class="proof-body"><strong>' + esc(x.target) + ' · <span class="' + cls + '">' + esc(String(x.status).toUpperCase()) + '</span></strong>'
+            + '<div class="proof-meta">' + esc(x.steps) + ' steps · Sonar ' + esc(x.sonar_cm ?? "—") + ' cm' + (x.mapped_deg != null ? (" · Map " + esc(x.mapped_deg) + "°") : "") + '</div>'
+            + (x.evidence ? '<div>' + esc(cleanEvidence(x.evidence)) + '</div>' : "")
+            + '</div></div>';
+        }).join("");
+      }
+    }
+
+    async function pollDualBrain() {
+      const d = await api("./api/dual_brain/status");
+      const running = Boolean(d.running);
+      el("dbVlmBtn").disabled = running;
+      el("dbDualBtn").disabled = running;
+      el("dbStopBtn").disabled = !running;
+      el("dbStopBtn").title = running ? "Stop Dual-Brain run" : "No Dual-Brain run active";
+      el("dbBadge").textContent = running ? (d.mode === "vlm_only" ? "Running Baseline" : "Running Dual-Brain") : (d.arrived ? "Arrived" : "Idle");
+      el("dbS1Stat").textContent = d.s1_steps ? (d.s1_latency_ms + " ms · " + d.s1_action) : "—";
+      el("dbS1Meta").textContent = (d.s1_steps || 0) + " steps · " + (d.s1_vetoes || 0) + " vetoes · " + (d.motion_continuity_pct || 0) + "% moving";
+      el("dbS2Stat").textContent = d.s2_calls ? ((d.s2_bias || "none") + " · " + d.s2_latency_ms + " ms") : "—";
+      el("dbS2Meta").textContent = (d.s2_calls || 0) + " calls · " + (d.dagger_logged || 0) + " corrections saved";
+      const line = el("dbLine");
+      const rc = d.receipts || {};
+      const rcTxt = (rc.vlm_only && rc.dual_brain)
+        ? ("Last race — Vision AI Only: " + rc.vlm_only.motion_continuity_pct + "% moving (" + rc.vlm_only.s1_median_ms + " ms) vs Dual-Brain: " + rc.dual_brain.motion_continuity_pct + "% moving (" + rc.dual_brain.s1_median_ms + " ms)")
+        : "";
+      if (d.error) { line.style.display = "block"; line.textContent = d.error; }
+      else if (running || d.s2_note || rcTxt) {
+        line.style.display = "block";
+        line.textContent = [d.s2_note || (running ? "Running..." : ""), rcTxt].filter(Boolean).join(" | ");
+      }
+    }
+
+    function renderMissionTimeline(steps) {
+      const key = (steps || []).map((s) => s.primitive + ":" + s.status + ":" + s.summary).join("|");
+      if (key === lastMsnKey) return;
+      lastMsnKey = key;
+      el("msnTimeline").innerHTML = (steps || []).map((s, i) => {
+        const cls = s.status === "done" ? "ok-txt" : (s.status === "running" ? "warn-txt" : "");
+          const cleanSum = String(s.summary || "").replace(/\bDAgger\b/g, "corrections");
+          return '<div class="bm-box" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">'
+            + '<div><strong>' + (i + 1) + '. ' + esc(s.label || s.primitive) + '</strong>'
+            + (cleanSum ? ('<div class="proof-meta">' + esc(cleanSum) + '</div>') : '') + '</div>'
+            + '<span class="' + cls + '" style="font-size:11.5px;font-weight:700;text-transform:uppercase;">' + esc(s.status) + '</span></div>';
+      }).join("");
+    }
+
+    async function pollMission() {
+      const m = await api("./api/mission/status");
+      const running = Boolean(m.running);
+      el("msnRunBtn").disabled = running;
+      el("msnPlanBtn").disabled = running;
+      el("msnStopBtn").disabled = !running;
+      el("msnStopBtn").title = running ? "Stop active mission" : "No mission running";
+      el("msnBadge").textContent = running ? "Running" : ((m.steps || []).length ? "Complete" : "Idle");
+      if (m.error) { el("msnLine").style.display = "block"; el("msnLine").textContent = m.error; }
+      else if (m.kb_saved) { el("msnLine").style.display = "block"; el("msnLine").textContent = "Debrief saved to Knowledge Vault (" + (m.kb_chunks || 0) + " chunks)."; }
+      renderMissionTimeline(m.steps || []);
     }
 
     function renderTrainChart(history) {
       const svg = el("trainChart");
+      const wrap = el("trainChartWrap");
+      const leg = el("trainChartLegend");
       if (!Array.isArray(history) || history.length === 0) {
         svg.style.display = "none";
+        if (wrap) wrap.style.display = "none";
+        if (leg) leg.style.display = "none";
         return;
       }
       svg.style.display = "block";
+      if (wrap) wrap.style.display = "flex";
+      if (leg) leg.style.display = "flex";
+      const epTxt = el("trainChartEpochs");
+      if (epTxt) epTxt.textContent = history.length + " epochs";
       const n = Math.max(1, history.length - 1);
       const pts = (key) => history.map((h, i) => {
-        const x = history.length === 1 ? 160 : (10 + (i / n) * 300);
-        const y = 104 - Math.max(0, Math.min(1, Number(h[key] || 0))) * 92;
+        const x = history.length === 1 ? 150 : ((i / n) * 300);
+        const y = 98 - Math.max(0, Math.min(1, Number(h[key] || 0))) * 92;
         return x.toFixed(1) + "," + y.toFixed(1);
       }).join(" ");
       el("trainAccLine").setAttribute("points", pts("train_acc"));
       el("valAccLine").setAttribute("points", pts("val_acc"));
     }
 
-    function renderGradedGallery(items) {
-      const box = el("gradedGallery");
-      if (!Array.isArray(items) || items.length === 0) {
-        el("galleryCount").textContent = "No graded frames yet";
-        box.innerHTML = "";
-        return;
-      }
-      el("galleryCount").textContent = items.length + " shown";
-      const key = items.map((i) => i.frame + ":" + i.label).join("|");
-      if (key === lastGradedKey) return;
-      lastGradedKey = key;
-      box.innerHTML = items.slice(0, 6).map((it) => {
-        const z = it.zones ? ("L:" + it.zones.left + " C:" + it.zones.center + " R:" + it.zones.right) : "";
-        const changed = it.orig_action !== it.label;
-        const lblCls = changed ? "ok-txt" : "warn-txt";
-        return '<div class="proof-card">'
-          + (it.frame_url ? '<img src="' + esc(it.frame_url) + '" alt="Graded rover frame" loading="lazy" />' : "")
-          + '<div class="proof-body">'
-          + '<div>Rover: <strong>' + esc(it.orig_action) + '</strong> &rarr; Teacher: <span class="' + lblCls + '">' + esc(it.label) + '</span></div>'
-          + '<div class="proof-meta">Sonar ' + (it.sonar_cm != null ? esc(it.sonar_cm) + " cm" : "—") + (z ? " · " + esc(z) : "") + '</div>'
-          + '<div class="proof-meta">' + esc(it.reason || "") + '</div>'
-          + '</div></div>';
-      }).join("");
-    }
+    async function pollTrainAndTinyML() {
+      const [d, g, bmRes] = await Promise.all([
+        api("./api/distill/status"),
+        api("./api/distill/graded?limit=6"),
+        api("./api/benchmark/latest"),
+      ]);
+      el("dtEpisodes").textContent = String(d.episode_count || 0);
+      el("dtGraded").textContent = String(d.graded_count || 0);
+      el("dtDevice").textContent = String(d.device || "—").toUpperCase();
+      const meta = d.student_meta || null;
+      el("dtLatency").textContent = meta && typeof meta.inference_ms === "number" ? (meta.inference_ms.toFixed(1) + " ms") : "—";
+      el("dtBaseAcc").textContent = meta && typeof meta.baseline_val_acc === "number" ? ((meta.baseline_val_acc * 100).toFixed(0) + "%") : "—";
+      el("dtBestAcc").textContent = meta && typeof meta.best_val_acc === "number" ? ((meta.best_val_acc * 100).toFixed(0) + "%") : "—";
 
-    function renderLearnedGallery(examples) {
-      const box = el("learnedGallery");
-      if (!Array.isArray(examples) || examples.length === 0) {
-        box.innerHTML = "";
-        return;
-      }
-      const flipped = examples.filter((e) => e.flipped_to_correct).slice(0, 4);
-      const list = flipped.length ? flipped : examples.slice(0, 4);
-      const key = list.map((e) => e.frame + ":" + e.after_pred).join("|");
-      if (key === lastLearnedKey) return;
-      lastLearnedKey = key;
-      box.innerHTML = list.map((ex) => {
-        const url = ex.frame ? ("./api/episodes/frame/" + encodeURIComponent(ex.frame)) : "";
-        const ok = ex.after_pred === ex.teacher_label;
-        return '<div class="proof-card">'
-          + (url ? '<img src="' + esc(url) + '" alt="Holdout frame proof" loading="lazy" />' : "")
-          + '<div class="proof-body">'
-          + '<div>Before: <span class="bad-txt">' + esc(ex.before_pred) + '</span> &rarr; After: <span class="' + (ok ? "ok-txt" : "warn-txt") + '">' + esc(ex.after_pred) + '</span> (' + Math.round((ex.after_conf || 0) * 100) + '%)</div>'
-          + '<div class="proof-meta">Target: ' + esc(ex.teacher_label) + ' · ' + esc(ex.after_ms) + ' ms</div>'
-          + '<div class="proof-meta">' + esc(ex.teacher_reason || "") + '</div>'
-          + '</div></div>';
-      }).join("");
-    }
+      const gs = d.grade_state || {};
+      const ts = d.train_state || {};
+      el("gradeBtn").disabled = !!gs.running || (d.episode_count || 0) === 0;
+      el("trainBtn").disabled = !!ts.running || !d.torch_available || (d.graded_count || 0) < 12;
 
-    async function pollDistill() {
-      try {
-        const d = await api("./api/distill/status");
-        el("dtEpisodes").textContent = String(d.episode_count || 0);
-        el("dtGraded").textContent = String(d.graded_count || 0);
-        el("dtDevice").textContent = String(d.device || "—").toUpperCase();
-        const meta = d.student_meta || null;
-        el("dtLatency").textContent = meta && typeof meta.inference_ms === "number" ? (meta.inference_ms.toFixed(1) + " ms") : "—";
-        el("dtBaseAcc").textContent = meta && typeof meta.baseline_val_acc === "number" ? ((meta.baseline_val_acc * 100).toFixed(0) + "%") : "—";
-        el("dtBestAcc").textContent = meta && typeof meta.best_val_acc === "number" ? ((meta.best_val_acc * 100).toFixed(0) + "%") : "—";
-
-        const gs = d.grade_state || {};
-        const ts = d.train_state || {};
-        el("gradeBtn").disabled = !!gs.running || (d.episode_count || 0) === 0;
-        el("trainBtn").disabled = !!ts.running || !d.torch_available || (d.graded_count || 0) < 12;
-
-        const progWrap = el("gradeProgWrap");
-        const box = el("distillLine");
-        if (gs.running) {
-          progWrap.style.display = "block";
-          const pct = gs.total > 0 ? Math.min(100, Math.round((gs.done / gs.total) * 100)) : 0;
-          el("gradeProgFill").style.width = pct + "%";
-          box.style.display = "block";
-          box.textContent = "Grading " + gs.done + "/" + gs.total + " (Teacher: " + gs.teacher_calls + ", Clean: " + gs.fast_kept + ", Errors: " + gs.errors + ")";
-        } else if (ts.running) {
-          progWrap.style.display = "block";
-          const pct = ts.total_epochs > 0 ? Math.min(100, Math.round((ts.epoch / ts.total_epochs) * 100)) : 0;
-          el("gradeProgFill").style.width = pct + "%";
-          box.style.display = "block";
-          box.textContent = "Training epoch " + ts.epoch + "/" + ts.total_epochs + " · Val Acc: " + ((ts.val_acc || 0) * 100).toFixed(0) + "%";
-          renderTrainChart(ts.history || []);
-        } else {
-          progWrap.style.display = "none";
-          if (gs.error || ts.error) {
-            box.style.display = "block";
-            box.textContent = gs.error || ts.error;
-          } else if (meta && Array.isArray(meta.history) && meta.history.length > 0) {
-            renderTrainChart(meta.history);
-            renderLearnedGallery(meta.eval_examples || []);
-            box.style.display = "none";
-          } else if (!d.torch_available) {
-            box.style.display = "block";
-            box.textContent = "Install torch and torchvision to enable student training.";
-          } else {
-            box.style.display = "none";
+      const progWrap = el("gradeProgWrap");
+      const box = el("distillLine");
+      if (gs.running) {
+        progWrap.style.display = "block";
+        el("gradeProgFill").style.width = (gs.total > 0 ? Math.min(100, Math.round((gs.done / gs.total) * 100)) : 0) + "%";
+        box.style.display = "block";
+        box.textContent = "Grading " + gs.done + "/" + gs.total + " (Teacher: " + gs.teacher_calls + ", Clean: " + gs.fast_kept + ")";
+      } else if (ts.running) {
+        progWrap.style.display = "block";
+        el("gradeProgFill").style.width = (ts.total_epochs > 0 ? Math.min(100, Math.round((ts.epoch / ts.total_epochs) * 100)) : 0) + "%";
+        box.style.display = "block";
+        box.textContent = "Training epoch " + ts.epoch + "/" + ts.total_epochs + " · Val Acc: " + ((ts.val_acc || 0) * 100).toFixed(0) + "%";
+        renderTrainChart(ts.history || []);
+      } else {
+        progWrap.style.display = "none";
+        if (gs.error || ts.error) { box.style.display = "block"; box.textContent = gs.error || ts.error; }
+        else if (meta && Array.isArray(meta.history) && meta.history.length > 0) {
+          renderTrainChart(meta.history);
+          const list = (meta.eval_examples || []).filter((e) => e.flipped_to_correct).slice(0, 3);
+          el("learnedHead").style.display = list.length ? "flex" : "none";
+          el("learnedCount").textContent = list.length ? (list.length + " shown") : "";
+          const lKey = list.map((e) => e.frame + ":" + e.after_pred).join("|");
+          if (lKey !== lastLearnedKey) {
+            lastLearnedKey = lKey;
+            el("learnedGallery").innerHTML = list.map((ex) => {
+              const url = ex.frame ? ("./api/episodes/frame/" + encodeURIComponent(ex.frame)) : "";
+              return '<div class="proof-card">'
+                + (url ? '<img src="' + esc(url) + '" alt="Learned frame" loading="lazy" />' : "")
+                + '<div class="proof-body"><div>Before: <span class="bad-txt">' + esc(ex.before_pred) + '</span> &rarr; After: <span class="ok-txt">' + esc(ex.after_pred) + '</span></div>'
+                + '<div class="proof-meta">Target: ' + esc(ex.teacher_label) + ' · ' + esc(ex.after_ms) + ' ms</div></div></div>';
+            }).join("");
           }
-        }
-      } catch (e) {}
-    }
-
-    async function pollGallery() {
-      try {
-        const g = await api("./api/distill/graded?limit=6");
-        renderGradedGallery(g.graded || []);
-      } catch (e) {}
-    }
-
-    async function pollBenchmark() {
-      try {
-        const r = await api("./api/benchmark/latest");
-        const bm = r.benchmark || {};
-        if (bm.before) {
-          el("bmBeforeMs").textContent = (bm.before.p50_ms || 0) + " ms";
-          el("bmBeforeMeta").textContent = bm.before.rescues + " rescues · " + bm.before.duration_sec + "s";
-        }
-        if (bm.after) {
-          el("bmAfterMs").textContent = (bm.after.p50_ms || 0) + " ms";
-          el("bmAfterMeta").textContent = bm.after.rescues + " rescues · " + bm.after.duration_sec + "s";
-        }
-      } catch (e) {}
-    }
-
-    async function runTimedBenchmark(phase, mode, seconds) {
-      if (benchRunning) return;
-      benchRunning = true;
-      el("runBeforeBtn").disabled = true;
-      el("runAfterBtn").disabled = true;
-      const startRes = await api("./api/mode", { mode });
-      if (!startRes.ok) {
-        el("bmTimer").textContent = startRes.error || "Could not start run.";
-        benchRunning = false;
-        el("runBeforeBtn").disabled = false;
-        el("runAfterBtn").disabled = !studentReady;
-        return;
+          box.style.display = "none";
+        } else { box.style.display = "none"; }
       }
-      const decs = [];
-      let rescues0 = 0;
-      try { rescues0 = (await api("./api/status")).collision_count || 0; } catch (e) {}
-      const t0 = Date.now();
-      const timer = setInterval(async () => {
-        const rem = Math.max(0, Math.ceil(seconds - (Date.now() - t0) / 1000));
-        el("bmTimer").textContent = phase.toUpperCase() + ": " + rem + "s left";
-        try {
-          const s = await api("./api/status");
-          if (s.last_decision_ms > 0) decs.push(s.last_decision_ms);
-        } catch (e) {}
-        if (rem <= 0) {
-          clearInterval(timer);
-          await api("./api/estop", {});
-          const endS = await api("./api/status");
-          decs.sort((a, b) => a - b);
-          const p50 = decs.length ? decs[Math.floor(decs.length / 2)] : 0;
-          await api("./api/benchmark/record", {
-            phase,
-            data: {
-              mode,
-              duration_sec: seconds,
-              p50_ms: p50,
-              rescues: Math.max(0, (endS.collision_count || 0) - rescues0),
-            },
-          });
-          el("bmTimer").textContent = "Saved " + phase + " (" + p50 + " ms)";
-          benchRunning = false;
-          el("runBeforeBtn").disabled = false;
-          el("runAfterBtn").disabled = !studentReady;
-          pollBenchmark();
-          pollStatus();
-        }
-      }, 500);
+
+      const items = g.graded || [];
+      el("galleryCount").textContent = items.length ? (items.length + " shown") : "No graded frames yet";
+      const gKey = items.map((i) => i.frame + ":" + i.label).join("|");
+      if (gKey !== lastGradedKey) {
+        lastGradedKey = gKey;
+        el("gradedGallery").innerHTML = items.slice(0, 6).map((it) => {
+          const lblCls = it.orig_action !== it.label ? "ok-txt" : "warn-txt";
+          return '<div class="proof-card">'
+            + (it.frame_url ? '<img src="' + esc(it.frame_url) + '" alt="Graded frame" loading="lazy" />' : "")
+            + '<div class="proof-body"><div>Rover: <strong>' + esc(it.orig_action) + '</strong> &rarr; Teacher: <span class="' + lblCls + '">' + esc(it.label) + '</span></div>'
+            + '<div class="proof-meta">Sonar ' + (it.sonar_cm != null ? esc(it.sonar_cm) + " cm" : "—") + '</div></div></div>';
+        }).join("");
+      }
+
+      const bm = bmRes.benchmark || {};
+      if (bm.before) { el("bmBeforeMs").textContent = (bm.before.p50_ms || 0) + " ms"; el("bmBeforeMeta").textContent = bm.before.rescues + " rescues · " + bm.before.duration_sec + "s"; }
+      if (bm.after) { el("bmAfterMs").textContent = (bm.after.p50_ms || 0) + " ms"; el("bmAfterMeta").textContent = bm.after.rescues + " rescues · " + bm.after.duration_sec + "s"; }
+
+      if (el("tinymlDetails").open) {
+        const t = await api("./api/tinyml/status");
+        const busy = Boolean(t.distilling || t.running);
+        const elegoo = Boolean(t.elegoo_connected);
+        el("tinymlDistillBtn").disabled = busy || (Number(t.graded_count) || 0) < 10;
+        el("tinymlBenchBtn").disabled = busy || !elegoo;
+        el("tmlRunUntrainedBtn").disabled = busy || !elegoo;
+        el("tmlRunTrainedBtn").disabled = busy || !elegoo;
+        el("tmlPhaseBadge").textContent = t.phase || "Idle";
+        el("tmlRunStatus").textContent = t.phase || "Idle";
+        el("tmlActiveMode").textContent = t.mode || "—";
+        const tb = t.benchmark || {};
+        if (tb.weights_kb != null) el("tmlWeights").textContent = Number(tb.weights_kb).toFixed(1) + " KB";
+        if (tb.int8_val_acc != null) el("tmlValAcc").textContent = (Number(tb.int8_val_acc) * 100).toFixed(1) + "%";
+        const cb = t.chip_benchmark || {};
+        if (cb.avg_cnn_ms != null) el("tmlCnnMs").textContent = Number(cb.avg_cnn_ms).toFixed(1) + " ms";
+        if (cb.avg_total_ms != null) el("tmlTotalMs").textContent = Number(cb.avg_total_ms).toFixed(0) + " ms";
+        if (tmlWasBusy && !busy && elegoo) el("liveFeed").src = "./api/frame.jpg?t=" + Date.now();
+        tmlWasBusy = busy;
+      }
     }
 
-    el("estopBtn").addEventListener("click", async () => { await api("./api/estop", {}); pollStatus(); });
+    function pollActiveTab(force) {
+      if (document.hidden && !force) return;
+      if (activeTab === "patrol") withLock("patrol", pollPatrolAndMap);
+      else if (activeTab === "dual") withLock("dual", pollDualBrain);
+      else if (activeTab === "mission") withLock("mission", pollMission);
+      else if (activeTab === "train") withLock("train", pollTrainAndTinyML);
+    }
+
+    // --- Event wiring ---
+    el("estopBtn").addEventListener("click", async () => { await api("./api/estop", {}); withLock("status", pollStatus); });
     el("switchDriverBtn").addEventListener("click", async () => {
       const driver = el("driverSelect").value;
-      const elegoo_host = el("elegooHost").value.trim() || "192.168.4.1";
+      const elegoo_host = el("elegooHost").value.trim() || "ramdeck-rover.local";
       el("switchDriverBtn").disabled = true;
       await api("./api/driver", { driver, elegoo_host });
       el("switchDriverBtn").disabled = false;
-      el("liveFeed").src = "./api/stream.mjpg?t=" + Date.now();
-      pollStatus();
+      hostSynced = false;
+      el("liveFeed").src = "./api/frame.jpg?t=" + Date.now();
+      withLock("status", pollStatus);
     });
 
     document.querySelectorAll(".mode-btn").forEach((b) => {
       b.addEventListener("click", async () => {
         await api("./api/mode", { mode: b.dataset.mode, simultaneous_grade: el("simGradeChk").checked });
-        pollStatus();
+        withLock("status", pollStatus);
       });
     });
-    el("simGradeChk").addEventListener("change", async () => {
-      await api("./api/config", { simultaneous_grade: el("simGradeChk").checked });
-    });
 
-    async function sendDrive(action) { await api("./api/cmd", { action }); pollStatus(); }
+    async function sendDrive(action) { await api("./api/cmd", { action }); withLock("status", pollStatus); }
     document.querySelectorAll("[data-cmd]").forEach((b) => b.addEventListener("click", () => sendDrive(b.dataset.cmd)));
     document.querySelectorAll("[data-pan]").forEach((b) => b.addEventListener("click", async () => {
       await api("./api/pan", { pan_deg: Number(b.dataset.pan) });
-      pollStatus();
+      withLock("status", pollStatus);
     }));
+
+    window.addEventListener("keydown", (ev) => {
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+      const k = ev.key.toLowerCase();
+      if (k === " ") { ev.preventDefault(); api("./api/estop", {}).then(() => withLock("status", pollStatus)); }
+      else if (k === "w" || ev.key === "ArrowUp") { ev.preventDefault(); sendDrive("forward"); }
+      else if (k === "s" || ev.key === "ArrowDown") { ev.preventDefault(); sendDrive("backward"); }
+      else if (k === "a" || ev.key === "ArrowLeft") { ev.preventDefault(); sendDrive("left"); }
+      else if (k === "d" || ev.key === "ArrowRight") { ev.preventDefault(); sendDrive("right"); }
+    });
+
+    el("simGradeChk").addEventListener("change", async () => {
+      await api("./api/config", { simultaneous_grade: el("simGradeChk").checked });
+      el("distillLine").style.display = "block";
+      el("distillLine").textContent = el("simGradeChk").checked ? "Simultaneous grading enabled." : "Simultaneous grading disabled.";
+    });
 
     el("saveCalBtn").addEventListener("click", async () => {
       await api("./api/calibration", {
@@ -1089,510 +1804,179 @@
         speed_cap: Number(el("speedCap").value),
         pulse_ms: Number(el("pulseMs").value),
       });
-      pollStatus();
+      el("calToast").textContent = "Saved!";
+      setTimeout(() => { el("calToast").textContent = ""; }, 2000);
+      withLock("status", pollStatus);
     });
 
-    async function runOnboard(runManeuvers) {
+    async function runSanity(testServo) {
       const box = el("sanityLine");
       box.style.display = "block";
-      box.textContent = runManeuvers ? "Running sensors, pan sweep, and basic maneuvers..." : "Checking hardware...";
-      const r = await api("./api/onboard/test", { run_maneuvers: runManeuvers, speed: Math.min(110, Number(el("speedCap").value) || 100), duration_ms: 200 });
+      box.textContent = testServo ? "Sweeping camera pan servo & reading L/C/R sonar..." : "Checking control, camera, and sonar...";
+      const r = await api("./api/sanity-check", { test_servo: testServo, test_motors: false });
       const sc = r.servo_scan || {};
-      const mTxt = (r.maneuvers || []).map((m) => m.action + ":" + (m.skipped ? "skip" : (m.ok ? "ok" : "fail"))).join(" ");
       box.textContent = "Control: " + (r.tcp_connected ? "OK" : "Offline")
         + " | Cam: " + (r.camera_frame_bytes || 0) + " B"
         + " | Sonar: " + (r.sonar_cm ?? "—") + " cm"
-        + " | Sweep L/C/R: " + (sc.left_cm ?? "—") + "/" + (sc.center_cm ?? "—") + "/" + (sc.right_cm ?? "—")
-        + (mTxt ? (" | " + mTxt) : "");
-      pollStatus();
+        + (testServo ? (" | Sweep L/C/R: " + (sc.left_cm ?? "—") + "/" + (sc.center_cm ?? "—") + "/" + (sc.right_cm ?? "—") + " cm") : "");
+      withLock("status", pollStatus);
     }
-    el("sanityBtn").addEventListener("click", () => runOnboard(false));
-    el("servoBtn").addEventListener("click", () => runOnboard(false));
-    el("maneuverBtn").addEventListener("click", () => runOnboard(true));
+    el("sanityBtn").addEventListener("click", () => runSanity(false));
+    el("servoBtn").addEventListener("click", () => runSanity(true));
+    el("maneuverBtn").addEventListener("click", async () => {
+      const box = el("sanityLine");
+      box.style.display = "block";
+      box.textContent = "Running bounded sensor + maneuver test...";
+      const r = await api("./api/onboard/test", { run_maneuvers: true, speed: Math.min(110, Number(el("speedCap").value) || 100), duration_ms: 200 });
+      const mTxt = (r.maneuvers || []).map((m) => m.action + ":" + (m.skipped ? "skip" : (m.ok ? "ok" : "fail"))).join(" ");
+      box.textContent = "Sonar: " + (r.sonar_cm ?? "—") + " cm | " + (mTxt || "Done");
+      withLock("status", pollStatus);
+    });
+
+    el("patrolBtn").addEventListener("click", async () => {
+      const q = el("patrolPrompt").value.trim();
+      const box = el("patrolLine");
+      if (!q) { el("patrolPrompt").focus(); box.style.display = "block"; box.textContent = "Enter a patrol question first."; return; }
+      box.style.display = "block"; box.textContent = "Checking frame..."; el("patrolBtn").disabled = true;
+      try {
+        const r = await api("./api/patrol/run", { prompt: q, save_to_kb: el("saveKbChk").checked });
+        if (r.ok) {
+          box.innerHTML = '<span class="' + (r.verdict === "ALERT" ? "bad-txt" : "ok-txt") + '">' + esc(r.verdict) + '</span> · '
+            + esc(r.summary) + (r.kb_saved ? " (Saved to Knowledge Vault)" : "") + " · " + esc(r.latency_ms) + " ms";
+        } else { box.textContent = r.error || "Check failed."; }
+      } finally { el("patrolBtn").disabled = false; }
+    });
+    el("patrolSweepBtn").addEventListener("click", async () => {
+      el("patrolSweepLine").style.display = "block"; el("patrolSweepLine").textContent = "Starting 4-sector 360° patrol...";
+      el("patrolSweepBtn").disabled = true;
+      const r = await api("./api/patrol/sweep", { sectors: 4, save_to_kb: el("saveKbChk").checked });
+      if (!r.ok) { el("patrolSweepLine").textContent = r.error || "Could not start patrol."; el("patrolSweepBtn").disabled = false; }
+      withLock("patrol", pollPatrolAndMap);
+    });
+    el("mapBuildBtn").addEventListener("click", async () => {
+      el("mapBuildBtn").disabled = true; el("mapStatusTxt").textContent = "Starting 6-sector map scan...";
+      const r = await api("./api/map/build", { sectors: 6, save_to_kb: el("saveKbChk").checked });
+      if (!r.ok) { el("mapStatusTxt").textContent = r.error || "Could not start map scan."; el("mapBuildBtn").disabled = false; }
+      withLock("patrol", pollPatrolAndMap);
+    });
+    el("routeStartBtn").addEventListener("click", async () => {
+      const stops = el("routeStopsInput").value.split(",").map((s) => s.trim()).filter(Boolean);
+      if (!stops.length) { el("routeLine").style.display = "block"; el("routeLine").textContent = "Tap a mapped target chip or enter stop names."; el("routeStopsInput").focus(); return; }
+      el("routeStartBtn").disabled = true; el("routeLine").style.display = "block"; el("routeLine").textContent = "Starting " + stops.length + "-stop route...";
+      const r = await api("./api/route/start", { stops, max_steps_per_stop: 16, stop_cm: 48, save_to_kb: el("saveKbChk").checked });
+      if (!r.ok) { el("routeLine").textContent = r.error || "Could not start route."; el("routeStartBtn").disabled = false; }
+      withLock("patrol", pollPatrolAndMap);
+    });
+    el("routeStopBtn").addEventListener("click", async () => { await api("./api/route/stop", {}); withLock("patrol", pollPatrolAndMap); });
+
+    async function triggerDualBrain(mode) {
+      const goal = el("dbGoalInput").value.trim() || "Navigate smoothly around boxes to the green Limes box";
+      el("dbVlmBtn").disabled = true; el("dbDualBtn").disabled = true;
+      const r = await api("./api/dual_brain/start", { mode, goal, max_seconds: 60, stop_cm: 52 });
+      if (!r.ok) { el("dbLine").style.display = "block"; el("dbLine").textContent = r.error || "Could not start run."; }
+      withLock("dual", pollDualBrain);
+    }
+    el("dbVlmBtn").addEventListener("click", () => triggerDualBrain("vlm_only"));
+    el("dbDualBtn").addEventListener("click", () => triggerDualBrain("dual_brain"));
+    el("dbStopBtn").addEventListener("click", async () => { await api("./api/dual_brain/stop", {}); withLock("dual", pollDualBrain); });
+
+    document.querySelectorAll(".msn-chip").forEach((btn) => btn.addEventListener("click", () => { el("msnPrompt").value = btn.dataset.prompt || ""; }));
+    el("msnPlanBtn").addEventListener("click", async () => {
+      el("msnLine").style.display = "block"; el("msnLine").textContent = "Decomposing mission on RAMDeck Hub...";
+      const r = await api("./api/mission/plan", { prompt: el("msnPrompt").value.trim() });
+      if (!r.ok) { el("msnLine").textContent = r.error || "Could not plan mission."; return; }
+      el("msnLine").textContent = "Plan ready (" + (r.steps || []).length + " steps).";
+      lastMsnKey = ""; renderMissionTimeline(r.steps || []);
+    });
+    el("msnRunBtn").addEventListener("click", async () => {
+      el("msnRunBtn").disabled = true; el("msnLine").style.display = "block"; el("msnLine").textContent = "Planning & starting mission...";
+      const r = await api("./api/mission/execute", { prompt: el("msnPrompt").value.trim(), auto_plan: true });
+      if (!r.ok) { el("msnLine").textContent = r.error || "Could not start mission."; el("msnRunBtn").disabled = false; }
+      withLock("mission", pollMission);
+    });
+    el("msnStopBtn").addEventListener("click", async () => { await api("./api/mission/stop", {}); withLock("mission", pollMission); });
 
     el("gradeBtn").addEventListener("click", async () => {
       const r = await api("./api/distill/grade", { grade_all: el("gradeAllChk").checked, max_frames: 400 });
       if (!r.ok) { el("distillLine").style.display = "block"; el("distillLine").textContent = r.error || "Could not start grading."; }
-      pollDistill();
+      withLock("train", pollTrainAndTinyML);
     });
     el("trainBtn").addEventListener("click", async () => {
       const r = await api("./api/distill/train", { epochs: 20 });
       if (!r.ok) { el("distillLine").style.display = "block"; el("distillLine").textContent = r.error || "Could not start training."; }
-      pollDistill();
+      withLock("train", pollTrainAndTinyML);
     });
     el("clearEpBtn").addEventListener("click", async () => {
       if (!confirm("Clear all collected rover frames and graded labels?")) return;
-      await api("./api/episodes/clear", {});
-      lastGradedKey = "";
-      pollStatus();
-      pollDistill();
-      pollGallery();
+      await api("./api/episodes/clear", {}); lastGradedKey = ""; lastLearnedKey = "";
+      withLock("status", pollStatus); withLock("train", pollTrainAndTinyML);
     });
-
+    async function runTimedBenchmark(phase, mode, seconds) {
+      if (benchRunning) return;
+      benchRunning = true; el("runBeforeBtn").disabled = true; el("runAfterBtn").disabled = true;
+      const startRes = await api("./api/mode", { mode });
+      if (!startRes.ok) { el("bmTimer").textContent = startRes.error || "Failed"; benchRunning = false; el("runBeforeBtn").disabled = false; el("runAfterBtn").disabled = !studentReady; return; }
+      const decs = []; let r0 = 0; try { r0 = (await api("./api/status")).collision_count || 0; } catch (e) { }
+      const t0 = Date.now();
+      const iv = setInterval(async () => {
+        const rem = Math.max(0, Math.ceil(seconds - (Date.now() - t0) / 1000));
+        el("bmTimer").textContent = phase.toUpperCase() + ": " + rem + "s left";
+        try { const s = await api("./api/status"); if (s.last_decision_ms > 0) decs.push(s.last_decision_ms); } catch (e) { }
+        if (rem <= 0) {
+          clearInterval(iv); await api("./api/estop", {});
+          const endS = await api("./api/status"); decs.sort((a, b) => a - b);
+          const p50 = decs.length ? decs[Math.floor(decs.length / 2)] : 0;
+          await api("./api/benchmark/record", { phase, data: { mode, duration_sec: seconds, p50_ms: p50, rescues: Math.max(0, (endS.collision_count || 0) - r0) } });
+          el("bmTimer").textContent = "Saved " + phase + " (" + p50 + " ms)";
+          benchRunning = false; el("runBeforeBtn").disabled = false; el("runAfterBtn").disabled = !studentReady;
+          withLock("train", pollTrainAndTinyML);
+        }
+      }, 600);
+    }
     el("runBeforeBtn").addEventListener("click", () => runTimedBenchmark("before", "ai_drive", 30));
     el("runAfterBtn").addEventListener("click", () => runTimedBenchmark("after", "student_drive", 30));
 
-    el("patrolBtn").addEventListener("click", async () => {
-      const promptInput = el("patrolPrompt");
-      const q = promptInput.value.trim();
-      const box = el("patrolLine");
-      if (!q) {
-        promptInput.focus();
-        box.style.display = "block";
-        box.textContent = "Enter a question for the rover to check first.";
-        return;
-      }
-      box.style.display = "block";
-      box.textContent = "Checking camera frame...";
-      el("patrolBtn").disabled = true;
-      try {
-        const r = await api("./api/patrol/run", { prompt: q, save_to_kb: el("saveKbChk").checked });
-        if (r.ok) {
-          const cls = r.verdict === "ALERT" ? "bad-txt" : "ok-txt";
-          box.innerHTML = '<span class="' + cls + '">' + esc(r.verdict) + '</span> · ' + esc(r.summary)
-            + (r.kb_saved ? " (Saved to Knowledge Vault)" : "")
-            + " · " + esc(r.latency_ms) + " ms";
-        } else {
-          box.textContent = r.error || "Check failed.";
-        }
-      } finally {
-        el("patrolBtn").disabled = false;
-      }
-    });
-
-    window.addEventListener("keydown", (ev) => {
-      if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
-      const k = ev.key.toLowerCase();
-      if (k === " ") { ev.preventDefault(); api("./api/estop", {}).then(pollStatus); }
-      else if (k === "w") sendDrive("forward");
-      else if (k === "s") sendDrive("backward");
-      else if (k === "a") sendDrive("left");
-      else if (k === "d") sendDrive("right");
-    });
-
-    async function pollTinyML() {
-      try {
-        const r = await api("./api/tinyml/status");
-        const busy = Boolean(r.distilling || r.running);
-        const elegoo = Boolean(r.elegoo_connected);
-        const canDistill = !busy && (Number(r.graded_count) || 0) >= 10;
-        const canChip = !busy && elegoo;
-
-        el("tinymlDistillBtn").disabled = !canDistill;
-        el("tinymlDistillBtn").title = canDistill ? "" : (busy ? "Job in progress" : "Grade at least 10 frames first");
-        el("tinymlBenchBtn").disabled = !canChip;
-        el("tinymlBenchBtn").title = canChip ? "" : (busy ? "Job in progress" : "Connect the ELEGOO V4.0 car first");
-        el("tmlRunUntrainedBtn").disabled = !canChip;
-        el("tmlRunUntrainedBtn").title = canChip ? "" : (busy ? "Job in progress" : "Connect the ELEGOO V4.0 car first");
-        el("tmlRunTrainedBtn").disabled = !canChip;
-        el("tmlRunTrainedBtn").title = canChip ? "" : (busy ? "Job in progress" : "Connect the ELEGOO V4.0 car first");
-
-        const phaseMap = {
-          idle: "Idle",
-          distilling: "Distilling…",
-          benchmarking: "Benchmarking…",
-          starting: "Starting…",
-          driving_offline: "Wi-Fi OFF…",
-          driving_onchip: "Driving…",
-          reconnecting: "Reconnecting…",
-        };
-        const phaseTxt = phaseMap[r.phase] || r.phase || "Idle";
-        el("tmlPhaseBadge").textContent = phaseTxt;
-        el("tmlRunStatus").textContent = phaseTxt;
-        el("tmlActiveMode").textContent = r.mode ? r.mode.toUpperCase() : "—";
-
-        const bm = r.benchmark;
-        if (bm) {
-          el("tmlWeights").textContent = bm.weights_kb != null ? (Number(bm.weights_kb).toFixed(1) + " KB") : "—";
-          el("tmlValAcc").textContent = bm.int8_val_acc != null ? (Math.round(Number(bm.int8_val_acc) * 100) + "%") : "—";
-        }
-        const cb = r.chip_benchmark;
-        if (cb && cb.ok) {
-          el("tmlWeights").textContent = cb.weights_kb != null ? (Number(cb.weights_kb).toFixed(1) + " KB") : el("tmlWeights").textContent;
-          el("tmlCnnMs").textContent = cb.avg_cnn_ms != null ? (Number(cb.avg_cnn_ms).toFixed(1) + " ms") : "—";
-          el("tmlTotalMs").textContent = cb.avg_total_ms != null ? (Number(cb.avg_total_ms).toFixed(0) + " ms") : "—";
-        }
-        const runs = r.runs || {};
-        if (runs.untrained) {
-          const u = runs.untrained;
-          el("tmlBeforeStat").textContent = (u.steps_count || 0) + " steps";
-          el("tmlBeforeMeta").textContent = (u.rescues || 0) + " stops · " + ((u.duration_ms || 0) / 1000).toFixed(1) + "s";
-        }
-        if (runs.trained) {
-          const t = runs.trained;
-          el("tmlAfterStat").textContent = (t.steps_count || 0) + " steps";
-          el("tmlAfterMeta").textContent = (t.rescues || 0) + " rescues · " + ((t.duration_ms || 0) / 1000).toFixed(1) + "s";
-        }
-
-        const line = el("tinymlLine");
-        if (r.error) {
-          line.style.display = "block";
-          line.textContent = r.error;
-        } else if (busy) {
-          line.style.display = "block";
-          line.textContent = phaseTxt + (r.mode ? (" (" + r.mode + ")") : "");
-        }
-        if (tmlWasBusy && !busy && elegoo) {
-          el("liveFeed").src = "./api/stream.mjpg?t=" + Date.now();
-        }
-        tmlWasBusy = busy;
-      } catch (e) {}
-    }
-
+    el("tinymlDetails").addEventListener("toggle", () => { if (el("tinymlDetails").open) withLock("train", pollTrainAndTinyML); });
     el("tinymlDistillBtn").addEventListener("click", async () => {
-      const line = el("tinymlLine");
-      line.style.display = "block";
-      line.textContent = "Distilling INT8 on-chip brain...";
+      el("tinymlLine").style.display = "block"; el("tinymlLine").textContent = "Distilling INT8 on-chip brain...";
       const r = await api("./api/tinyml/distill", { epochs: 60, lr: 0.002 });
-      if (!r.ok) line.textContent = r.error || "Could not start distillation.";
-      pollTinyML();
+      if (!r.ok) el("tinymlLine").textContent = r.error || "Could not start distillation.";
+      withLock("train", pollTrainAndTinyML);
     });
-
     el("tinymlBenchBtn").addEventListener("click", async () => {
-      const line = el("tinymlLine");
-      line.style.display = "block";
-      line.textContent = "Benchmarking ESP32-S3 chip (5 live frames)...";
+      el("tinymlLine").style.display = "block"; el("tinymlLine").textContent = "Benchmarking ESP32-S3 chip...";
       el("tinymlBenchBtn").disabled = true;
       const r = await api("./api/tinyml/benchmark", {});
-      if (r.ok) {
-        line.textContent = "On-chip: CNN " + Number(r.avg_cnn_ms).toFixed(1) + " ms · Decode " + Number(r.avg_decode_ms).toFixed(1) + " ms · Total " + Number(r.avg_total_ms).toFixed(0) + " ms";
-      } else {
-        line.textContent = r.error || "Benchmark failed.";
-      }
-      pollTinyML();
+      el("tinymlLine").textContent = r.ok ? ("CNN " + Number(r.avg_cnn_ms).toFixed(1) + " ms · Total " + Number(r.avg_total_ms).toFixed(0) + " ms") : (r.error || "Failed");
+      withLock("train", pollTrainAndTinyML);
     });
-
-    async function triggerOnchipRun(mode) {
-      const line = el("tinymlLine");
-      line.style.display = "block";
-      line.textContent = "Starting 20s " + mode + " run (Wi-Fi OFF)...";
+    async function triggerOnchip(mode) {
+      el("tinymlLine").style.display = "block"; el("tinymlLine").textContent = "Starting 20s " + mode + " run (Wi-Fi OFF)...";
       const r = await api("./api/tinyml/run", { mode, seconds: 20, wifi_off: true });
-      if (!r.ok) line.textContent = r.error || "Could not start on-chip run.";
-      pollTinyML();
+      if (!r.ok) el("tinymlLine").textContent = r.error || "Could not start run.";
+      withLock("train", pollTrainAndTinyML);
     }
-    el("tmlRunUntrainedBtn").addEventListener("click", () => triggerOnchipRun("untrained"));
-    el("tmlRunTrainedBtn").addEventListener("click", () => triggerOnchipRun("trained"));
+    el("tmlRunUntrainedBtn").addEventListener("click", () => triggerOnchip("untrained"));
+    el("tmlRunTrainedBtn").addEventListener("click", () => triggerOnchip("trained"));
 
-    async function pollPatrolSweep() {
-      try {
-        const r = await api("./api/patrol/sweep/status");
-        const running = Boolean(r.running);
-        const btn = el("patrolSweepBtn");
-        btn.disabled = running;
-        btn.title = running ? "360° patrol in progress" : "";
-        const line = el("patrolSweepLine");
-        if (r.error) {
-          line.style.display = "block";
-          line.textContent = r.error;
-        } else if (running) {
-          line.style.display = "block";
-          line.textContent = "Inspecting sector " + (r.sector || 1) + "/" + (r.total_sectors || 4) + "...";
-        } else if ((r.sectors || []).length > 0 && r.overall_verdict) {
-          line.style.display = "block";
-          const cls = r.overall_verdict === "ALERT" ? "bad-txt" : "ok-txt";
-          line.innerHTML = '<span class="' + cls + '">' + esc(r.overall_verdict) + '</span> · '
-            + esc(r.alert_count || 0) + "/" + esc((r.sectors || []).length) + " flagged"
-            + (r.kb_saved ? (" · Saved to Knowledge Vault" + (r.kb_chunks ? (" (" + esc(r.kb_chunks) + " chunks)") : "")) : "");
-        }
-        const sectors = r.sectors || [];
-        const key = sectors.map((s) => s.sector + ":" + s.verdict + ":" + s.frame_url).join("|");
-        if (key !== lastPatrolKey) {
-          lastPatrolKey = key;
-          const grid = el("patrolSweepGrid");
-          grid.innerHTML = sectors.map((s) => {
-            const cls = s.verdict === "ALERT" ? "bad-txt" : "ok-txt";
-            return '<div class="proof-card">'
-              + '<img src="' + esc(s.frame_url) + '" alt="Sector ' + esc(s.sector) + '" />'
-              + '<div class="proof-body">'
-              + '<strong>S' + esc(s.sector) + ' · ' + esc(s.approx_deg) + '° · <span class="' + cls + '">' + esc(s.verdict) + '</span></strong>'
-              + '<div class="proof-meta">Sonar: ' + esc(s.sonar_cm ?? "—") + ' cm</div>'
-              + '<div>' + esc(s.summary) + '</div>'
-              + '</div></div>';
-          }).join("");
-        }
-      } catch (e) {}
-    }
-
-    el("patrolSweepBtn").addEventListener("click", async () => {
-      const line = el("patrolSweepLine");
-      line.style.display = "block";
-      line.textContent = "Starting 4-sector 360° patrol...";
-      el("patrolSweepBtn").disabled = true;
-      const r = await api("./api/patrol/sweep", { sectors: 4, save_to_kb: el("saveKbChk").checked });
-      if (!r.ok) {
-        line.textContent = r.error || "Could not start patrol.";
-        el("patrolSweepBtn").disabled = false;
-      }
-      pollPatrolSweep();
-    });
-
-    let lastMapKey = "";
-    let lastRouteKey = "";
-
-    function drawPolarMap(landmarks, activeHeadingDeg) {
-      const c = el("polarMapCanvas");
-      if (!c) return;
-      const ctx = c.getContext("2d");
-      const w = c.width, h = c.height;
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = "#0a1120";
-      ctx.fillRect(0, 0, w, h);
-      const cx = w / 2, cy = h / 2 + 4;
-      const maxR = Math.min(w, h) * 0.42;
-      [0.33, 0.66, 1.0].forEach((f, idx) => {
-        ctx.beginPath();
-        ctx.arc(cx, cy, maxR * f, 0, Math.PI * 2);
-        ctx.strokeStyle = "#1e2e49";
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        ctx.fillStyle = "#64748b";
-        ctx.font = "10px system-ui, sans-serif";
-        ctx.fillText(((idx + 1) * 100) + " cm", cx + 4, cy - maxR * f + 12);
-      });
-      // Heading arrow
-      const hRad = ((Number(activeHeadingDeg || 0) - 90) * Math.PI) / 180;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + Math.cos(hRad) * 24, cy + Math.sin(hRad) * 24);
-      ctx.strokeStyle = "#22c55e";
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(cx, cy, 8, 0, Math.PI * 2);
-      ctx.fillStyle = "#22c55e";
-      ctx.fill();
-      ctx.fillStyle = "#e2e8f0";
-      ctx.font = "bold 10px system-ui, sans-serif";
-      ctx.fillText("0°", cx - 5, cy - maxR - 6);
-      const catColor = { box: "#38bdf8", door: "#a78bfa", hazard: "#fb7185", furniture: "#fbbf24" };
-      const placed = [];
-      (landmarks || []).forEach((lm) => {
-        const deg = Number(lm.bearing_deg || 0);
-        const dist = Math.max(30, Math.min(300, Number(lm.approx_dist_cm || 140)));
-        const r = (dist / 300) * maxR;
-        const rad = ((deg - 90) * Math.PI) / 180;
-        const x = cx + Math.cos(rad) * r;
-        const y = cy + Math.sin(rad) * r;
-        ctx.beginPath();
-        ctx.arc(x, y, lm.label_text ? 6.5 : 4.5, 0, Math.PI * 2);
-        ctx.fillStyle = catColor[lm.category] || "#38bdf8";
-        ctx.fill();
-        const tag = String(lm.label_text || lm.name || "").slice(0, 15);
-        // Avoid crowded overlapping labels on the radar canvas
-        const tx = Math.max(8, Math.min(w - 115, x + 8));
-        const ty = Math.max(14, Math.min(h - 8, y + 4));
-        const collides = placed.some(([px, py]) => Math.abs(px - tx) < 88 && Math.abs(py - ty) < 16);
-        if (!collides || lm.label_text) {
-          placed.push([tx, ty]);
-          ctx.fillStyle = lm.label_text ? "#fde047" : "#e2e8f0";
-          ctx.font = lm.label_text ? "bold 12px system-ui, sans-serif" : "11px system-ui, sans-serif";
-          ctx.fillText(tag, tx, ty);
-        }
-      });
-    }
-
-    async function pollMapAndRoute() {
-      try {
-        const m = await api("./api/map/status");
-        const running = Boolean(m.running);
-        el("mapBuildBtn").disabled = running;
-        const lms = m.landmarks || [];
-        el("mapBadge").textContent = running
-          ? ("Scanning " + (m.sector || 0) + "/" + (m.total_sectors || 6))
-          : (lms.length > 0 ? (lms.length + " landmarks") : "No map yet");
-        el("mapStatusTxt").textContent = m.error ? m.error : (running ? "Rotating & labeling..." : (m.built_at ? "Saved locally" + (m.kb_saved ? " + Knowledge Vault" : "") : "Ready"));
-        const r = await api("./api/route/status");
-        drawPolarMap(lms, r.heading_deg || 0);
-        const mKey = lms.map((l) => (l.label_text || l.name) + "@" + l.bearing_deg).join("|");
-        if (mKey !== lastMapKey) {
-          lastMapKey = mKey;
-          el("mapChips").innerHTML = lms.slice(0, 8).map((lm) => {
-            const label = String(lm.label_text || lm.name || "").trim();
-            return '<button type="button" class="chip-btn" data-stop="' + esc(label) + '">+ ' + esc(label.slice(0, 20)) + ' (' + esc(lm.bearing_deg) + '°)</button>';
-          }).join("");
-          el("mapChips").querySelectorAll("button").forEach((btn) => {
-            btn.addEventListener("click", () => {
-              const inp = el("routeStopsInput");
-              const cur = inp.value.trim();
-              inp.value = cur ? (cur + ", " + btn.dataset.stop) : btn.dataset.stop;
-            });
-          });
-        }
-        el("routeStartBtn").disabled = Boolean(r.running);
-        const res = r.results || [];
-        const line = el("routeLine");
-        if (r.error) {
-          line.style.display = "block";
-          line.textContent = r.error;
-        } else if (res.length > 0) {
-          line.style.display = "block";
-          line.textContent = res.map((x, i) => "S" + (i + 1) + " " + x.target + ": " + String(x.status).toUpperCase()).join(" · ");
-        }
-        const rKey = res.map((x) => x.target + ":" + x.status + ":" + x.steps + ":" + x.confirm_url).join("|");
-        if (rKey !== lastRouteKey) {
-          lastRouteKey = rKey;
-          el("routeGrid").innerHTML = res.filter((x) => x.confirm_url || x.status !== "pending").map((x) => {
-            const cls = x.status === "arrived" ? "ok-txt" : (x.status === "missed" ? "bad-txt" : "");
-            const imgHtml = x.confirm_url ? ('<img src="' + esc(x.confirm_url) + '" alt="' + esc(x.target) + '" />') : "";
-            return '<div class="proof-card">' + imgHtml
-              + '<div class="proof-body"><strong>' + esc(x.target) + ' · <span class="' + cls + '">' + esc(String(x.status).toUpperCase()) + '</span></strong>'
-              + '<div class="proof-meta">' + esc(x.steps) + ' steps · Sonar ' + esc(x.sonar_cm ?? "—") + ' cm' + (x.mapped_deg != null ? (" · Map " + esc(x.mapped_deg) + "°") : "") + '</div>'
-              + (x.evidence ? ('<div>' + esc(x.evidence) + '</div>') : "")
-              + '</div></div>';
-          }).join("");
-        }
-      } catch (e) {}
-    }
-
-    el("mapBuildBtn").addEventListener("click", async () => {
-      el("mapBuildBtn").disabled = true;
-      el("mapStatusTxt").textContent = "Starting 6-sector landmark scan...";
-      const r = await api("./api/map/build", { sectors: 6, save_to_kb: el("saveKbChk").checked });
-      if (!r.ok) {
-        el("mapStatusTxt").textContent = r.error || "Could not start map scan.";
-        el("mapBuildBtn").disabled = false;
-      }
-      pollMapAndRoute();
-    });
-
-    el("routeStartBtn").addEventListener("click", async () => {
-      const stops = el("routeStopsInput").value.split(",").map((s) => s.trim()).filter(Boolean);
-      const line = el("routeLine");
-      if (stops.length === 0) {
-        line.style.display = "block";
-        line.textContent = "Enter at least one stop (or tap a mapped landmark chip above).";
-        el("routeStopsInput").focus();
+    // --- Single tab-scoped scheduler (low idle overhead, zero request pileups) ---
+    startLiveFeed();
+    withLock("status", pollStatus);
+    pollActiveTab(true);
+    let tick = 0;
+    setInterval(() => {
+      tick += 1;
+      if (document.hidden) {
+        if (tick % 3 === 0) withLock("status", pollStatus);
         return;
       }
-      el("routeStartBtn").disabled = true;
-      line.style.display = "block";
-      line.textContent = "Starting " + stops.length + "-stop route...";
-      const r = await api("./api/route/start", { stops, max_steps_per_stop: 12, stop_cm: 58, save_to_kb: el("saveKbChk").checked });
-      if (!r.ok) {
-        line.textContent = r.error || "Could not start route.";
-        el("routeStartBtn").disabled = false;
-      }
-      pollMapAndRoute();
+      withLock("status", pollStatus);
+      if (tick % 2 === 0) pollActiveTab(false);
+    }, 1500);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) { withLock("status", pollStatus); pollActiveTab(true); }
     });
-
-    el("routeStopBtn").addEventListener("click", async () => {
-      await api("./api/route/stop", {});
-      pollMapAndRoute();
-    });
-
-    async function pollDualBrain() {
-      try {
-        const d = await api("./api/dual_brain/status");
-        const running = Boolean(d.running);
-        el("dbVlmBtn").disabled = running;
-        el("dbDualBtn").disabled = running;
-        el("dbBadge").textContent = running ? (d.mode === "vlm_only" ? "Running Baseline" : "Running Dual-Brain") : (d.arrived ? "Arrived" : "Idle");
-        el("dbS1Stat").textContent = d.s1_steps ? (d.s1_latency_ms + " ms · " + d.s1_action) : "—";
-        el("dbS1Meta").textContent = (d.s1_steps || 0) + " steps · " + (d.s1_vetoes || 0) + " vetoes · " + (d.motion_continuity_pct || 0) + "% moving";
-        el("dbS2Stat").textContent = d.s2_calls ? ((d.s2_bias || "none") + " · " + d.s2_latency_ms + " ms") : "—";
-        el("dbS2Meta").textContent = (d.s2_calls || 0) + " calls · " + (d.dagger_logged || 0) + " DAgger saved";
-        const line = el("dbLine");
-        if (d.error) {
-          line.style.display = "block";
-          line.textContent = d.error;
-        } else if (running || d.s2_note) {
-          line.style.display = "block";
-          const rc = d.receipts || {};
-          const rcTxt = (rc.vlm_only && rc.dual_brain)
-            ? (" | Race: Slow " + rc.vlm_only.motion_continuity_pct + "% vs Dual " + rc.dual_brain.motion_continuity_pct + "% moving")
-            : "";
-          line.textContent = (d.s2_note || "Running...") + rcTxt;
-        }
-      } catch (e) {}
-    }
-
-    async function triggerDualBrain(mode) {
-      const goal = el("dbGoalInput").value.trim() || "Navigate smoothly around boxes to the green Limes box";
-      el("dbVlmBtn").disabled = true;
-      el("dbDualBtn").disabled = true;
-      const r = await api("./api/dual_brain/start", { mode, goal, max_seconds: 60, stop_cm: 52 });
-      if (!r.ok) {
-        el("dbLine").style.display = "block";
-        el("dbLine").textContent = r.error || "Could not start run.";
-      }
-      pollDualBrain();
-    }
-    el("dbVlmBtn").addEventListener("click", () => triggerDualBrain("vlm_only"));
-    el("dbDualBtn").addEventListener("click", () => triggerDualBrain("dual_brain"));
-    el("dbStopBtn").addEventListener("click", async () => { await api("./api/dual_brain/stop", {}); pollDualBrain(); });
-
-    let lastMsnKey = "";
-    document.querySelectorAll(".msn-chip").forEach((btn) => {
-      btn.addEventListener("click", () => { el("msnPrompt").value = btn.dataset.prompt || ""; });
-    });
-    function renderMissionTimeline(steps) {
-      const box = el("msnTimeline");
-      const key = (steps || []).map((s) => s.primitive + ":" + s.status + ":" + s.summary).join("|");
-      if (key === lastMsnKey) return;
-      lastMsnKey = key;
-      box.innerHTML = (steps || []).map((s, i) => {
-        const cls = s.status === "done" ? "ok-txt" : (s.status === "running" ? "warn-txt" : "");
-        return '<div class="bm-box" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">'
-          + '<div><strong>' + (i + 1) + '. ' + esc(s.label || s.primitive) + '</strong>'
-          + (s.summary ? ('<div class="proof-meta">' + esc(s.summary) + '</div>') : '') + '</div>'
-          + '<span class="' + cls + '" style="font-size:12px;font-weight:700;text-transform:uppercase;">' + esc(s.status) + '</span></div>';
-      }).join("");
-    }
-    async function pollMission() {
-      try {
-        const m = await api("./api/mission/status");
-        const running = Boolean(m.running);
-        el("msnRunBtn").disabled = running;
-        el("msnPlanBtn").disabled = running;
-        el("msnBadge").textContent = running ? "Running" : ((m.steps || []).length ? "Complete" : "Idle");
-        if (m.error) {
-          el("msnLine").style.display = "block";
-          el("msnLine").textContent = m.error;
-        } else if (m.kb_saved) {
-          el("msnLine").style.display = "block";
-          el("msnLine").textContent = "Mission debrief saved to Knowledge Vault (" + (m.kb_chunks || 0) + " chunks).";
-        }
-        renderMissionTimeline(m.steps || []);
-      } catch (e) {}
-    }
-    el("msnPlanBtn").addEventListener("click", async () => {
-      el("msnLine").style.display = "block";
-      el("msnLine").textContent = "Decomposing mission on RAMDeck Hub...";
-      const r = await api("./api/mission/plan", { prompt: el("msnPrompt").value.trim() });
-      if (!r.ok) { el("msnLine").textContent = r.error || "Could not plan mission."; return; }
-      el("msnLine").textContent = "Plan ready (" + (r.steps || []).length + " steps). Tap Plan & Run Mission to execute.";
-      lastMsnKey = "";
-      renderMissionTimeline(r.steps || []);
-    });
-    el("msnRunBtn").addEventListener("click", async () => {
-      el("msnRunBtn").disabled = true;
-      el("msnLine").style.display = "block";
-      el("msnLine").textContent = "Planning & starting autonomous mission...";
-      const r = await api("./api/mission/execute", { prompt: el("msnPrompt").value.trim(), auto_plan: true });
-      if (!r.ok) { el("msnLine").textContent = r.error || "Could not start mission."; el("msnRunBtn").disabled = false; }
-      pollMission();
-    });
-    el("msnStopBtn").addEventListener("click", async () => { await api("./api/mission/stop", {}); pollMission(); });
-
-    refreshStreamFallback();
-    pollStatus();
-    pollDistill();
-    pollGallery();
-    pollBenchmark();
-    pollTinyML();
-    pollPatrolSweep();
-    pollMapAndRoute();
-    pollDualBrain();
-    pollMission();
-    setInterval(pollStatus, 1000);
-    setInterval(pollDistill, 2000);
-    setInterval(pollGallery, 4000);
-    setInterval(pollBenchmark, 5000);
-    setInterval(pollTinyML, 2500);
-    setInterval(pollPatrolSweep, 2500);
-    setInterval(pollMapAndRoute, 2000);
-    setInterval(pollDualBrain, 1500);
-    setInterval(pollMission, 2000);
   </script>
 </body>
+
 </html>
