@@ -175,6 +175,22 @@ class RoverController:
         self._train_state: dict[str, Any] = {"running": False, "epoch": 0, "total_epochs": 0, "train_loss": 0.0, "train_acc": 0.0, "val_acc": 0.0, "history": [], "error": ""}
         self.tinyml_bench_path = self.models_dir / "tinyml_benchmark.json"
         self.tinyml_runs_path = self.models_dir / "tinyml_runs.json"
+        self.patrol_dir = self.data_dir / "patrol"
+        self.patrol_dir.mkdir(parents=True, exist_ok=True)
+        self._patrol_sweep_lock = threading.Lock()
+        self._patrol_sweep_state: dict[str, Any] = {
+            "running": False,
+            "sector": 0,
+            "total_sectors": 0,
+            "overall_verdict": "",
+            "alert_count": 0,
+            "kb_saved": False,
+            "kb_chunks": 0,
+            "note_id": "",
+            "sectors": [],
+            "error": "",
+            "finished_at": "",
+        }
         self._tinyml_lock = threading.Lock()
         self._tinyml_state: dict[str, Any] = {
             "distilling": False,
@@ -934,6 +950,189 @@ class RoverController:
         except Exception as exc:
             return {"ok": False, "error": f"Hub vision request failed: {exc}"}
 
+    def get_patrol_sweep_status(self) -> dict[str, Any]:
+        with self._patrol_sweep_lock:
+            snap = dict(self._patrol_sweep_state)
+            snap["sectors"] = list(self._patrol_sweep_state.get("sectors") or [])
+        return {"ok": True, **snap}
+
+    def start_patrol_sweep(
+        self,
+        *,
+        sectors: int = 4,
+        save_to_kb: bool = True,
+        checks: list[str] | None = None,
+    ) -> dict[str, Any]:
+        n_sectors = max(2, min(8, int(sectors or 4)))
+        checklist = [str(c).strip() for c in (checks or []) if str(c).strip()] or [
+            "Are any doors open or cracked open?",
+            "Are there any water leaks, puddles, or spills on the floor?",
+            "Are there loose cables, cords, shoes, or tripping hazards on the walkway?",
+            "Are any cardboard boxes or bulky items blocking the center path?",
+        ]
+        if not self.hub_url:
+            return {"ok": False, "error": "No Hub URL configured."}
+        with self._patrol_sweep_lock:
+            if self._patrol_sweep_state.get("running"):
+                return {"ok": False, "error": "A 360° patrol sweep is already running."}
+            self._patrol_sweep_state = {
+                "running": True,
+                "sector": 0,
+                "total_sectors": n_sectors,
+                "overall_verdict": "",
+                "alert_count": 0,
+                "kb_saved": False,
+                "kb_chunks": 0,
+                "note_id": "",
+                "sectors": [],
+                "error": "",
+                "finished_at": "",
+            }
+        self.mode = "manual"
+        self.driver.emergency_stop()
+
+        def _worker() -> None:
+            collected: list[dict[str, Any]] = []
+            try:
+                turn_ms = max(260, min(650, int(round(1680.0 / float(n_sectors)))))
+                for i in range(n_sectors):
+                    if i > 0:
+                        self.driver.send_cmd("right", speed=125, duration_ms=turn_ms)
+                        time.sleep(turn_ms / 1000.0 + 0.55)
+                        self.driver.emergency_stop()
+                        time.sleep(0.25)
+                    with self._patrol_sweep_lock:
+                        self._patrol_sweep_state["sector"] = i + 1
+                    sensors = self.driver.get_sensors(include_ground=False)
+                    sonar_cm = sensors.get("sonar_cm")
+                    jpeg, _ts = self.driver.get_frame()
+                    if not jpeg:
+                        raise RuntimeError(f"No camera frame available at sector {i + 1}.")
+                    fname = f"sector_{i + 1}_{int(time.time() * 1000)}.jpg"
+                    (self.patrol_dir / fname).write_bytes(jpeg)
+                    deg = int(round((360.0 * i) / float(n_sectors)))
+                    b64 = base64.b64encode(jpeg).decode("ascii")
+                    checks_txt = "\n".join(f"{k + 1}. {c}" for k, c in enumerate(checklist))
+                    payload = {
+                        "model": "default",
+                        "temperature": 0.1,
+                        "max_tokens": 220,
+                        "use_web": False,
+                        "use_kb": False,
+                        "messages": [
+                            {
+                                "role": "system",
+                                "content": (
+                                    "You are a private home-patrol inspector riding on a floor rover. "
+                                    "Evaluate the checklist strictly from what is visible in the photo. "
+                                    "Reply ONLY with valid JSON: "
+                                    '{"verdict":"PASS"|"ALERT","doors_windows":"brief status",'
+                                    '"hazards":["short item"],"summary":"one concise factual sentence"}'
+                                ),
+                            },
+                            {
+                                "role": "user",
+                                "content": [
+                                    {
+                                        "type": "text",
+                                        "text": f"Patrol viewpoint ~{deg} deg | Front ultrasonic distance: {sonar_cm} cm.\nChecklist:\n{checks_txt}",
+                                    },
+                                    {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
+                                ],
+                            },
+                        ],
+                    }
+                    t0 = time.perf_counter()
+                    resp = _http_json(f"{self.hub_url}/v1/chat/completions", payload, timeout=90.0)
+                    ms = int((time.perf_counter() - t0) * 1000)
+                    raw = (((resp.get("choices") or [{}])[0]).get("message") or {}).get("content") or ""
+                    parsed = _parse_json_object(raw)
+                    verdict = str(parsed.get("verdict") or "PASS").strip().upper()
+                    if verdict not in ("PASS", "ALERT"):
+                        verdict = "PASS"
+                    rec = {
+                        "sector": i + 1,
+                        "approx_deg": deg,
+                        "sonar_cm": round(float(sonar_cm), 1) if isinstance(sonar_cm, (int, float)) else None,
+                        "verdict": verdict,
+                        "doors_windows": str(parsed.get("doors_windows") or "Not visible")[:140],
+                        "hazards": [str(h)[:80] for h in (parsed.get("hazards") or [])][:4],
+                        "summary": str(parsed.get("summary") or "Checked sector.")[:240],
+                        "latency_ms": ms,
+                        "frame_url": f"./api/patrol/frame/{fname}",
+                    }
+                    collected.append(rec)
+                    with self._patrol_sweep_lock:
+                        self._patrol_sweep_state["sectors"] = list(collected)
+                        self._patrol_sweep_state["alert_count"] = sum(1 for r in collected if r["verdict"] == "ALERT")
+
+                alert_count = sum(1 for r in collected if r["verdict"] == "ALERT")
+                overall = "ALERT" if alert_count > 0 else "PASS"
+                ts_label = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
+                note_id = f"rover_patrol_{int(time.time())}"
+                kb_saved = False
+                kb_chunks = 0
+                if save_to_kb:
+                    water_hit = any(
+                        "water" in (r["summary"] + " " + " ".join(r["hazards"])).lower()
+                        or "leak" in (r["summary"] + " " + " ".join(r["hazards"])).lower()
+                        or "spill" in (r["summary"] + " " + " ".join(r["hazards"])).lower()
+                        for r in collected
+                        if r["verdict"] == "ALERT"
+                    )
+                    md_lines = [
+                        f"# RAMDeck Home Rover Patrol Report ({ts_label})",
+                        f"- **Overall Verdict:** {overall} ({alert_count}/{len(collected)} sectors flagged)",
+                        f"- **Water Leaks or Spills Detected:** {'ALERT — inspect floor' if water_hit else 'No water leaks or spills detected (PASS across all inspected viewpoints)'}",
+                        "",
+                        "## Sector Findings",
+                    ]
+                    for r in collected:
+                        hz = ", ".join(r["hazards"]) if r["hazards"] else "None"
+                        md_lines.append(
+                            f"- **Sector {r['sector']} (~{r['approx_deg']}°) — {r['verdict']}** "
+                            f"(Sonar: {r['sonar_cm']} cm): {r['summary']} "
+                            f"Doors/Blinds: {r['doors_windows']}. Hazards: {hz}."
+                        )
+                    kb_res = _http_json(
+                        f"{self.hub_url}/api/v1/kb/note",
+                        {
+                            "note_id": note_id,
+                            "title": f"RAMDeck Home Rover Patrol Report ({ts_label})",
+                            "content": "\n".join(md_lines),
+                            "recorded_at": _utc_iso(),
+                            "source": "ramdeck_rover_patrol",
+                            "force": True,
+                        },
+                        timeout=60.0,
+                    )
+                    kb_saved = bool(kb_res.get("ok", True))
+                    kb_chunks = int(kb_res.get("chunks") or kb_res.get("total_chunks") or 0)
+
+                with self._patrol_sweep_lock:
+                    self._patrol_sweep_state.update({
+                        "overall_verdict": overall,
+                        "alert_count": alert_count,
+                        "kb_saved": kb_saved,
+                        "kb_chunks": kb_chunks,
+                        "note_id": note_id if kb_saved else "",
+                        "finished_at": _utc_iso(),
+                        "error": "",
+                    })
+            except Exception as exc:
+                with self._patrol_sweep_lock:
+                    self._patrol_sweep_state["error"] = str(exc)
+            finally:
+                try:
+                    self.driver.emergency_stop()
+                except Exception:
+                    pass
+                with self._patrol_sweep_lock:
+                    self._patrol_sweep_state["running"] = False
+
+        threading.Thread(target=_worker, name="rover-patrol-sweep", daemon=True).start()
+        return {"ok": True, "started": True, "total_sectors": n_sectors, "save_to_kb": bool(save_to_kb)}
+
     def recent_episodes(self, limit: int = 20) -> list[dict[str, Any]]:
         if not self.episodes_log.exists():
             return []
@@ -1424,6 +1623,26 @@ def make_handler(ctrl: RoverController):
             if path == "/api/tinyml/status":
                 self._send_json(200, ctrl.get_tinyml_status())
                 return
+            if path == "/api/patrol/sweep/status":
+                self._send_json(200, ctrl.get_patrol_sweep_status())
+                return
+            if path.startswith("/api/patrol/frame/"):
+                fname = urllib.request.unquote(path[len("/api/patrol/frame/"):])
+                if not fname or pathlib.Path(fname).name != fname or ".." in fname or "/" in fname or "\\" in fname or not fname.lower().endswith(".jpg"):
+                    self._send_json(400, {"ok": False, "error": "Invalid patrol frame filename."})
+                    return
+                target = ctrl.patrol_dir / fname
+                if not target.exists() or not target.is_file():
+                    self._send_json(404, {"ok": False, "error": "Patrol frame not found."})
+                    return
+                data = target.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/jpeg")
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "max-age=300")
+                self.end_headers()
+                self.wfile.write(data)
+                return
             if path == "/api/frame.jpg":
                 jpeg, _ts = ctrl.driver.get_frame()
                 if not jpeg:
@@ -1518,6 +1737,14 @@ def make_handler(ctrl: RoverController):
                 res = ctrl.run_patrol_check(
                     str(body.get("prompt") or ""),
                     save_to_kb=bool(body.get("save_to_kb", False)),
+                )
+                self._send_json(200 if res.get("ok") else 400, res)
+                return
+            if path == "/api/patrol/sweep":
+                res = ctrl.start_patrol_sweep(
+                    sectors=int(body.get("sectors", 4)),
+                    save_to_kb=bool(body.get("save_to_kb", True)),
+                    checks=body.get("checks") if isinstance(body.get("checks"), list) else None,
                 )
                 self._send_json(200 if res.get("ok") else 400, res)
                 return

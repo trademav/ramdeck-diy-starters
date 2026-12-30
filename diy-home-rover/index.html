@@ -616,10 +616,13 @@
         <hr style="border:none; border-top:1px solid var(--border); margin:4px 0;" />
         <input id="patrolPrompt" type="text" placeholder="Ask rover camera: Are boxes blocking the floor ahead?" />
         <div class="row">
-          <label class="check"><input id="saveKbChk" type="checkbox" /> Save patrol checks to Knowledge Vault</label>
-          <button type="button" id="patrolBtn" class="primary" style="margin-left:auto;">Check Room</button>
+          <label class="check"><input id="saveKbChk" type="checkbox" checked /> Save patrol checks to Knowledge Vault</label>
+          <button type="button" id="patrolBtn" style="margin-left:auto;">Check Room</button>
+          <button type="button" id="patrolSweepBtn" class="primary">Run 360° Patrol</button>
         </div>
         <div class="status-line" id="patrolLine" style="display:none;"></div>
+        <div class="status-line" id="patrolSweepLine" style="display:none;"></div>
+        <div class="gallery-grid" id="patrolSweepGrid"></div>
       </section>
 
       <section class="card">
@@ -672,6 +675,7 @@
     let studentReady = false;
     let benchRunning = false;
     let tmlWasBusy = false;
+    let lastPatrolKey = "";
 
     async function api(path, body) {
       const opts = body === undefined
@@ -1176,17 +1180,72 @@
     el("tmlRunUntrainedBtn").addEventListener("click", () => triggerOnchipRun("untrained"));
     el("tmlRunTrainedBtn").addEventListener("click", () => triggerOnchipRun("trained"));
 
+    async function pollPatrolSweep() {
+      try {
+        const r = await api("./api/patrol/sweep/status");
+        const running = Boolean(r.running);
+        const btn = el("patrolSweepBtn");
+        btn.disabled = running;
+        btn.title = running ? "360° patrol in progress" : "";
+        const line = el("patrolSweepLine");
+        if (r.error) {
+          line.style.display = "block";
+          line.textContent = r.error;
+        } else if (running) {
+          line.style.display = "block";
+          line.textContent = "Inspecting sector " + (r.sector || 1) + "/" + (r.total_sectors || 4) + "...";
+        } else if ((r.sectors || []).length > 0 && r.overall_verdict) {
+          line.style.display = "block";
+          const cls = r.overall_verdict === "ALERT" ? "bad-txt" : "ok-txt";
+          line.innerHTML = '<span class="' + cls + '">' + esc(r.overall_verdict) + '</span> · '
+            + esc(r.alert_count || 0) + "/" + esc((r.sectors || []).length) + " flagged"
+            + (r.kb_saved ? (" · Saved to Knowledge Vault" + (r.kb_chunks ? (" (" + esc(r.kb_chunks) + " chunks)") : "")) : "");
+        }
+        const sectors = r.sectors || [];
+        const key = sectors.map((s) => s.sector + ":" + s.verdict + ":" + s.frame_url).join("|");
+        if (key !== lastPatrolKey) {
+          lastPatrolKey = key;
+          const grid = el("patrolSweepGrid");
+          grid.innerHTML = sectors.map((s) => {
+            const cls = s.verdict === "ALERT" ? "bad-txt" : "ok-txt";
+            return '<div class="gal-item">'
+              + '<img src="' + esc(s.frame_url) + '" alt="Sector ' + esc(s.sector) + '" />'
+              + '<div class="gal-meta">'
+              + '<strong>S' + esc(s.sector) + ' · ' + esc(s.approx_deg) + '° · <span class="' + cls + '">' + esc(s.verdict) + '</span></strong>'
+              + '<span>Sonar: ' + esc(s.sonar_cm ?? "—") + ' cm</span>'
+              + '<span>' + esc(s.summary) + '</span>'
+              + '</div></div>';
+          }).join("");
+        }
+      } catch (e) {}
+    }
+
+    el("patrolSweepBtn").addEventListener("click", async () => {
+      const line = el("patrolSweepLine");
+      line.style.display = "block";
+      line.textContent = "Starting 4-sector 360° patrol...";
+      el("patrolSweepBtn").disabled = true;
+      const r = await api("./api/patrol/sweep", { sectors: 4, save_to_kb: el("saveKbChk").checked });
+      if (!r.ok) {
+        line.textContent = r.error || "Could not start patrol.";
+        el("patrolSweepBtn").disabled = false;
+      }
+      pollPatrolSweep();
+    });
+
     refreshStreamFallback();
     pollStatus();
     pollDistill();
     pollGallery();
     pollBenchmark();
     pollTinyML();
+    pollPatrolSweep();
     setInterval(pollStatus, 1000);
     setInterval(pollDistill, 2000);
     setInterval(pollGallery, 4000);
     setInterval(pollBenchmark, 5000);
     setInterval(pollTinyML, 2500);
+    setInterval(pollPatrolSweep, 2500);
   </script>
 </body>
 </html>
