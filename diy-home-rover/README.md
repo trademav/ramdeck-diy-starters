@@ -160,7 +160,7 @@ curl http://ramdeck-rover.local/tinyml/log
 | :--- | :--- | :--- | :---: | :---: | :---: |
 | **1 — Cluster Teacher** | RAMDeck Hub Cluster | Any Vision GGUF (`Qwen4-35B-A3B` / `Qwen3-VL-8B`) | `6–33 GB` | Grades mistakes, reads labels, runs Patrol | `~5,314 ms` (`p50`) |
 | **2 — Worker Student** | PC / Mac over Wi-Fi | `MobileNetV3-Small` FP32 | `3.9 MB` | `78.6%` holdout (`4` classes) | **`4.48 ms` neural / `22 ms` e2e** |
-| **3 — On-Chip TinyML** | `ESP32-S3` (**Wi-Fi OFF**) | `TinyRoverCNN` INT8 (`3-col` spatial pool) | **`17.7 KB`** | **`57.1%` holdout** (`0.0%` INT8 drop, `5/5` C++ parity) | Measured via `/tinyml/benchmark` |
+| **3 — On-Chip TinyML** | `ESP32-S3` (**Wi-Fi OFF**) | `TinyRoverCNN` INT8 (`3-col` spatial pool) | **`17.7 KB`** | **`57.1%` holdout** (`0.0%` INT8 drop, `5/5` C++ parity) | **`39.0 ms` CNN** (`368 ms` w/ SVGA decode) |
 
 ## Safety Guardrails
 

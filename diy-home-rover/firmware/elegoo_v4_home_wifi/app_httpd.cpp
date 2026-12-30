@@ -1225,7 +1225,7 @@ static bool _tinyml_capture_and_infer(
   if (!fb) return false;
 
   int64_t t0 = esp_timer_get_time();
-  uint8_t rgb48x36[TINYML_IMG_W * TINYML_IMG_H * 3];
+  static uint8_t rgb48x36[TINYML_IMG_W * TINYML_IMG_H * 3];
   bool ok = false;
 
   if (fb->format == PIXFORMAT_RGB888 && fb->buf && fb->len >= (size_t)(fb->width * fb->height * 3)) {
@@ -1388,6 +1388,7 @@ bool tinyml_run_single_inference(float sonar_cm, int *out_action, float out_prob
 void startCameraServer() {
   httpd_config_t config = HTTPD_DEFAULT_CONFIG();
   config.max_uri_handlers = 20;
+  config.stack_size = 8192;
 
   httpd_uri_t index_uri = {
     .uri = "/",
