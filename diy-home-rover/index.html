@@ -698,12 +698,27 @@
     function refreshStreamFallback() {
       const img = el("liveFeed");
       const empty = el("camEmpty");
+      let usingPoll = false;
+      const startFramePoll = () => {
+        if (usingPoll) return;
+        usingPoll = true;
+        const tick = () => { img.src = "./api/frame.jpg?t=" + Date.now(); };
+        tick();
+        setInterval(tick, 450);
+      };
       img.onload = () => {
         if (img.naturalWidth > 0) {
           img.style.display = "block";
           if (empty) empty.style.display = "none";
         }
       };
+      if (window.location.pathname.includes("/vision/")) {
+        startFramePoll();
+      } else {
+        setTimeout(() => {
+          if (!img.complete || img.naturalWidth === 0) startFramePoll();
+        }, 1500);
+      }
       img.onerror = () => {
         img.style.display = "none";
         if (empty) empty.style.display = "flex";
@@ -1208,12 +1223,12 @@
           const grid = el("patrolSweepGrid");
           grid.innerHTML = sectors.map((s) => {
             const cls = s.verdict === "ALERT" ? "bad-txt" : "ok-txt";
-            return '<div class="gal-item">'
+            return '<div class="proof-card">'
               + '<img src="' + esc(s.frame_url) + '" alt="Sector ' + esc(s.sector) + '" />'
-              + '<div class="gal-meta">'
+              + '<div class="proof-body">'
               + '<strong>S' + esc(s.sector) + ' · ' + esc(s.approx_deg) + '° · <span class="' + cls + '">' + esc(s.verdict) + '</span></strong>'
-              + '<span>Sonar: ' + esc(s.sonar_cm ?? "—") + ' cm</span>'
-              + '<span>' + esc(s.summary) + '</span>'
+              + '<div class="proof-meta">Sonar: ' + esc(s.sonar_cm ?? "—") + ' cm</div>'
+              + '<div>' + esc(s.summary) + '</div>'
               + '</div></div>';
           }).join("");
         }
