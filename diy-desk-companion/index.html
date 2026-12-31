@@ -1,0 +1,1433 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>RAMDeck Desk Companion — DIY Starter</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23050a14'/%3E%3Crect x='14' y='22' width='12' height='20' rx='6' fill='%2338bdf8'/%3E%3Crect x='38' y='22' width='12' height='20' rx='6' fill='%2310b981'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #050a14;
+      --card: rgba(11, 20, 38, 0.88);
+      --card-solid: #0d182e;
+      --border: rgba(148, 163, 184, 0.22);
+      --border-hi: rgba(56, 189, 248, 0.58);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --soft: #cbd5e1;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(880px 480px at 14% 0%, rgba(16, 185, 129, 0.14), transparent 60%),
+        radial-gradient(760px 460px at 90% 8%, rgba(56, 189, 248, 0.14), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px 20px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .topbar {
+      position: relative;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 14px 18px;
+      border-radius: var(--radius);
+      background: var(--card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+    }
+
+    .brand-col {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #10b981, #0ea5e9);
+      color: #03151e;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 14px;
+      flex: 0 0 auto;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .status-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--soft);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 650;
+      color: var(--soft);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .status-badge.is-ok .status-dot { background: var(--emerald); }
+    .status-badge.is-ok { color: #a7f3d0; }
+    .status-badge.is-warn .status-dot { background: var(--amber); }
+    .status-badge.is-warn { color: #fde68a; }
+    .status-badge.is-err .status-dot { background: var(--rose); }
+    .status-badge.is-err { color: #fecdd3; }
+
+    .hub-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hub-input {
+      width: 220px;
+      max-width: 100%;
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.72);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+    .hub-input:focus { border-color: var(--cyan); }
+
+    .key-details { position: relative; }
+    .key-details summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 7px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.75);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .key-details summary::-webkit-details-marker { display: none; }
+    .key-pop {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      z-index: 30;
+      width: 240px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--card-solid);
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .key-pop label { font-size: 12px; color: var(--muted); }
+    .key-pop .hub-input { flex: 0 0 auto; width: 100%; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      backdrop-filter: blur(16px);
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      min-width: 0;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    .panel-meta {
+      font-size: 12px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+
+    .eyes-stage {
+      width: 100%;
+      height: 112px;
+      border-radius: 16px;
+      background: #020617;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .eyes-row {
+      display: flex;
+      align-items: center;
+      gap: 48px;
+      transition: transform 0.35s cubic-bezier(.22,.8,.22,1);
+    }
+
+    .eye {
+      width: 44px;
+      height: 52px;
+      border-radius: 18px;
+      background: var(--cyan);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.65);
+      transition: height 0.12s ease, background 0.25s ease, box-shadow 0.25s ease, border-radius 0.25s ease;
+    }
+    .eye.is-blink { height: 6px; border-radius: 999px; }
+    .eyes-stage.mood-listening .eye { background: var(--emerald); box-shadow: 0 0 26px rgba(16, 185, 129, 0.72); }
+    .eyes-stage.mood-thinking .eye { background: var(--amber); box-shadow: 0 0 26px rgba(245, 158, 11, 0.7); }
+    .eyes-stage.mood-happy .eye { height: 34px; border-radius: 999px 999px 14px 14px; background: var(--emerald); box-shadow: 0 0 26px rgba(16, 185, 129, 0.78); }
+
+    .eyes-caption {
+      position: absolute;
+      bottom: 8px;
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .cam-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #020617;
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      display: grid;
+      place-items: center;
+    }
+
+    .cam-frame img,
+    .cam-frame video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .cam-hud {
+      position: absolute;
+      left: 10px;
+      top: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .hud-tag {
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(2, 6, 23, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      color: #e2e8f0;
+    }
+
+    .btn-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(15, 27, 49, 0.86);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 650;
+      line-height: 1.2;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .btn:hover:not(:disabled) { background: rgba(56, 189, 248, 0.16); border-color: var(--border-hi); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 9px; }
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981, #0ea5e9);
+      border-color: transparent;
+      color: #03151e;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #34d399, #38bdf8);
+      border-color: transparent;
+    }
+    .btn-toggle[aria-pressed="true"] {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: rgba(16, 185, 129, 0.58);
+      color: #a7f3d0;
+    }
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.18);
+      border-color: rgba(244, 63, 94, 0.56);
+      color: #fecdd3;
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .quick-btn {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.74);
+      color: var(--soft);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .quick-btn:hover:not(:disabled) { background: rgba(56, 189, 248, 0.14); border-color: var(--border-hi); color: var(--text); }
+    .quick-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .notice {
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      color: #fde68a;
+      font-size: 12.5px;
+      line-height: 1.4;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .voice-select {
+      padding: 6px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.76);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .talk-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(2, 6, 23, 0.56);
+      border: 1px solid var(--border);
+    }
+
+    .talk-btn {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #10b981, #0ea5e9);
+      color: #03151e;
+      font-size: 14px;
+      font-weight: 750;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .talk-btn.is-recording {
+      background: linear-gradient(135deg, #f43f5e, #fb7185);
+      color: #fff1f2;
+    }
+    .talk-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .meter-col {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .meter-label {
+      font-size: 12px;
+      color: var(--soft);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--emerald), var(--cyan));
+      transition: width 0.06s linear;
+    }
+
+    .ask-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .ask-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.72);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    .ask-input:focus { border-color: var(--cyan); }
+
+    .feed {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 440px;
+      overflow-y: auto;
+      flex: 1 1 auto;
+    }
+
+    .feed-empty {
+      padding: 26px 14px;
+      text-align: center;
+      border-radius: 14px;
+      border: 1px dashed rgba(148, 163, 184, 0.24);
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .turn-card {
+      padding: 12px;
+      border-radius: 13px;
+      background: rgba(7, 14, 28, 0.92);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .turn-q {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .turn-thumb {
+      width: 72px;
+      height: 48px;
+      flex: 0 0 72px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      background: #020617;
+    }
+
+    .turn-q-text {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--soft);
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .turn-a {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.52;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .turn-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .turn-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .turn-tag {
+      color: #7dd3fc;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .foot-note {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    [hidden] { display: none !important; }
+
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: 1fr; }
+      .feed { max-height: none; }
+    }
+
+    @media (max-width: 540px) {
+      .shell { padding: 12px 12px 26px; }
+      .topbar, .panel { padding: 14px; }
+      .hub-controls > .hub-input { width: 100%; flex: 1 1 160px; }
+      .quick-grid { grid-template-columns: 1fr; }
+      .talk-bar { flex-wrap: wrap; }
+      .talk-btn { width: 100%; justify-content: center; }
+      .key-details { position: static; }
+      .key-pop {
+        position: absolute;
+        left: 14px;
+        right: 14px;
+        top: calc(100% + 8px);
+        width: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand-col">
+        <div class="brand-row">
+          <span class="brand-mark" aria-hidden="true">D</span>
+          <h1>RAMDeck Desk Companion</h1>
+        </div>
+        <div class="status-strip">
+          <span id="hubStatusBadge" class="status-badge"><span class="status-dot"></span><span id="hubStatusText">Checking Hub...</span></span>
+          <span id="speakerMeta">Voiceprints: Checking</span>
+          <span id="vaultMeta">Vault: 0 chunks</span>
+        </div>
+      </div>
+
+      <div class="hub-controls">
+        <input id="hubUrlInput" class="hub-input" type="url" value="http://ramdeck.local:8420" aria-label="RAMDeck Hub URL" />
+        <details class="key-details">
+          <summary>Access Key (Optional)</summary>
+          <form class="key-pop" onsubmit="return false;">
+            <label for="apiKeyInput">Only needed if Protected Mode is turned on.</label>
+            <input id="apiKeyInput" class="hub-input" type="password" autocomplete="off" placeholder="Optional access key" style="width:100%;" />
+          </form>
+        </details>
+        <button id="connectBtn" class="btn btn-primary btn-sm" type="button">Connect</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="panel" aria-label="Companion eyes and camera">
+        <div class="panel-head">
+          <span class="panel-title">Eyes &amp; Pan Head</span>
+          <span id="modelMeta" class="panel-meta">Checking model...</span>
+        </div>
+
+        <div id="eyesStage" class="eyes-stage">
+          <div id="eyesRow" class="eyes-row">
+            <div class="eye"></div>
+            <div class="eye"></div>
+          </div>
+          <div id="eyesCaption" class="eyes-caption">Ready on desk</div>
+        </div>
+
+        <div class="cam-frame">
+          <img id="camFeed" alt="Desk companion camera view" />
+          <video id="webcamVideo" autoplay playsinline muted hidden></video>
+          <div class="cam-hud">
+            <span id="panHud" class="hud-tag">Pan 90°</span>
+            <span id="deskHud" class="hud-tag">Wheels Locked</span>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="panLeftBtn" class="btn btn-sm" type="button">Look Left</button>
+          <button id="panCenterBtn" class="btn btn-sm" type="button">Center</button>
+          <button id="panRightBtn" class="btn btn-sm" type="button">Look Right</button>
+          <button id="scanTrackBtn" class="btn btn-primary btn-sm" type="button">Scan &amp; Track</button>
+          <button id="webcamBtn" class="btn btn-sm" type="button">Use Webcam</button>
+        </div>
+
+        <div id="noticeBar" class="notice" hidden></div>
+
+        <div>
+          <div class="panel-head" style="margin-bottom:8px;">
+            <span class="panel-title">Desk Actions</span>
+          </div>
+          <div class="quick-grid">
+            <button class="quick-btn" type="button" data-prompt="Greet me warmly based on who is speaking and briefly mention what you see on my desk.">Look &amp; Greet Me</button>
+            <button class="quick-btn" type="button" data-prompt="What is the main object directly in front of you? Answer briefly.">What Am I Holding?</button>
+            <button class="quick-btn" type="button" data-prompt="Summarize what is visible on this desk right now in two short sentences.">Check My Desk</button>
+            <button class="quick-btn" type="button" data-prompt="What is the most recent relevant note saved in my Knowledge Vault?">Recall Last Note</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Voice and shared memory">
+        <div class="panel-head">
+          <span class="panel-title">Voice &amp; Shared Memory</span>
+          <div class="toolbar">
+            <select id="voiceSelect" class="voice-select" aria-label="Companion voice">
+              <option value="am_fenrir" selected>Fenrir (US)</option>
+              <option value="af_heart">Heart (US)</option>
+              <option value="af_bella">Bella (US)</option>
+              <option value="bf_emma">Emma (UK)</option>
+              <option value="bm_george">George (UK)</option>
+            </select>
+            <button id="voiceIdToggleBtn" class="btn btn-sm btn-toggle" type="button" aria-pressed="true">Voice ID: On</button>
+            <button id="vaultToggleBtn" class="btn btn-sm btn-toggle" type="button" aria-pressed="true">Vault: On</button>
+            <button id="speakToggleBtn" class="btn btn-sm btn-toggle" type="button" aria-pressed="true">Speak: On</button>
+            <button id="clearChatBtn" class="btn btn-sm" type="button" disabled title="No conversation yet">Clear</button>
+          </div>
+        </div>
+
+        <div class="talk-bar">
+          <button id="talkBtn" class="talk-btn" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="22"/>
+            </svg>
+            <span id="talkBtnLabel">Talk to Companion</span>
+          </button>
+          <div class="meter-col">
+            <div id="meterLabel" class="meter-label">Tap Talk or pick a Desk Action</div>
+            <div class="meter-track"><div id="meterFill" class="meter-fill"></div></div>
+          </div>
+          <button id="stopBtn" class="btn btn-danger btn-sm" type="button" hidden>Stop</button>
+        </div>
+
+        <form id="askForm" class="ask-form" autocomplete="off">
+          <input id="askInput" class="ask-input" type="text" placeholder="Ask your companion anything..." aria-label="Ask your companion" />
+          <button id="askBtn" class="btn btn-primary" type="submit">Ask</button>
+        </form>
+
+        <div id="feed" class="feed" aria-live="polite">
+          <div id="feedEmpty" class="feed-empty">
+            One shared home brain: <strong>Vision</strong> pans to see your desk, <strong>Voiceprints</strong> identify who is speaking, <strong>Knowledge Vault</strong> remembers your notes and replies stay inside your home network.
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot-note">
+      Zero cloud uploads. Camera frames, speaker voiceprints and saved memories stay inside your home network.
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const TARGET_SR = 16000;
+      const MIN_RMS = 0.005;
+      const SILENCE_MS = 1400;
+      const MAX_REC_MS = 12000;
+
+      const el = {
+        hubUrlInput: document.getElementById("hubUrlInput"),
+        apiKeyInput: document.getElementById("apiKeyInput"),
+        connectBtn: document.getElementById("connectBtn"),
+        hubStatusBadge: document.getElementById("hubStatusBadge"),
+        hubStatusText: document.getElementById("hubStatusText"),
+        speakerMeta: document.getElementById("speakerMeta"),
+        vaultMeta: document.getElementById("vaultMeta"),
+        modelMeta: document.getElementById("modelMeta"),
+        eyesStage: document.getElementById("eyesStage"),
+        eyesRow: document.getElementById("eyesRow"),
+        eyesCaption: document.getElementById("eyesCaption"),
+        camFeed: document.getElementById("camFeed"),
+        webcamVideo: document.getElementById("webcamVideo"),
+        panHud: document.getElementById("panHud"),
+        deskHud: document.getElementById("deskHud"),
+        panLeftBtn: document.getElementById("panLeftBtn"),
+        panCenterBtn: document.getElementById("panCenterBtn"),
+        panRightBtn: document.getElementById("panRightBtn"),
+        scanTrackBtn: document.getElementById("scanTrackBtn"),
+        webcamBtn: document.getElementById("webcamBtn"),
+        noticeBar: document.getElementById("noticeBar"),
+        voiceSelect: document.getElementById("voiceSelect"),
+        voiceIdToggleBtn: document.getElementById("voiceIdToggleBtn"),
+        vaultToggleBtn: document.getElementById("vaultToggleBtn"),
+        speakToggleBtn: document.getElementById("speakToggleBtn"),
+        clearChatBtn: document.getElementById("clearChatBtn"),
+        talkBtn: document.getElementById("talkBtn"),
+        talkBtnLabel: document.getElementById("talkBtnLabel"),
+        meterLabel: document.getElementById("meterLabel"),
+        meterFill: document.getElementById("meterFill"),
+        stopBtn: document.getElementById("stopBtn"),
+        askForm: document.getElementById("askForm"),
+        askInput: document.getElementById("askInput"),
+        askBtn: document.getElementById("askBtn"),
+        feed: document.getElementById("feed"),
+        feedEmpty: document.getElementById("feedEmpty"),
+        quickBtns: Array.from(document.querySelectorAll(".quick-btn")),
+      };
+
+      const state = {
+        hubUrl: "http://ramdeck.local:8420",
+        apiKey: "",
+        hubOnline: false,
+        visionSupported: false,
+        activeModel: "",
+        fullModelName: "",
+        driverName: "sim",
+        driverConnected: false,
+        panDeg: 90,
+        sonarCm: null,
+        voiceprints: [],
+        diarizerAvailable: false,
+        kbChunks: 0,
+        useVoiceId: true,
+        useVault: true,
+        speakReplies: true,
+        webcamActive: false,
+        webcamStream: null,
+        lastSpeaker: "",
+        busy: false,
+        recording: false,
+        currentAudio: null,
+        ttsAbort: null,
+        activeAbort: null,
+        history: [],
+        turns: [],
+        micStream: null,
+        audioCtx: null,
+        micSource: null,
+        micProc: null,
+        recChunks: [],
+        recSamples: 0,
+        recStartedAt: 0,
+        speechSeen: false,
+        lastSpeechAt: 0,
+      };
+
+      function authHeaders() {
+        return state.apiKey ? { Authorization: "Bearer " + state.apiKey } : {};
+      }
+
+      function setNotice(msg) {
+        if (!msg) {
+          el.noticeBar.hidden = true;
+          el.noticeBar.textContent = "";
+          return;
+        }
+        el.noticeBar.textContent = msg;
+        el.noticeBar.hidden = false;
+      }
+
+      function setEyesMood(mood, caption) {
+        el.eyesStage.classList.remove("mood-listening", "mood-thinking", "mood-happy");
+        if (mood) el.eyesStage.classList.add(`mood-${mood}`);
+        if (caption) el.eyesCaption.textContent = caption;
+        const offsetPx = Math.round((90 - state.panDeg) * 0.42);
+        el.eyesRow.style.transform = `translateX(${offsetPx}px)`;
+      }
+
+      function blinkOnce() {
+        const eyes = el.eyesRow.querySelectorAll(".eye");
+        eyes.forEach((e) => e.classList.add("is-blink"));
+        setTimeout(() => eyes.forEach((e) => e.classList.remove("is-blink")), 130);
+      }
+
+      function scheduleBlink() {
+        setTimeout(() => {
+          if (!document.hidden) blinkOnce();
+          scheduleBlink();
+        }, 2800 + Math.random() * 3400);
+      }
+
+      function refreshFrameImage() {
+        if (state.webcamActive) return;
+        if (!state.driverConnected) return;
+        el.camFeed.src = `./api/frame.jpg?ts=${Date.now()}`;
+      }
+
+      function syncUi() {
+        const ready = state.hubOnline && state.visionSupported;
+        el.panHud.textContent = `Pan ${state.panDeg}°`;
+        el.deskHud.textContent = state.sonarCm !== null ? `${Math.round(state.sonarCm)} cm · Wheels Locked` : "Wheels Locked";
+        setEyesMood(
+          state.recording ? "listening" : (state.busy ? "thinking" : (state.lastSpeaker ? "happy" : "")),
+          state.recording ? "Listening..." : (state.busy ? "Thinking..." : (state.lastSpeaker ? `Recognized ${state.lastSpeaker}` : "Ready on desk"))
+        );
+
+        el.voiceIdToggleBtn.setAttribute("aria-pressed", String(state.useVoiceId));
+        el.voiceIdToggleBtn.textContent = state.useVoiceId ? "Voice ID: On" : "Voice ID: Off";
+        el.vaultToggleBtn.setAttribute("aria-pressed", String(state.useVault));
+        el.vaultToggleBtn.textContent = state.useVault ? "Vault: On" : "Vault: Off";
+        el.speakToggleBtn.setAttribute("aria-pressed", String(state.speakReplies));
+        el.speakToggleBtn.textContent = state.speakReplies ? "Speak: On" : "Speak: Off";
+        el.clearChatBtn.disabled = state.turns.length === 0;
+        el.webcamBtn.textContent = state.webcamActive ? "Use Desk Cam" : "Use Webcam";
+
+        for (const btn of el.quickBtns) {
+          btn.disabled = state.busy || !state.hubOnline;
+          btn.title = !state.hubOnline ? "Connect to your RAMDeck Hub first" : btn.dataset.prompt;
+        }
+        el.scanTrackBtn.disabled = state.busy || !ready || state.webcamActive;
+        el.scanTrackBtn.title = state.webcamActive
+          ? "Scan & Track moves the motorized desk camera"
+          : !ready
+            ? "Load a Vision-capable model on your Hub first"
+            : "Sweep Left, Center and Right to face you";
+        el.talkBtn.classList.toggle("is-recording", state.recording);
+        el.talkBtn.disabled = state.busy && !state.recording;
+        el.talkBtnLabel.textContent = state.recording ? "Tap to Send" : "Talk to Companion";
+        el.stopBtn.hidden = !(state.busy || state.recording || state.currentAudio);
+        el.askBtn.disabled = state.busy;
+      }
+
+      async function refreshStatus(applyHub = false) {
+        if (applyHub) {
+          state.hubUrl = el.hubUrlInput.value.trim().replace(/\/+$/, "") || "http://ramdeck.local:8420";
+          state.apiKey = el.apiKeyInput.value.trim();
+          await fetch("./api/hub", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ hub_url: state.hubUrl, api_key: state.apiKey }),
+          }).catch(() => {});
+        }
+        try {
+          const resp = await fetch("./api/status", { cache: "no-store" });
+          const data = await resp.json();
+          const drv = data.driver_status || {};
+          state.driverName = String(drv.driver || "sim");
+          state.driverConnected = Boolean(drv.connected);
+          state.panDeg = Number(drv.pan_deg || 90);
+          state.sonarCm = drv.sonar_cm !== undefined && drv.sonar_cm !== null ? Number(drv.sonar_cm) : null;
+
+          state.hubUrl = String(data.hub_url || state.hubUrl);
+          state.hubOnline = Boolean(data.hub_online);
+          state.visionSupported = Boolean(data.vision_supported);
+          state.activeModel = String(data.active_model || "");
+          state.voiceprints = Array.isArray(data.voiceprints) ? data.voiceprints : [];
+          state.diarizerAvailable = Boolean(data.diarizer_available);
+          state.kbChunks = Number(data.kb_total_chunks || 0);
+
+          el.modelMeta.textContent = state.activeModel || "No model loaded";
+          el.vaultMeta.textContent = `Vault: ${state.kbChunks} chunks`;
+          const vpNames = state.voiceprints.map((p) => p.name).filter(Boolean);
+          el.speakerMeta.textContent = vpNames.length
+            ? `Voiceprints: ${vpNames.join(", ")}`
+            : (state.diarizerAvailable ? "Voiceprints: None enrolled" : "Voiceprints: Ready in Hub");
+
+          el.hubStatusBadge.classList.remove("is-ok", "is-warn", "is-err");
+          if (!state.hubOnline) {
+            el.hubStatusBadge.classList.add("is-err");
+            el.hubStatusText.textContent = "Hub Offline";
+            setNotice(`Could not reach ${state.hubUrl}. Confirm your Hub is online.`);
+          } else if (!state.visionSupported) {
+            el.hubStatusBadge.classList.add("is-warn");
+            el.hubStatusText.textContent = "Vision Model Needed";
+            setNotice("Hub connected. Load a Vision-capable model in your Dashboard for camera awareness.");
+          } else {
+            el.hubStatusBadge.classList.add("is-ok");
+            el.hubStatusText.textContent = "Vision Ready";
+            if (!state.driverConnected && !state.webcamActive && state.driverName === "elegoo") {
+              setNotice("Desk camera unit is offline on Wi-Fi. Check power or click Use Webcam.");
+            } else {
+              setNotice("");
+            }
+          }
+
+          if (state.hubOnline && !state.fullModelName) {
+            fetch(`${state.hubUrl}/api/v1/cluster/status`, { headers: authHeaders() })
+              .then((r) => r.json())
+              .then((c) => {
+                state.fullModelName = String((c.vision_status || {}).active_model_name || state.activeModel);
+              })
+              .catch(() => {});
+          }
+          refreshFrameImage();
+        } catch {
+          setNotice("Local companion server disconnected.");
+        }
+        syncUi();
+      }
+
+      async function panTo(deg) {
+        try {
+          const resp = await fetch("./api/pan", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ deg }),
+          });
+          const data = await resp.json();
+          if (data.pan_deg !== undefined) state.panDeg = Number(data.pan_deg);
+          if (data.sonar_cm !== undefined) state.sonarCm = data.sonar_cm === null ? null : Number(data.sonar_cm);
+          refreshFrameImage();
+          if (!data.ok && data.error) setNotice(data.error);
+        } catch {
+          setNotice("Could not move pan head.");
+        }
+        syncUi();
+      }
+
+      async function captureCurrentFrameDataUrl() {
+        const src = state.webcamActive ? el.webcamVideo : el.camFeed;
+        if (!src) return "";
+        const sw = state.webcamActive ? src.videoWidth : src.naturalWidth;
+        const sh = state.webcamActive ? src.videoHeight : src.naturalHeight;
+        if (!sw || !sh) return "";
+        const ratio = Math.min(1, 512 / Math.max(sw, sh));
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(sw * ratio));
+        c.height = Math.max(1, Math.round(sh * ratio));
+        const ctx = c.getContext("2d");
+        ctx.drawImage(src, 0, 0, c.width, c.height);
+        try { return c.toDataURL("image/jpeg", 0.78); } catch { return ""; }
+      }
+
+      async function toggleWebcam() {
+        if (state.webcamActive) {
+          if (state.webcamStream) state.webcamStream.getTracks().forEach((t) => t.stop());
+          state.webcamStream = null;
+          state.webcamActive = false;
+          el.webcamVideo.hidden = true;
+          el.camFeed.hidden = false;
+          refreshFrameImage();
+          syncUi();
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+          state.webcamStream = stream;
+          state.webcamActive = true;
+          el.webcamVideo.srcObject = stream;
+          await el.webcamVideo.play().catch(() => {});
+          el.camFeed.hidden = true;
+          el.webcamVideo.hidden = false;
+          setNotice("");
+        } catch {
+          setNotice("Webcam access blocked or unavailable.");
+        }
+        syncUi();
+      }
+
+      function stopAudio() {
+        if (state.ttsAbort) {
+          try { state.ttsAbort.abort(); } catch {}
+          state.ttsAbort = null;
+        }
+        if (state.currentAudio) {
+          try { state.currentAudio.pause(); } catch {}
+          state.currentAudio = null;
+        }
+        syncUi();
+      }
+
+      function stopMic() {
+        if (state.micProc) { try { state.micProc.disconnect(); } catch {} state.micProc = null; }
+        if (state.micSource) { try { state.micSource.disconnect(); } catch {} state.micSource = null; }
+        if (state.micStream) { try { state.micStream.getTracks().forEach((t) => t.stop()); } catch {} state.micStream = null; }
+        if (state.audioCtx) { try { state.audioCtx.close(); } catch {} state.audioCtx = null; }
+        state.recording = false;
+        el.meterFill.style.width = "0%";
+        syncUi();
+      }
+
+      function resampleTo16k(input, srcRate) {
+        if (srcRate === TARGET_SR) return new Float32Array(input);
+        const ratio = srcRate / TARGET_SR;
+        const outLen = Math.max(1, Math.floor(input.length / ratio));
+        const out = new Float32Array(outLen);
+        for (let i = 0; i < outLen; i++) {
+          const pos = i * ratio;
+          const i0 = Math.floor(pos);
+          const i1 = Math.min(input.length - 1, i0 + 1);
+          const f = pos - i0;
+          out[i] = input[i0] * (1 - f) + input[i1] * f;
+        }
+        return out;
+      }
+
+      function encodeWav16k(chunks, total) {
+        const buf = new ArrayBuffer(44 + total * 2);
+        const view = new DataView(buf);
+        const ws = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+        ws(0, "RIFF"); view.setUint32(4, 36 + total * 2, true); ws(8, "WAVE");
+        ws(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+        view.setUint32(24, TARGET_SR, true); view.setUint32(28, TARGET_SR * 2, true);
+        view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+        ws(36, "data"); view.setUint32(40, total * 2, true);
+        let peak = 0;
+        for (const c of chunks) for (let i = 0; i < c.length; i++) peak = Math.max(peak, Math.abs(c[i]));
+        const gain = peak > 0.005 && peak < 0.6 ? Math.min(10, 0.7 / peak) : 1;
+        let off = 44;
+        for (const c of chunks) {
+          for (let i = 0; i < c.length; i++) {
+            const s = Math.max(-1, Math.min(1, c[i] * gain));
+            view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+            off += 2;
+          }
+        }
+        return new Blob([buf], { type: "audio/wav" });
+      }
+
+      async function beginVoice() {
+        stopAudio();
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const src = ctx.createMediaStreamSource(stream);
+          const proc = ctx.createScriptProcessor(4096, 1, 1);
+          state.micStream = stream; state.audioCtx = ctx; state.micSource = src; state.micProc = proc;
+          state.recChunks = []; state.recSamples = 0; state.recStartedAt = performance.now();
+          state.speechSeen = false; state.lastSpeechAt = performance.now(); state.recording = true;
+          el.meterLabel.textContent = "Listening... speak naturally";
+          syncUi();
+          proc.onaudioprocess = (ev) => {
+            if (!state.recording) return;
+            const raw = ev.inputBuffer.getChannelData(0);
+            let sum = 0;
+            for (let i = 0; i < raw.length; i++) sum += raw[i] * raw[i];
+            const rms = Math.sqrt(sum / raw.length);
+            el.meterFill.style.width = `${Math.min(100, Math.round(rms * 950))}%`;
+            const pcm = resampleTo16k(raw, ctx.sampleRate);
+            state.recChunks.push(pcm); state.recSamples += pcm.length;
+            const now = performance.now();
+            if (rms >= MIN_RMS) { state.speechSeen = true; state.lastSpeechAt = now; }
+            if ((state.speechSeen && now - state.lastSpeechAt > SILENCE_MS) || now - state.recStartedAt > MAX_REC_MS) {
+              finishVoice();
+            }
+          };
+          src.connect(proc); proc.connect(ctx.destination);
+        } catch {
+          setNotice("Microphone access blocked. Type a question below.");
+          stopMic();
+        }
+      }
+
+      async function finishVoice() {
+        if (!state.recording) return;
+        const chunks = state.recChunks; const total = state.recSamples; const heard = state.speechSeen;
+        state.recChunks = []; state.recSamples = 0;
+        stopMic();
+        if (!heard || total < 4800) {
+          el.meterLabel.textContent = "Heard silence — try again";
+          return;
+        }
+        state.busy = true;
+        el.meterLabel.textContent = state.useVoiceId ? "Listening & checking speaker voiceprint..." : "Transcribing...";
+        syncUi();
+        try {
+          const wav = encodeWav16k(chunks, total);
+          const fd = new FormData();
+          fd.append("file", wav, "companion.wav");
+          fd.append("model", "whisper-1");
+          fd.append("diarize", state.useVoiceId ? "true" : "false");
+          const resp = await fetch(`${state.hubUrl}/v1/audio/transcriptions`, {
+            method: "POST",
+            headers: authHeaders(),
+            body: fd,
+          });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const d = await resp.json();
+          const matched = Array.isArray(d.enrolled_matched) ? d.enrolled_matched.filter(Boolean) : [];
+          const speakers = Array.isArray(d.speakers) ? d.speakers.filter(Boolean) : [];
+          state.lastSpeaker = matched[0] || speakers[0] || "";
+          const text = String(d.text || "").trim();
+          state.busy = false;
+          if (!text) { el.meterLabel.textContent = "Try speaking a bit closer"; syncUi(); return; }
+          await askCompanion(text, state.lastSpeaker);
+        } catch {
+          state.busy = false;
+          el.meterLabel.textContent = "Voice input unavailable — type below";
+          setNotice("Enable Voice Input in Hub Settings to use microphone capture.");
+          syncUi();
+        }
+      }
+
+      async function speakTurn(turn) {
+        if (!turn.answer) return;
+        stopAudio();
+        const ctrl = new AbortController();
+        state.ttsAbort = ctrl;
+        try {
+          const url = turn.audioUrl || await (async () => {
+            const r = await fetch(`${state.hubUrl}/v1/audio/speech`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", ...authHeaders() },
+              body: JSON.stringify({ input: turn.answer.slice(0, 650), voice: el.voiceSelect.value || "am_fenrir", response_format: "wav" }),
+              signal: ctrl.signal,
+            });
+            if (!r.ok) return "";
+            turn.audioUrl = URL.createObjectURL(await r.blob());
+            return turn.audioUrl;
+          })();
+          if (!url || ctrl.signal.aborted) return;
+          const a = new Audio(url);
+          state.currentAudio = a;
+          a.onended = () => { if (state.currentAudio === a) state.currentAudio = null; syncUi(); };
+          syncUi();
+          await a.play().catch(() => {});
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        } finally {
+          if (state.ttsAbort === ctrl) state.ttsAbort = null;
+        }
+      }
+
+      async function rememberTurn(turn, btn) {
+        btn.disabled = true;
+        btn.textContent = "Saving...";
+        try {
+          const r = await fetch(`${state.hubUrl}/api/v1/kb/note`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...authHeaders() },
+            body: JSON.stringify({
+              note_id: `companion-${turn.id}`,
+              title: `Desk Companion: ${turn.question.slice(0, 56)}`,
+              content: `Speaker: ${turn.speaker || "Desk user"}\nQuestion: ${turn.question}\nAnswer: ${turn.answer}`,
+              recorded_at: new Date().toISOString(),
+              source: "desk_companion",
+            }),
+          });
+          if (!r.ok) throw new Error();
+          btn.textContent = "Saved";
+          refreshStatus(false);
+        } catch {
+          btn.disabled = false;
+          btn.textContent = "Remember This";
+          setNotice("Could not save memory to your Knowledge Vault.");
+        }
+      }
+
+      function renderTurn(turn) {
+        el.feedEmpty.hidden = true;
+        const card = document.createElement("article");
+        card.className = "turn-card";
+        const qRow = document.createElement("div");
+        qRow.className = "turn-q";
+        if (turn.frameUrl) {
+          const img = document.createElement("img");
+          img.className = "turn-thumb";
+          img.src = turn.frameUrl;
+          img.alt = "Companion desk view";
+          qRow.appendChild(img);
+        }
+        const qt = document.createElement("p");
+        qt.className = "turn-q-text";
+        qt.textContent = turn.question;
+        qRow.appendChild(qt);
+
+        const at = document.createElement("p");
+        at.className = "turn-a";
+        at.textContent = turn.answer;
+
+        const foot = document.createElement("div");
+        foot.className = "turn-foot";
+        const meta = document.createElement("div");
+        meta.className = "turn-meta";
+        if (turn.speaker) {
+          const sp = document.createElement("span");
+          sp.className = "turn-tag";
+          sp.textContent = turn.speaker;
+          meta.appendChild(sp);
+        }
+        if (turn.frameUrl) {
+          const vt = document.createElement("span");
+          vt.className = "turn-tag";
+          vt.textContent = "Vision";
+          meta.appendChild(vt);
+        }
+        const lt = document.createElement("span");
+        lt.textContent = `${(turn.elapsedMs / 1000).toFixed(1)}s`;
+        meta.appendChild(lt);
+
+        const acts = document.createElement("div");
+        acts.className = "btn-row";
+        const repBtn = document.createElement("button");
+        repBtn.type = "button";
+        repBtn.className = "btn btn-sm";
+        repBtn.textContent = "Replay";
+        repBtn.addEventListener("click", () => speakTurn(turn));
+
+        const memBtn = document.createElement("button");
+        memBtn.type = "button";
+        memBtn.className = "btn btn-sm";
+        memBtn.textContent = "Remember This";
+        memBtn.addEventListener("click", () => rememberTurn(turn, memBtn));
+
+        acts.appendChild(repBtn);
+        acts.appendChild(memBtn);
+        foot.appendChild(meta);
+        foot.appendChild(acts);
+        card.appendChild(qRow);
+        card.appendChild(at);
+        card.appendChild(foot);
+        el.feed.prepend(card);
+      }
+
+      async function askCompanion(rawQuestion, speakerName = "") {
+        const question = String(rawQuestion || "").trim();
+        if (!question) return;
+        const modelId = state.fullModelName || state.activeModel;
+        if (!modelId) {
+          setNotice("Load a model on your RAMDeck Hub first.");
+          return;
+        }
+        stopAudio();
+        setNotice("");
+        const wantsMemory = /\b(note|notes|vault|remember|recall|last time|saved|earlier|yesterday)\b/i.test(question);
+        const attachImage = state.visionSupported && !wantsMemory;
+        const frameUrl = attachImage ? await captureCurrentFrameDataUrl() : "";
+        const useKbNow = state.useVault && (!frameUrl || wantsMemory);
+        const speakerNote = speakerName ? ` The recognized speaker is ${speakerName}.` : "";
+        const sysPrompt = useKbNow
+          ? `You are RAMDeck Desk Companion.${speakerNote} Answer in 1 to 2 brief spoken sentences using Knowledge Vault context. No markdown.`
+          : `You are RAMDeck Desk Companion, a warm, concise desktop AI running privately on the user's home network.${speakerNote} ` +
+            "Reply in 1 to 2 crisp spoken sentences describing only what is clearly visible on the desk. " +
+            "Avoid markdown, bullet points, asterisks or URLs.";
+        const priorHistory = useKbNow ? [] : state.history.slice(-4);
+        const userContent = frameUrl
+          ? [{ type: "text", text: question }, { type: "image_url", image_url: { url: frameUrl } }]
+          : question;
+
+        state.busy = true;
+        el.meterLabel.textContent = "Thinking on your home Hub...";
+        syncUi();
+        const t0 = performance.now();
+        try {
+          const resp = await fetch(`${state.hubUrl}/v1/chat/completions`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...authHeaders() },
+            body: JSON.stringify({
+              model: modelId,
+              messages: [{ role: "system", content: sysPrompt }, ...priorHistory, { role: "user", content: userContent }],
+              temperature: frameUrl ? 0.2 : 0.4,
+              max_tokens: useKbNow ? 150 : 200,
+              use_kb: useKbNow,
+              use_web: false,
+              chat_template_kwargs: { enable_thinking: false },
+              client_timezone: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch { return null; } })(),
+              tz_offset_min: -new Date().getTimezoneOffset(),
+            }),
+          });
+          if (!resp.ok) {
+            let errDetail = `HTTP ${resp.status}`;
+            try {
+              const ej = await resp.json();
+              errDetail = ej?.error?.message || ej?.detail || errDetail;
+            } catch {}
+            throw new Error(errDetail);
+          }
+          const d = await resp.json();
+          const answer = String(((d.choices || [{}])[0].message || {}).content || "").replace(/\*\*/g, "").trim() || "No reply returned.";
+          const elapsedMs = Math.round(performance.now() - t0);
+          state.history.push({ role: "user", content: question }, { role: "assistant", content: answer });
+          if (state.history.length > 6) state.history = state.history.slice(-6);
+
+          const turn = {
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            question, answer, frameUrl, elapsedMs, speaker: speakerName, audioUrl: "",
+          };
+          state.turns.push(turn);
+          renderTurn(turn);
+          el.meterLabel.textContent = `Answered in ${(elapsedMs / 1000).toFixed(1)}s`;
+          state.busy = false;
+          syncUi();
+          if (state.speakReplies) await speakTurn(turn);
+        } catch (err) {
+          state.busy = false;
+          el.meterLabel.textContent = "Ready";
+          setNotice(err?.message || "Could not reach your Hub for a reply.");
+          syncUi();
+        }
+      }
+
+      async function scanAndTrack() {
+        stopAudio();
+        setNotice("");
+        state.busy = true;
+        el.meterLabel.textContent = "Scanning Left, Center and Right...";
+        syncUi();
+        try {
+          const r = await fetch("./api/scan-track", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+          const d = await r.json();
+          if (!d.ok) throw new Error(d.error || "Scan failed");
+          state.panDeg = Number(d.pan_deg || 90);
+          if (d.sonar_cm !== undefined) state.sonarCm = d.sonar_cm === null ? null : Number(d.sonar_cm);
+          refreshFrameImage();
+          const frameUrl = await captureCurrentFrameDataUrl();
+          const turn = {
+            id: `scan-${Date.now()}`,
+            question: `Scan & Track → Faced ${d.best_dir} (${state.panDeg}°)`,
+            answer: d.summary || `Turned to face ${d.best_dir}.`,
+            frameUrl,
+            elapsedMs: Number(d.elapsed_ms || 0),
+            speaker: "",
+            audioUrl: "",
+          };
+          state.turns.push(turn);
+          renderTurn(turn);
+          el.meterLabel.textContent = `Tracking ${d.best_dir} (${state.panDeg}°)`;
+          state.busy = false;
+          syncUi();
+          if (state.speakReplies) await speakTurn(turn);
+        } catch (err) {
+          state.busy = false;
+          el.meterLabel.textContent = "Ready";
+          setNotice(err.message || "Scan failed.");
+          syncUi();
+        }
+      }
+
+      el.connectBtn.addEventListener("click", () => refreshStatus(true));
+      el.panLeftBtn.addEventListener("click", () => panTo(140));
+      el.panCenterBtn.addEventListener("click", () => panTo(90));
+      el.panRightBtn.addEventListener("click", () => panTo(40));
+      el.scanTrackBtn.addEventListener("click", scanAndTrack);
+      el.webcamBtn.addEventListener("click", toggleWebcam);
+      el.voiceIdToggleBtn.addEventListener("click", () => { state.useVoiceId = !state.useVoiceId; syncUi(); });
+      el.vaultToggleBtn.addEventListener("click", () => { state.useVault = !state.useVault; syncUi(); });
+      el.speakToggleBtn.addEventListener("click", () => { state.speakReplies = !state.speakReplies; if (!state.speakReplies) stopAudio(); syncUi(); });
+      el.clearChatBtn.addEventListener("click", () => {
+        stopAudio();
+        state.turns = [];
+        state.history = [];
+        state.lastSpeaker = "";
+        el.feed.querySelectorAll(".turn-card").forEach((c) => c.remove());
+        el.feedEmpty.hidden = false;
+        syncUi();
+      });
+      for (const b of el.quickBtns) {
+        b.addEventListener("click", () => askCompanion(b.dataset.prompt, state.lastSpeaker));
+      }
+      el.talkBtn.addEventListener("click", () => { if (state.recording) finishVoice(); else beginVoice(); });
+      el.stopBtn.addEventListener("click", () => { stopMic(); stopAudio(); state.busy = false; syncUi(); });
+      el.askForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const q = el.askInput.value.trim();
+        if (!q) { el.askInput.focus(); return; }
+        el.askInput.value = "";
+        askCompanion(q, state.lastSpeaker);
+      });
+      window.addEventListener("pagehide", () => { stopMic(); stopAudio(); if (state.webcamStream) state.webcamStream.getTracks().forEach((t) => t.stop()); });
+
+      const qHub = new URLSearchParams(window.location.search).get("hub");
+      if (qHub) el.hubUrlInput.value = qHub;
+      refreshStatus(Boolean(qHub));
+      scheduleBlink();
+    })();
+  </script>
+</body>
+</html>

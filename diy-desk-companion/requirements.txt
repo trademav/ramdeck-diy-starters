@@ -1,0 +1,3 @@
+# Core HTTP server, Hub bridge, and ELEGOO pan-servo driver use Python 3.9+ stdlib only.
+# Optional: needed only for synthetic JPEG frames in --driver sim mode.
+Pillow>=10.0.0
