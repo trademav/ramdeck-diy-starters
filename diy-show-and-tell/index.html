@@ -1,0 +1,1761 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Show &amp; Tell Co-Pilot — RAMDeck DIY Starter</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1220'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%2338bdf8' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%2310b981'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #050a14;
+      --bg-grad-a: rgba(14, 165, 233, 0.14);
+      --bg-grad-b: rgba(16, 185, 129, 0.10);
+      --card: rgba(11, 20, 38, 0.86);
+      --card-solid: #0d182e;
+      --border: rgba(148, 163, 184, 0.2);
+      --border-hi: rgba(56, 189, 248, 0.55);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --soft: #cbd5e1;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(900px 520px at 12% 0%, var(--bg-grad-a), transparent 60%),
+        radial-gradient(760px 460px at 92% 8%, var(--bg-grad-b), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 20px 20px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 14px 18px;
+      border-radius: var(--radius);
+      background: var(--card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+    }
+
+    .brand-block {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      color: #03151e;
+      font-weight: 900;
+      font-size: 14px;
+      flex: 0 0 auto;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 650;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      color: var(--soft);
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex: 0 0 auto;
+    }
+
+    .status-pill.is-ok {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.14);
+      color: #a7f3d0;
+    }
+    .status-pill.is-ok .status-dot { background: var(--emerald); }
+
+    .status-pill.is-warn {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.14);
+      color: #fde68a;
+    }
+    .status-pill.is-warn .status-dot { background: var(--amber); }
+
+    .status-pill.is-err {
+      border-color: rgba(244, 63, 94, 0.45);
+      background: rgba(244, 63, 94, 0.14);
+      color: #fecdd3;
+    }
+    .status-pill.is-err .status-dot { background: var(--rose); }
+
+    .hub-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hub-input {
+      width: 225px;
+      max-width: 100%;
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.72);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+    .hub-input:focus { border-color: var(--cyan); }
+
+    .key-details {
+      position: relative;
+    }
+    .key-details summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 7px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.72);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .key-details summary::-webkit-details-marker { display: none; }
+    .key-details[open] summary { color: var(--text); border-color: var(--border-hi); }
+
+    .key-pop {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      z-index: 30;
+      width: 240px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--card-solid);
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .key-pop label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      backdrop-filter: blur(16px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    .panel-meta {
+      font-size: 12px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+
+    .source-bar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(15, 27, 49, 0.85);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 650;
+      line-height: 1.2;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+    }
+    .btn:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--border-hi);
+    }
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      border-color: transparent;
+      color: #03131b;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #38bdf8, #34d399);
+      border-color: transparent;
+    }
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.18);
+      border-color: rgba(244, 63, 94, 0.55);
+      color: #fecdd3;
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(244, 63, 94, 0.28);
+      border-color: rgba(244, 63, 94, 0.8);
+    }
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: 9px;
+    }
+    .btn.is-active {
+      background: rgba(14, 165, 233, 0.24);
+      border-color: rgba(56, 189, 248, 0.8);
+      color: #e0f2fe;
+    }
+    .btn-toggle[aria-pressed="true"] {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(16, 185, 129, 0.55);
+      color: #a7f3d0;
+    }
+
+    .viewport {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #020617;
+      border: 1px dashed rgba(148, 163, 184, 0.34);
+      display: grid;
+      place-items: center;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .viewport.has-media {
+      border-style: solid;
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+    .viewport.is-dragover {
+      border-style: solid;
+      border-color: var(--emerald);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+    }
+    .viewport.is-snapping {
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.36), 0 0 28px rgba(14, 165, 233, 0.45);
+    }
+
+    .viewport video,
+    .viewport img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      background: #020617;
+    }
+
+    .drop-placeholder {
+      padding: 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .drop-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      display: grid;
+      place-items: center;
+      color: var(--cyan);
+    }
+    .drop-title {
+      font-size: 15px;
+      font-weight: 650;
+      color: var(--text);
+    }
+    .drop-sub {
+      font-size: 13px;
+      color: var(--muted);
+      max-width: 340px;
+      line-height: 1.45;
+    }
+
+    .frame-badge {
+      position: absolute;
+      left: 12px;
+      top: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(5, 10, 20, 0.84);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #bae6fd;
+      backdrop-filter: blur(8px);
+    }
+
+    .notice-bar {
+      padding: 10px 12px;
+      border-radius: 11px;
+      font-size: 13px;
+      line-height: 1.45;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      color: #fde68a;
+    }
+    .notice-bar.is-info {
+      background: rgba(14, 165, 233, 0.12);
+      border-color: rgba(56, 189, 248, 0.38);
+      color: #bae6fd;
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .quick-btn {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.72);
+      color: var(--soft);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+    .quick-btn:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: var(--border-hi);
+      color: var(--text);
+    }
+    .quick-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .voice-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .voice-select {
+      padding: 6px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.76);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .talk-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(2, 6, 23, 0.56);
+      border: 1px solid var(--border);
+    }
+
+    .talk-btn {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #10b981, #0ea5e9);
+      color: #03151e;
+      font-size: 14px;
+      font-weight: 750;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .talk-btn.is-recording {
+      background: linear-gradient(135deg, #f43f5e, #fb7185);
+      color: #fff1f2;
+    }
+    .talk-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .meter-col {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .meter-label {
+      font-size: 12px;
+      color: var(--soft);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--emerald), var(--cyan));
+      transition: width 0.06s linear;
+    }
+
+    .ask-form {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .ask-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 10px 13px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.72);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    .ask-input:focus { border-color: var(--cyan); }
+
+    .feed {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 520px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .feed-empty {
+      padding: 28px 16px;
+      text-align: center;
+      border-radius: 14px;
+      border: 1px dashed rgba(148, 163, 184, 0.24);
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .turn-card {
+      padding: 13px;
+      border-radius: 14px;
+      background: rgba(7, 14, 28, 0.92);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .turn-q {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .turn-thumb {
+      width: 76px;
+      height: 52px;
+      flex: 0 0 76px;
+      border-radius: 9px;
+      object-fit: cover;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      background: #020617;
+    }
+
+    .turn-q-text {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--soft);
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .turn-a {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text);
+      line-height: 1.55;
+      word-break: break-word;
+    }
+
+    .turn-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .turn-tags {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .turn-tag {
+      color: #7dd3fc;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .turn-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .foot-note {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    [hidden] { display: none !important; }
+
+    @media (max-width: 880px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .feed {
+        max-height: none;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .app-shell {
+        padding: 12px 12px 28px;
+      }
+      .topbar, .panel {
+        padding: 14px;
+      }
+      .hub-input {
+        width: 100%;
+        flex: 1 1 180px;
+      }
+      .quick-grid {
+        grid-template-columns: 1fr;
+      }
+      .talk-bar {
+        flex-wrap: wrap;
+      }
+      .talk-btn {
+        width: 100%;
+        justify-content: center;
+      }
+      .key-pop {
+        left: 0;
+        right: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-block">
+        <div class="brand-row">
+          <span class="brand-mark" aria-hidden="true">R</span>
+          <h1>Show &amp; Tell Co-Pilot</h1>
+          <span id="hubStatusPill" class="status-pill">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="hubStatusText">Checking Hub...</span>
+          </span>
+        </div>
+        <p class="subtitle">Point a camera, share your screen or drop a photo and talk hands-free with your home RAMDeck Hub.</p>
+      </div>
+
+      <div class="hub-controls">
+        <input id="hubUrlInput" class="hub-input" type="url" value="http://ramdeck.local:8420" aria-label="RAMDeck Hub URL" placeholder="http://ramdeck.local:8420" />
+        <details class="key-details">
+          <summary>Access Key (Optional)</summary>
+          <form class="key-pop" onsubmit="return false;">
+            <label for="apiKeyInput">Only needed if Protected Mode is turned on.</label>
+            <input id="apiKeyInput" class="hub-input" type="password" autocomplete="off" placeholder="Optional access key" style="width:100%;" />
+          </form>
+        </details>
+        <button id="connectBtn" class="btn btn-primary btn-sm" type="button">Connect</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="panel" aria-label="Visual input">
+        <div class="panel-head">
+          <span class="panel-title">Live View</span>
+          <span id="visionModelMeta" class="panel-meta">No model detected yet</span>
+        </div>
+
+        <div class="source-bar">
+          <button id="camBtn" class="btn btn-sm" type="button">Camera</button>
+          <button id="screenBtn" class="btn btn-sm" type="button">Screen</button>
+          <button id="photoBtn" class="btn btn-sm" type="button">Photo</button>
+          <input id="photoInput" type="file" accept="image/*" capture="environment" hidden />
+          <button id="flipBtn" class="btn btn-sm" type="button" hidden>Flip</button>
+          <button id="pauseBtn" class="btn btn-sm" type="button" hidden>Pause</button>
+          <button id="clearSourceBtn" class="btn btn-sm" type="button" disabled title="No active camera, screen or photo to clear">Clear</button>
+        </div>
+
+        <div id="viewport" class="viewport">
+          <video id="previewVideo" autoplay playsinline muted hidden></video>
+          <img id="previewImg" alt="Selected visual preview" hidden />
+          <div id="dropPlaceholder" class="drop-placeholder" role="button" tabindex="0" aria-label="Drop a photo or click to browse">
+            <div class="drop-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                <circle cx="12" cy="13" r="4"/>
+              </svg>
+            </div>
+            <div class="drop-title">Choose Camera, Screen or drop a photo</div>
+            <div class="drop-sub">Images are resized in your browser before staying inside your home network.</div>
+          </div>
+          <span id="frameBadge" class="frame-badge" hidden>Live</span>
+        </div>
+
+        <div id="noticeBar" class="notice-bar" hidden></div>
+
+        <div>
+          <div class="panel-head" style="margin-bottom:8px;">
+            <span class="panel-title">Quick Questions</span>
+          </div>
+          <div class="quick-grid">
+            <button class="quick-btn" type="button" data-prompt="What is this?">What is this?</button>
+            <button class="quick-btn" type="button" data-prompt="Do you spot any issue, damage or warning here?">Spot any issue</button>
+            <button class="quick-btn" type="button" data-prompt="Read all visible text accurately.">Read all text</button>
+            <button class="quick-btn" type="button" data-prompt="Give me short step-by-step guidance based on what you see.">Step-by-step guide</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Voice and answers">
+        <div class="panel-head">
+          <span class="panel-title">Ask &amp; Listen</span>
+          <div class="voice-toolbar">
+            <select id="voiceSelect" class="voice-select" aria-label="Reply voice">
+              <option value="af_heart">Heart (US)</option>
+              <option value="af_bella">Bella (US)</option>
+              <option value="am_fenrir" selected>Fenrir (US)</option>
+              <option value="bf_emma">Emma (UK)</option>
+              <option value="bm_george">George (UK)</option>
+            </select>
+            <button id="speakToggleBtn" class="btn btn-sm btn-toggle" type="button" aria-pressed="true">Speak: On</button>
+            <button id="vaultToggleBtn" class="btn btn-sm btn-toggle" type="button" aria-pressed="false" title="Include your saved Knowledge Vault notes">Vault: Off</button>
+            <button id="webToggleBtn" class="btn btn-sm btn-toggle" type="button" aria-pressed="false" title="Allow read-only public text lookup without uploading your image">Web: Off</button>
+            <button id="clearChatBtn" class="btn btn-sm" type="button" disabled title="No conversation yet">Clear Chat</button>
+          </div>
+        </div>
+
+        <div class="talk-bar">
+          <button id="talkBtn" class="talk-btn" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="22"/>
+            </svg>
+            <span id="talkBtnLabel">Talk &amp; Ask</span>
+          </button>
+          <div class="meter-col">
+            <div id="meterLabel" class="meter-label">Ready to listen or type a question</div>
+            <div class="meter-track"><div id="meterFill" class="meter-fill"></div></div>
+          </div>
+          <button id="stopBtn" class="btn btn-danger btn-sm" type="button" hidden>Stop</button>
+        </div>
+
+        <form id="askForm" class="ask-form" autocomplete="off">
+          <input id="askInput" class="ask-input" type="text" placeholder="Ask about what you are showing..." aria-label="Ask about what you are showing" />
+          <button id="askBtn" class="btn btn-primary" type="submit">Ask</button>
+        </form>
+
+        <div id="feed" class="feed" aria-live="polite">
+          <div id="feedEmpty" class="feed-empty">
+            Pick <strong>Camera</strong>, <strong>Screen</strong> or drop a <strong>Photo</strong> on the left, then click a quick question, speak or type above.
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot-note">
+      Images and audio stay inside your home network. Web Search sends only a short text query for public facts when turned on.
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const HUB_KEY = "ramdeck_showtell_hub_url";
+      const API_KEY = "ramdeck_showtell_api_key";
+      const VOICE_KEY = "ramdeck_showtell_voice";
+      const MAX_IMAGE_EDGE = 768;
+      const TARGET_SR = 16000;
+      const MIN_SPEECH_RMS = 0.005;
+      const TRAILING_SILENCE_MS = 1400;
+      const MAX_REC_MS = 12000;
+
+      const SYSTEM_PROMPT =
+        "You are RAMDeck AI, a helpful voice assistant running on the user's home network. " +
+        "When an image is attached, answer the user's question in 1 to 3 brief, natural spoken sentences describing only what is clearly visible and omitting anything unclear. " +
+        "Always finish your final sentence cleanly. " +
+        "Do not use citation brackets, URLs, markdown bullets, asterisks or code fences.";
+
+      const el = {
+        hubUrlInput: document.getElementById("hubUrlInput"),
+        apiKeyInput: document.getElementById("apiKeyInput"),
+        connectBtn: document.getElementById("connectBtn"),
+        hubStatusPill: document.getElementById("hubStatusPill"),
+        hubStatusText: document.getElementById("hubStatusText"),
+        visionModelMeta: document.getElementById("visionModelMeta"),
+        camBtn: document.getElementById("camBtn"),
+        screenBtn: document.getElementById("screenBtn"),
+        photoBtn: document.getElementById("photoBtn"),
+        photoInput: document.getElementById("photoInput"),
+        flipBtn: document.getElementById("flipBtn"),
+        pauseBtn: document.getElementById("pauseBtn"),
+        clearSourceBtn: document.getElementById("clearSourceBtn"),
+        viewport: document.getElementById("viewport"),
+        previewVideo: document.getElementById("previewVideo"),
+        previewImg: document.getElementById("previewImg"),
+        dropPlaceholder: document.getElementById("dropPlaceholder"),
+        frameBadge: document.getElementById("frameBadge"),
+        noticeBar: document.getElementById("noticeBar"),
+        voiceSelect: document.getElementById("voiceSelect"),
+        speakToggleBtn: document.getElementById("speakToggleBtn"),
+        vaultToggleBtn: document.getElementById("vaultToggleBtn"),
+        webToggleBtn: document.getElementById("webToggleBtn"),
+        clearChatBtn: document.getElementById("clearChatBtn"),
+        talkBtn: document.getElementById("talkBtn"),
+        talkBtnLabel: document.getElementById("talkBtnLabel"),
+        meterLabel: document.getElementById("meterLabel"),
+        meterFill: document.getElementById("meterFill"),
+        stopBtn: document.getElementById("stopBtn"),
+        askForm: document.getElementById("askForm"),
+        askInput: document.getElementById("askInput"),
+        askBtn: document.getElementById("askBtn"),
+        feed: document.getElementById("feed"),
+        feedEmpty: document.getElementById("feedEmpty"),
+        quickBtns: Array.from(document.querySelectorAll(".quick-btn")),
+      };
+
+      const state = {
+        hubUrl: "http://ramdeck.local:8420",
+        apiKey: "",
+        hubOnline: false,
+        visionEnabled: true,
+        visionSupported: false,
+        activeModel: "",
+        source: "off",
+        videoStream: null,
+        facingMode: "environment",
+        cameraCount: 0,
+        frozenUrl: "",
+        photoUrl: "",
+        speakReplies: true,
+        useVault: false,
+        useWeb: false,
+        busy: false,
+        recording: false,
+        activeAbort: null,
+        currentAudio: null,
+        history: [],
+        turns: [],
+        micStream: null,
+        audioCtx: null,
+        micSource: null,
+        micProc: null,
+        recChunks: [],
+        recSamples: 0,
+        recStartedAt: 0,
+        speechSeen: false,
+        lastSpeechAt: 0,
+      };
+
+      function normalizeHubUrl(raw) {
+        let s = String(raw || "").trim().replace(/\/+$/, "");
+        if (!s) return "http://ramdeck.local:8420";
+        if (!/^https?:\/\//i.test(s)) s = "http://" + s;
+        return s;
+      }
+
+      function authHeaders() {
+        return state.apiKey ? { Authorization: "Bearer " + state.apiKey } : {};
+      }
+
+      function setNotice(msg, isInfo = false) {
+        if (!msg) {
+          el.noticeBar.hidden = true;
+          el.noticeBar.textContent = "";
+          el.noticeBar.classList.remove("is-info");
+          return;
+        }
+        el.noticeBar.textContent = msg;
+        el.noticeBar.classList.toggle("is-info", Boolean(isInfo));
+        el.noticeBar.hidden = false;
+      }
+
+      function setHubStatus(kind, label) {
+        el.hubStatusPill.classList.remove("is-ok", "is-warn", "is-err");
+        if (kind === "ok") el.hubStatusPill.classList.add("is-ok");
+        else if (kind === "warn") el.hubStatusPill.classList.add("is-warn");
+        else if (kind === "err") el.hubStatusPill.classList.add("is-err");
+        el.hubStatusText.textContent = label;
+      }
+
+      function hasActiveFrame() {
+        if (state.source === "photo") return Boolean(state.photoUrl);
+        if (state.source === "camera" || state.source === "screen") {
+          if (state.frozenUrl) return true;
+          return Boolean(el.previewVideo.readyState >= 2 && el.previewVideo.videoWidth > 0);
+        }
+        return false;
+      }
+
+      function syncUi() {
+        const visionReady = state.hubOnline && state.visionEnabled && state.visionSupported;
+        const hasFrame = hasActiveFrame();
+        const isLive = state.source === "camera" || state.source === "screen";
+
+        el.camBtn.classList.toggle("is-active", state.source === "camera");
+        el.screenBtn.classList.toggle("is-active", state.source === "screen");
+        el.photoBtn.classList.toggle("is-active", state.source === "photo");
+
+        el.flipBtn.hidden = !(state.source === "camera" && state.cameraCount > 1);
+        el.pauseBtn.hidden = !isLive;
+        el.pauseBtn.textContent = state.frozenUrl ? "Resume" : "Pause";
+
+        el.clearSourceBtn.disabled = state.source === "off";
+        el.clearSourceBtn.title = state.source === "off"
+          ? "No active camera, screen or photo to clear"
+          : "Turn off the active camera, screen or photo";
+
+        el.viewport.classList.toggle("has-media", state.source !== "off");
+        el.dropPlaceholder.hidden = state.source !== "off";
+
+        const showImg = state.source === "photo" || Boolean(state.frozenUrl);
+        el.previewVideo.hidden = state.source === "off" || showImg;
+        el.previewImg.hidden = state.source === "off" || !showImg;
+        if (state.source === "photo" && state.photoUrl) el.previewImg.src = state.photoUrl;
+        else if (state.frozenUrl) el.previewImg.src = state.frozenUrl;
+
+        if (state.source === "off") {
+          el.frameBadge.hidden = true;
+        } else {
+          el.frameBadge.hidden = false;
+          el.frameBadge.textContent = state.source === "photo"
+            ? "Photo"
+            : state.frozenUrl
+              ? "Paused"
+              : state.source === "screen"
+                ? "Screen Live"
+                : "Camera Live";
+        }
+
+        const canQuickAsk = !state.busy && visionReady && hasFrame;
+        for (const btn of el.quickBtns) {
+          btn.disabled = !canQuickAsk;
+          btn.title = state.busy
+            ? "Waiting for the current answer"
+            : !state.hubOnline
+              ? "Connect to your RAMDeck Hub first"
+              : !visionReady
+                ? "Load a Vision-capable model on your Hub first"
+                : !hasFrame
+                  ? "Pick Camera, Screen or a Photo first"
+                  : btn.dataset.prompt;
+        }
+
+        el.speakToggleBtn.setAttribute("aria-pressed", String(state.speakReplies));
+        el.speakToggleBtn.textContent = state.speakReplies ? "Speak: On" : "Speak: Off";
+        el.vaultToggleBtn.setAttribute("aria-pressed", String(state.useVault));
+        el.vaultToggleBtn.textContent = state.useVault ? "Vault: On" : "Vault: Off";
+        el.webToggleBtn.setAttribute("aria-pressed", String(state.useWeb));
+        el.webToggleBtn.textContent = state.useWeb ? "Web: On" : "Web: Off";
+        el.clearChatBtn.disabled = state.turns.length === 0;
+        el.clearChatBtn.title = state.turns.length === 0 ? "No conversation yet" : "Clear conversation history";
+
+        el.talkBtn.classList.toggle("is-recording", state.recording);
+        el.talkBtn.disabled = state.busy && !state.recording;
+        el.talkBtnLabel.textContent = state.recording ? "Tap to Send" : "Talk & Ask";
+        el.stopBtn.hidden = !(state.busy || state.recording || state.currentAudio);
+        el.askBtn.disabled = state.busy;
+      }
+
+      async function checkHubStatus() {
+        state.hubUrl = normalizeHubUrl(el.hubUrlInput.value);
+        state.apiKey = el.apiKeyInput.value.trim();
+        el.hubUrlInput.value = state.hubUrl;
+        try {
+          localStorage.setItem(HUB_KEY, state.hubUrl);
+          if (state.apiKey) localStorage.setItem(API_KEY, state.apiKey);
+          else localStorage.removeItem(API_KEY);
+        } catch {}
+
+        setHubStatus("warn", "Connecting...");
+        try {
+          const resp = await fetch(`${state.hubUrl}/api/v1/cluster/status`, {
+            headers: authHeaders(),
+            cache: "no-store",
+          });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const data = await resp.json();
+          const vs = data.vision_status || {};
+          state.hubOnline = true;
+          state.visionEnabled = data.vision_enabled !== false;
+          state.visionSupported = Boolean(vs.vision_supported);
+          const rawModel = String(vs.active_model_name || data.primary?.active_model_name || "");
+          state.activeModel = rawModel.split(/[\\/]/).pop() || "";
+
+          el.visionModelMeta.textContent = state.activeModel
+            ? state.activeModel.replace(/\.gguf$/i, "").replace(/-\d+-of-\d+$/i, "")
+            : "No model loaded";
+
+          if (!state.visionEnabled) {
+            setHubStatus("warn", "Vision Off");
+            setNotice("Turn on Vision in your RAMDeck Dashboard Settings to analyze live frames.");
+          } else if (!state.visionSupported) {
+            setHubStatus("warn", "Vision Model Needed");
+            setNotice("Your Hub is online, but the active model does not support images yet. Load a Vision-capable model in your Dashboard.");
+          } else {
+            setHubStatus("ok", "Vision Ready");
+            setNotice("");
+          }
+        } catch {
+          state.hubOnline = false;
+          state.visionSupported = false;
+          state.activeModel = "";
+          el.visionModelMeta.textContent = "Hub unreachable";
+          setHubStatus("err", "Hub Offline");
+          setNotice("Could not reach your RAMDeck Hub at " + state.hubUrl + ". Confirm it is powered on and on the same home Wi-Fi.");
+        }
+        syncUi();
+      }
+
+      function scaleToJpegDataUrl(src, w, h, maxEdge = MAX_IMAGE_EDGE, quality = 0.8) {
+        if (!w || !h) return "";
+        const ratio = Math.min(1, maxEdge / Math.max(w, h));
+        const dw = Math.max(1, Math.round(w * ratio));
+        const dh = Math.max(1, Math.round(h * ratio));
+        const canvas = document.createElement("canvas");
+        canvas.width = dw;
+        canvas.height = dh;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return "";
+        ctx.drawImage(src, 0, 0, dw, dh);
+        try {
+          return canvas.toDataURL("image/jpeg", quality);
+        } catch {
+          return "";
+        }
+      }
+
+      function captureFrame() {
+        if (state.source === "photo") return state.photoUrl || "";
+        if (state.frozenUrl) return state.frozenUrl;
+        if (el.previewVideo.readyState >= 2 && el.previewVideo.videoWidth > 0) {
+          return scaleToJpegDataUrl(el.previewVideo, el.previewVideo.videoWidth, el.previewVideo.videoHeight, MAX_IMAGE_EDGE, 0.8);
+        }
+        return "";
+      }
+
+      function stopVideoStream(clearAll = true) {
+        if (state.videoStream) {
+          try {
+            for (const track of state.videoStream.getTracks()) track.stop();
+          } catch {}
+          state.videoStream = null;
+        }
+        try { el.previewVideo.srcObject = null; } catch {}
+        state.frozenUrl = "";
+        if (clearAll) {
+          state.source = "off";
+          state.photoUrl = "";
+          el.previewImg.removeAttribute("src");
+        }
+        syncUi();
+      }
+
+      async function startCamera(facing = state.facingMode) {
+        if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
+          setNotice("Camera access needs http://localhost or HTTPS in this browser. You can still drop or pick a photo below.");
+          return;
+        }
+        setNotice("");
+        stopVideoStream(false);
+        state.photoUrl = "";
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false,
+          });
+          state.videoStream = stream;
+          state.facingMode = facing;
+          state.source = "camera";
+          state.frozenUrl = "";
+          el.previewVideo.srcObject = stream;
+          await el.previewVideo.play().catch(() => {});
+          const track = stream.getVideoTracks()[0];
+          if (track) track.onended = () => { if (state.videoStream === stream) stopVideoStream(true); };
+          if (navigator.mediaDevices.enumerateDevices) {
+            try {
+              const devs = await navigator.mediaDevices.enumerateDevices();
+              state.cameraCount = devs.filter((d) => d.kind === "videoinput").length;
+            } catch {}
+          }
+          syncUi();
+        } catch {
+          setNotice("Camera access was blocked or no camera was found. You can drop or pick a photo instead.");
+          stopVideoStream(true);
+        }
+      }
+
+      async function startScreen() {
+        if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== "function") {
+          setNotice("Screen sharing is supported in desktop browsers on http://localhost or HTTPS. You can also drop a screenshot photo.");
+          return;
+        }
+        setNotice("");
+        stopVideoStream(false);
+        state.photoUrl = "";
+        try {
+          const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+          state.videoStream = stream;
+          state.source = "screen";
+          state.frozenUrl = "";
+          el.previewVideo.srcObject = stream;
+          await el.previewVideo.play().catch(() => {});
+          const track = stream.getVideoTracks()[0];
+          if (track) track.onended = () => { if (state.videoStream === stream) stopVideoStream(true); };
+          syncUi();
+        } catch {
+          setNotice("Screen sharing was cancelled.", true);
+          stopVideoStream(true);
+        }
+      }
+
+      async function loadPhotoFile(file) {
+        if (!file || !file.type.startsWith("image/")) {
+          setNotice("Choose a JPG, PNG or WebP image file.");
+          return;
+        }
+        setNotice("");
+        stopVideoStream(false);
+        try {
+          let url = "";
+          if (typeof createImageBitmap === "function") {
+            const bmp = await createImageBitmap(file);
+            url = scaleToJpegDataUrl(bmp, bmp.width, bmp.height, MAX_IMAGE_EDGE, 0.82);
+            if (typeof bmp.close === "function") bmp.close();
+          }
+          if (!url) {
+            const raw = await new Promise((resolve, reject) => {
+              const r = new FileReader();
+              r.onload = () => resolve(String(r.result || ""));
+              r.onerror = () => reject(new Error("read failed"));
+              r.readAsDataURL(file);
+            });
+            url = await new Promise((resolve) => {
+              const img = new Image();
+              img.onload = () => resolve(scaleToJpegDataUrl(img, img.naturalWidth, img.naturalHeight, MAX_IMAGE_EDGE, 0.82) || raw);
+              img.onerror = () => resolve(raw);
+              img.src = raw;
+            });
+          }
+          if (!url) throw new Error("empty");
+          state.source = "photo";
+          state.photoUrl = url;
+          state.frozenUrl = "";
+          el.previewImg.src = url;
+          syncUi();
+        } catch {
+          setNotice("Could not load that image. Please try another photo.");
+        }
+      }
+
+      function stopAudioPlayback() {
+        if (state.currentAudio) {
+          try {
+            state.currentAudio.pause();
+            state.currentAudio.currentTime = 0;
+          } catch {}
+          state.currentAudio = null;
+        }
+        syncUi();
+      }
+
+      function stopMicCapture() {
+        if (state.micProc) {
+          try { state.micProc.disconnect(); } catch {}
+          state.micProc = null;
+        }
+        if (state.micSource) {
+          try { state.micSource.disconnect(); } catch {}
+          state.micSource = null;
+        }
+        if (state.micStream) {
+          try {
+            for (const track of state.micStream.getTracks()) track.stop();
+          } catch {}
+          state.micStream = null;
+        }
+        if (state.audioCtx) {
+          try { state.audioCtx.close(); } catch {}
+          state.audioCtx = null;
+        }
+        state.recording = false;
+        el.meterFill.style.width = "0%";
+        syncUi();
+      }
+
+      function cancelAll() {
+        stopMicCapture();
+        stopAudioPlayback();
+        if (state.activeAbort) {
+          try { state.activeAbort.abort(); } catch {}
+          state.activeAbort = null;
+        }
+        state.busy = false;
+        el.meterLabel.textContent = "Stopped";
+        syncUi();
+      }
+
+      function resampleTo16k(input, srcRate) {
+        if (srcRate === TARGET_SR) return new Float32Array(input);
+        const ratio = srcRate / TARGET_SR;
+        const outLen = Math.max(1, Math.floor(input.length / ratio));
+        const out = new Float32Array(outLen);
+        for (let i = 0; i < outLen; i++) {
+          const pos = i * ratio;
+          const i0 = Math.floor(pos);
+          const i1 = Math.min(input.length - 1, i0 + 1);
+          const frac = pos - i0;
+          out[i] = input[i0] * (1 - frac) + input[i1] * frac;
+        }
+        return out;
+      }
+
+      function encodeWav16k(chunks, totalLen) {
+        const buffer = new ArrayBuffer(44 + totalLen * 2);
+        const view = new DataView(buffer);
+        const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+        writeStr(0, "RIFF");
+        view.setUint32(4, 36 + totalLen * 2, true);
+        writeStr(8, "WAVE");
+        writeStr(12, "fmt ");
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, TARGET_SR, true);
+        view.setUint32(28, TARGET_SR * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, "data");
+        view.setUint32(40, totalLen * 2, true);
+
+        let peak = 0;
+        for (const c of chunks) {
+          for (let i = 0; i < c.length; i++) {
+            const a = Math.abs(c[i]);
+            if (a > peak) peak = a;
+          }
+        }
+        const gain = peak > 0.005 && peak < 0.6 ? Math.min(10, 0.7 / peak) : 1;
+        let offset = 44;
+        for (const c of chunks) {
+          for (let i = 0; i < c.length; i++) {
+            const sample = Math.max(-1, Math.min(1, c[i] * gain));
+            view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+            offset += 2;
+          }
+        }
+        return new Blob([buffer], { type: "audio/wav" });
+      }
+
+      async function beginVoiceCapture() {
+        if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
+          setNotice("Microphone capture requires http://localhost or HTTPS.");
+          return;
+        }
+        stopAudioPlayback();
+        setNotice("");
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const AudioCtor = window.AudioContext || window.webkitAudioContext;
+          const ctx = new AudioCtor();
+          const source = ctx.createMediaStreamSource(stream);
+          const proc = ctx.createScriptProcessor(4096, 1, 1);
+
+          state.micStream = stream;
+          state.audioCtx = ctx;
+          state.micSource = source;
+          state.micProc = proc;
+          state.recChunks = [];
+          state.recSamples = 0;
+          state.recStartedAt = performance.now();
+          state.speechSeen = false;
+          state.lastSpeechAt = performance.now();
+          state.recording = true;
+          el.meterLabel.textContent = "Listening... speak your question";
+          syncUi();
+
+          proc.onaudioprocess = (ev) => {
+            if (!state.recording) return;
+            const raw = ev.inputBuffer.getChannelData(0);
+            let sum = 0;
+            for (let i = 0; i < raw.length; i++) sum += raw[i] * raw[i];
+            const rms = Math.sqrt(sum / raw.length);
+            el.meterFill.style.width = `${Math.min(100, Math.round(rms * 950))}%`;
+
+            const pcm16 = resampleTo16k(raw, ctx.sampleRate);
+            state.recChunks.push(pcm16);
+            state.recSamples += pcm16.length;
+
+            const now = performance.now();
+            if (rms >= MIN_SPEECH_RMS) {
+              state.speechSeen = true;
+              state.lastSpeechAt = now;
+            }
+            if ((state.speechSeen && now - state.lastSpeechAt > TRAILING_SILENCE_MS) || now - state.recStartedAt > MAX_REC_MS) {
+              finishVoiceCapture();
+            }
+          };
+
+          source.connect(proc);
+          proc.connect(ctx.destination);
+        } catch {
+          setNotice("Microphone access was blocked or unavailable. You can type your question below.");
+          stopMicCapture();
+        }
+      }
+
+      async function finishVoiceCapture() {
+        if (!state.recording) return;
+        const chunks = state.recChunks;
+        const total = state.recSamples;
+        const heardSpeech = state.speechSeen;
+        state.recChunks = [];
+        state.recSamples = 0;
+        stopMicCapture();
+
+        if (!heardSpeech || total < 4800) {
+          el.meterLabel.textContent = "Did not catch speech — try again or type below";
+          return;
+        }
+
+        state.busy = true;
+        el.meterLabel.textContent = "Transcribing your question...";
+        syncUi();
+
+        const abort = new AbortController();
+        state.activeAbort = abort;
+        try {
+          const wav = encodeWav16k(chunks, total);
+          const fd = new FormData();
+          fd.append("file", wav, "question.wav");
+          fd.append("model", "whisper-1");
+          fd.append("diarize", "false");
+          const resp = await fetch(`${state.hubUrl}/v1/audio/transcriptions`, {
+            method: "POST",
+            headers: authHeaders(),
+            body: fd,
+            signal: abort.signal,
+          });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const json = await resp.json();
+          const text = String(json.text || "").trim();
+          state.busy = false;
+          state.activeAbort = null;
+          if (!text) {
+            el.meterLabel.textContent = "Heard silence — try speaking a little closer";
+            syncUi();
+            return;
+          }
+          await askHub(text);
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+          state.busy = false;
+          state.activeAbort = null;
+          el.meterLabel.textContent = "Voice input unavailable — type your question below";
+          setNotice("Could not transcribe speech. Make sure Voice Input is enabled in your Hub Settings.");
+          syncUi();
+        }
+      }
+
+      async function playSpeechForTurn(turn, autoPlay = true) {
+        if (!turn || !turn.answer) return;
+        stopAudioPlayback();
+        if (turn.audioUrl) {
+          if (!autoPlay) return;
+          const audio = new Audio(turn.audioUrl);
+          state.currentAudio = audio;
+          audio.onended = () => { if (state.currentAudio === audio) state.currentAudio = null; syncUi(); };
+          audio.onerror = () => { if (state.currentAudio === audio) state.currentAudio = null; syncUi(); };
+          syncUi();
+          await audio.play().catch(() => {});
+          return;
+        }
+        try {
+          const resp = await fetch(`${state.hubUrl}/v1/audio/speech`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...authHeaders() },
+            body: JSON.stringify({
+              input: turn.answer.slice(0, 700),
+              voice: el.voiceSelect.value || "am_fenrir",
+              response_format: "wav",
+            }),
+          });
+          if (!resp.ok) return;
+          const blob = await resp.blob();
+          turn.audioUrl = URL.createObjectURL(blob);
+          if (turn.replayBtn) {
+            turn.replayBtn.disabled = false;
+            turn.replayBtn.title = "Play spoken reply";
+          }
+          if (!autoPlay) return;
+          const audio = new Audio(turn.audioUrl);
+          state.currentAudio = audio;
+          audio.onended = () => { if (state.currentAudio === audio) state.currentAudio = null; syncUi(); };
+          audio.onerror = () => { if (state.currentAudio === audio) state.currentAudio = null; syncUi(); };
+          syncUi();
+          await audio.play().catch(() => {});
+        } catch {}
+      }
+
+      async function saveTurnToVault(turn, btn) {
+        btn.disabled = true;
+        btn.textContent = "Saving...";
+        try {
+          const nowIso = new Date().toISOString();
+          const resp = await fetch(`${state.hubUrl}/api/v1/kb/note`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...authHeaders() },
+            body: JSON.stringify({
+              note_id: `showtell-${turn.id}`,
+              title: `Show & Tell: ${turn.question.slice(0, 64)}`,
+              content: `Question: ${turn.question}\nAnswer: ${turn.answer}`,
+              recorded_at: nowIso,
+              source: "show_and_tell",
+            }),
+          });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          btn.textContent = "Saved";
+          btn.title = "Saved to your Hub Knowledge Vault";
+        } catch {
+          btn.disabled = false;
+          btn.textContent = "Save to Vault";
+          setNotice("Could not save note to your Knowledge Vault right now.");
+        }
+      }
+
+      function renderTurnCard(turn) {
+        el.feedEmpty.hidden = true;
+        const card = document.createElement("article");
+        card.className = "turn-card";
+
+        const qRow = document.createElement("div");
+        qRow.className = "turn-q";
+        if (turn.frameUrl) {
+          const thumb = document.createElement("img");
+          thumb.className = "turn-thumb";
+          thumb.src = turn.frameUrl;
+          thumb.alt = "Frame RAMDeck analyzed";
+          qRow.appendChild(thumb);
+        }
+        const qText = document.createElement("p");
+        qText.className = "turn-q-text";
+        qText.textContent = turn.question;
+        qRow.appendChild(qText);
+
+        const aText = document.createElement("p");
+        aText.className = "turn-a";
+        aText.textContent = turn.answer;
+
+        const foot = document.createElement("div");
+        foot.className = "turn-foot";
+
+        const tags = document.createElement("div");
+        tags.className = "turn-tags";
+        if (turn.frameUrl) {
+          const vt = document.createElement("span");
+          vt.className = "turn-tag";
+          vt.textContent = "Vision";
+          tags.appendChild(vt);
+        }
+        const lt = document.createElement("span");
+        lt.textContent = `${(turn.elapsedMs / 1000).toFixed(1)}s`;
+        tags.appendChild(lt);
+
+        const actions = document.createElement("div");
+        actions.className = "turn-actions";
+
+        const replayBtn = document.createElement("button");
+        replayBtn.type = "button";
+        replayBtn.className = "btn btn-sm";
+        replayBtn.textContent = "Replay";
+        replayBtn.title = "Play spoken reply";
+        replayBtn.addEventListener("click", () => playSpeechForTurn(turn, true));
+        turn.replayBtn = replayBtn;
+
+        const saveBtn = document.createElement("button");
+        saveBtn.type = "button";
+        saveBtn.className = "btn btn-sm";
+        saveBtn.textContent = "Save to Vault";
+        saveBtn.addEventListener("click", () => saveTurnToVault(turn, saveBtn));
+
+        actions.appendChild(replayBtn);
+        actions.appendChild(saveBtn);
+        foot.appendChild(tags);
+        foot.appendChild(actions);
+
+        card.appendChild(qRow);
+        card.appendChild(aText);
+        card.appendChild(foot);
+        el.feed.prepend(card);
+      }
+
+      async function askHub(rawQuestion) {
+        const question = String(rawQuestion || "").trim();
+        if (!question) return;
+        if (!state.hubOnline) {
+          await checkHubStatus();
+          if (!state.hubOnline) return;
+        }
+        if (!state.activeModel) {
+          setNotice("Load a model on your RAMDeck Hub before asking a question.");
+          return;
+        }
+
+        const frameUrl = state.visionEnabled && state.visionSupported ? captureFrame() : "";
+        if (frameUrl) {
+          el.viewport.classList.add("is-snapping");
+          setTimeout(() => el.viewport.classList.remove("is-snapping"), 850);
+        }
+
+        const userContent = frameUrl
+          ? [
+              { type: "text", text: question },
+              { type: "image_url", image_url: { url: frameUrl } },
+            ]
+          : question;
+
+        const messages = [
+          { role: "system", content: SYSTEM_PROMPT },
+          ...state.history.slice(-6),
+          { role: "user", content: userContent },
+        ];
+
+        state.busy = true;
+        el.meterLabel.textContent = frameUrl ? "Looking at the frame and thinking..." : "Thinking...";
+        syncUi();
+
+        const abort = new AbortController();
+        state.activeAbort = abort;
+        const t0 = performance.now();
+        try {
+          const resp = await fetch(`${state.hubUrl}/v1/chat/completions`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...authHeaders() },
+            body: JSON.stringify({
+              model: state.activeModel,
+              messages,
+              max_tokens: 360,
+              temperature: frameUrl ? 0.2 : 0.4,
+              use_kb: state.useVault,
+              use_web: state.useWeb,
+              chat_template_kwargs: { enable_thinking: false },
+              client_timezone: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch { return null; } })(),
+              tz_offset_min: -new Date().getTimezoneOffset(),
+            }),
+            signal: abort.signal,
+          });
+          if (!resp.ok) {
+            const detail = await resp.text().catch(() => "");
+            throw new Error(detail || `HTTP ${resp.status}`);
+          }
+          const data = await resp.json();
+          const answer = String(data?.choices?.[0]?.message?.content || "").trim() || "No reply returned.";
+          const elapsedMs = Math.round(performance.now() - t0);
+
+          state.history.push({ role: "user", content: question }, { role: "assistant", content: answer });
+          if (state.history.length > 6) state.history = state.history.slice(-6);
+
+          const turn = {
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            question,
+            answer,
+            frameUrl,
+            elapsedMs,
+            audioUrl: "",
+            replayBtn: null,
+          };
+          state.turns.push(turn);
+          renderTurnCard(turn);
+          el.meterLabel.textContent = `Answered in ${(elapsedMs / 1000).toFixed(1)}s`;
+          setNotice("");
+
+          state.busy = false;
+          state.activeAbort = null;
+          syncUi();
+          if (state.speakReplies) {
+            await playSpeechForTurn(turn, true);
+          }
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+          state.busy = false;
+          state.activeAbort = null;
+          el.meterLabel.textContent = "Ready";
+          setNotice("Could not get a reply from your Hub. Check that your Vision model is healthy and try again.");
+          syncUi();
+        }
+      }
+
+      el.connectBtn.addEventListener("click", checkHubStatus);
+      el.hubUrlInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); checkHubStatus(); } });
+      el.apiKeyInput.addEventListener("change", checkHubStatus);
+
+      el.camBtn.addEventListener("click", () => startCamera(state.facingMode));
+      el.screenBtn.addEventListener("click", startScreen);
+      el.photoBtn.addEventListener("click", () => el.photoInput.click());
+      el.dropPlaceholder.addEventListener("click", () => el.photoInput.click());
+      el.dropPlaceholder.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.photoInput.click(); }
+      });
+      el.photoInput.addEventListener("change", async () => {
+        const f = el.photoInput.files && el.photoInput.files[0];
+        if (f) await loadPhotoFile(f);
+        el.photoInput.value = "";
+      });
+
+      el.viewport.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        el.viewport.classList.add("is-dragover");
+      });
+      el.viewport.addEventListener("dragleave", () => el.viewport.classList.remove("is-dragover"));
+      el.viewport.addEventListener("drop", async (e) => {
+        e.preventDefault();
+        el.viewport.classList.remove("is-dragover");
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) await loadPhotoFile(f);
+      });
+
+      el.flipBtn.addEventListener("click", () => {
+        startCamera(state.facingMode === "environment" ? "user" : "environment");
+      });
+      el.pauseBtn.addEventListener("click", () => {
+        if (state.source !== "camera" && state.source !== "screen") return;
+        if (state.frozenUrl) {
+          state.frozenUrl = "";
+        } else {
+          const snap = captureFrame();
+          if (!snap) return;
+          state.frozenUrl = snap;
+        }
+        syncUi();
+      });
+      el.clearSourceBtn.addEventListener("click", () => {
+        stopVideoStream(true);
+        setNotice("");
+      });
+      el.previewVideo.addEventListener("loadeddata", syncUi);
+
+      for (const btn of el.quickBtns) {
+        btn.addEventListener("click", () => askHub(btn.dataset.prompt));
+      }
+
+      el.voiceSelect.addEventListener("change", () => {
+        try { localStorage.setItem(VOICE_KEY, el.voiceSelect.value); } catch {}
+      });
+      el.speakToggleBtn.addEventListener("click", () => {
+        state.speakReplies = !state.speakReplies;
+        if (!state.speakReplies) stopAudioPlayback();
+        syncUi();
+      });
+      el.vaultToggleBtn.addEventListener("click", () => {
+        state.useVault = !state.useVault;
+        syncUi();
+      });
+      el.webToggleBtn.addEventListener("click", () => {
+        state.useWeb = !state.useWeb;
+        syncUi();
+      });
+      el.clearChatBtn.addEventListener("click", () => {
+        cancelAll();
+        for (const t of state.turns) {
+          if (t.audioUrl) { try { URL.revokeObjectURL(t.audioUrl); } catch {} }
+        }
+        state.turns = [];
+        state.history = [];
+        el.feed.querySelectorAll(".turn-card").forEach((c) => c.remove());
+        el.feedEmpty.hidden = false;
+        el.meterLabel.textContent = "Ready to listen or type a question";
+        syncUi();
+      });
+
+      el.talkBtn.addEventListener("click", () => {
+        if (state.recording) finishVoiceCapture();
+        else beginVoiceCapture();
+      });
+      el.stopBtn.addEventListener("click", cancelAll);
+
+      el.askForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const typed = el.askInput.value.trim();
+        if (!typed) {
+          if (state.visionEnabled && state.visionSupported && hasActiveFrame()) {
+            askHub("What do you see right now?");
+          } else {
+            el.askInput.focus();
+            setNotice("Type a question or pick Camera, Screen or a Photo first.", true);
+          }
+          return;
+        }
+        el.askInput.value = "";
+        askHub(typed);
+      });
+
+      window.addEventListener("pagehide", () => { stopVideoStream(false); stopMicCapture(); stopAudioPlayback(); });
+      window.addEventListener("beforeunload", () => { stopVideoStream(false); stopMicCapture(); stopAudioPlayback(); });
+
+      const params = new URLSearchParams(window.location.search);
+      const qHub = params.get("hub");
+      try {
+        el.hubUrlInput.value = normalizeHubUrl(qHub || localStorage.getItem(HUB_KEY) || "http://ramdeck.local:8420");
+        el.apiKeyInput.value = localStorage.getItem(API_KEY) || "";
+        const savedVoice = localStorage.getItem(VOICE_KEY);
+        if (savedVoice && Array.from(el.voiceSelect.options).some((o) => o.value === savedVoice)) {
+          el.voiceSelect.value = savedVoice;
+        }
+      } catch {}
+
+      syncUi();
+      checkHubStatus();
+    })();
+  </script>
+</body>
+</html>
