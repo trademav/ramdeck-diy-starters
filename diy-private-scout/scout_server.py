@@ -29,6 +29,7 @@ DATA_DIR = APP_DIR / "data"
 EXAMPLE_CONFIG_PATH = APP_DIR / "watches.example.json"
 CONFIG_PATH = DATA_DIR / "scout_config.json"
 STATE_PATH = DATA_DIR / "scout_state.json"
+JOURNAL_PATH = DATA_DIR / "scout_journal.jsonl"
 INDEX_HTML_PATH = APP_DIR / "index.html"
 
 DEFAULT_HUB_URL = "http://ramdeck.local:8420"
@@ -249,6 +250,14 @@ def _auth_headers(api_key: str) -> dict[str, str]:
     return hdrs
 
 
+def _extract_model_stem(raw: str) -> str:
+    txt = str(raw or "").strip()
+    if not txt:
+        return ""
+    name = re.split(r"[\\/]", txt)[-1].strip()
+    return name[:-5] if name.lower().endswith(".gguf") else name
+
+
 def check_hub_status(hub_url: str, api_key: str = "", timeout: float = 5.0) -> dict[str, Any]:
     base = hub_url.rstrip("/")
     req = urllib.request.Request(f"{base}/v1/models", headers=_auth_headers(api_key))
@@ -256,10 +265,24 @@ def check_hub_status(hub_url: str, api_key: str = "", timeout: float = 5.0) -> d
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             data = json.loads(resp.read().decode("utf-8", errors="replace"))
         models = [str(m.get("id") or "") for m in (data.get("data") or []) if isinstance(m, dict) and m.get("id")]
+        active_model = ""
+        try:
+            st_req = urllib.request.Request(f"{base}/api/v1/cluster/status", headers=_auth_headers(api_key))
+            with urllib.request.urlopen(st_req, timeout=min(4.0, timeout)) as st_resp:
+                st_data = json.loads(st_resp.read().decode("utf-8", errors="replace"))
+            primary = st_data.get("primary") if isinstance(st_data, dict) else {}
+            if isinstance(primary, dict):
+                active_model = _extract_model_stem(primary.get("active_model_name") or "")
+            if not active_model and isinstance(st_data, dict):
+                active_model = _extract_model_stem(
+                    st_data.get("active_model_name") or st_data.get("active_model") or ""
+                )
+        except Exception:
+            pass
         return {
             "online": True,
             "hub_url": base,
-            "active_model": models[0] if models else "",
+            "active_model": active_model or (models[0] if models else ""),
             "models": models,
             "error": "",
         }
@@ -309,12 +332,7 @@ def evaluate_item_with_ramdeck(
     timeout: float = 90.0,
 ) -> tuple[dict[str, Any], int]:
     """Asks the local RAMDeck model to score one feed item against plain-English rules."""
-    resolved_model = (model or "").strip()
-    if not resolved_model:
-        status = check_hub_status(hub_url, api_key=api_key, timeout=6.0)
-        if not status["online"] or not status["active_model"]:
-            raise RuntimeError(f"RAMDeck Hub has no active model loaded at {hub_url}: {status['error'] or 'empty /v1/models'}")
-        resolved_model = status["active_model"]
+    resolved_model = (model or "").strip() or "default"
 
     system_msg = (
         "You are a strict personal research & deal alert filter running privately on a home network. "
@@ -478,6 +496,62 @@ def _default_state() -> dict[str, Any]:
     }
 
 
+def save_alert_to_kb(
+    hub_url: str,
+    api_key: str,
+    watch_name: str,
+    alert_entry: dict[str, Any],
+    timeout: float = 15.0,
+) -> bool:
+    """Best-effort save of a matched deal alert into RAMDeck Knowledge Vault."""
+    if not hub_url:
+        return False
+    note_id = f"scout-{alert_entry.get('id', 'alert')}"
+    headline = str(alert_entry.get("headline") or alert_entry.get("title") or "Deal Alert")[:60]
+    bullets_txt = "\n".join(f"- {b}" for b in (alert_entry.get("bullets") or []))
+    content_lines = [
+        f"Watch: {watch_name}",
+        f"Score: {alert_entry.get('score', 0)}/100",
+        f"Title: {alert_entry.get('title', '')}",
+        f"Published: {alert_entry.get('published', '')}",
+        f"Link: {alert_entry.get('link', '')}",
+        "",
+        str(alert_entry.get("reason") or ""),
+    ]
+    if bullets_txt:
+        content_lines.extend(["", bullets_txt])
+    payload = {
+        "note_id": note_id,
+        "title": f"Deal Scout ({watch_name}): {headline}",
+        "content": "\n".join(content_lines).strip(),
+        "recorded_at": str(alert_entry.get("screened_at") or _utc_now_iso()),
+        "source": "ramdeck_scout",
+        "force": True,
+    }
+    try:
+        req = urllib.request.Request(
+            f"{hub_url.rstrip('/')}/api/v1/kb/note",
+            data=json.dumps(payload).encode("utf-8"),
+            headers=_auth_headers(api_key),
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return 200 <= resp.status < 300
+    except Exception:
+        return False
+
+
+def _append_journal(journal_path: Path, entry: dict[str, Any]) -> None:
+    try:
+        journal_path.parent.mkdir(parents=True, exist_ok=True)
+        row = dict(entry)
+        row.setdefault("ts", _utc_now_iso())
+        with journal_path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
+
+
 def load_config(config_path: Path = CONFIG_PATH, hub_override: str = "") -> dict[str, Any]:
     if not config_path.is_file():
         config_path.parent.mkdir(parents=True, exist_ok=True)
@@ -493,6 +567,8 @@ def load_config(config_path: Path = CONFIG_PATH, hub_override: str = "") -> dict
     cfg.setdefault("api_key", "")
     cfg.setdefault("model", "")
     cfg.setdefault("alerts", {})
+    if isinstance(cfg["alerts"], dict):
+        cfg["alerts"].setdefault("save_to_kb", True)
     cfg.setdefault("watches", [])
     return cfg
 
@@ -530,10 +606,12 @@ class ScoutEngine:
         *,
         config_path: Path = CONFIG_PATH,
         state_path: Path = STATE_PATH,
+        journal_path: Path = JOURNAL_PATH,
         hub_override: str = "",
     ) -> None:
         self.config_path = config_path
         self.state_path = state_path
+        self.journal_path = journal_path
         self.lock = threading.Lock()
         self.scan_lock = threading.Lock()
         self.config = load_config(config_path, hub_override=hub_override)
@@ -589,6 +667,7 @@ class ScoutEngine:
                     "telegram_bot_token": str(new_cfg["alerts"].get("telegram_bot_token") or "").strip(),
                     "telegram_chat_id": str(new_cfg["alerts"].get("telegram_chat_id") or "").strip(),
                     "desktop_notify": bool(new_cfg["alerts"].get("desktop_notify", False)),
+                    "save_to_kb": bool(new_cfg["alerts"].get("save_to_kb", True)),
                 }
             if isinstance(new_cfg.get("watches"), list):
                 clean_watches: list[dict[str, Any]] = []
@@ -619,6 +698,113 @@ class ScoutEngine:
         with self.lock:
             self.state = _default_state()
             save_state(self.state, self.state_path)
+
+    def get_journal_summary(self, limit: int = 200) -> dict[str, Any]:
+        safe_limit = max(1, min(1000, int(limit or 200)))
+        first_ts = ""
+        last_ts = ""
+        total_scans = 0
+        total_items = 0
+        total_matched = 0
+        total_blocked = 0
+        total_tokens = 0
+        alerts: list[dict[str, Any]] = []
+        blocked: list[dict[str, Any]] = []
+        entries: list[dict[str, Any]] = []
+        if self.journal_path.is_file():
+            try:
+                with self.journal_path.open("r", encoding="utf-8", errors="replace") as fh:
+                    for line in fh:
+                        line = line.strip()
+                        if not line:
+                            continue
+                        try:
+                            row = json.loads(line)
+                        except json.JSONDecodeError:
+                            continue
+                        if not isinstance(row, dict):
+                            continue
+                        ts = str(row.get("ts") or "")
+                        if ts:
+                            if not first_ts or ts < first_ts:
+                                first_ts = ts
+                            if not last_ts or ts > last_ts:
+                                last_ts = ts
+                        entries.append(row)
+                        if row.get("type") == "scan":
+                            total_scans += 1
+                        elif row.get("type") == "item":
+                            total_items += 1
+                            total_tokens += int(row.get("tokens") or 0)
+                            if row.get("match"):
+                                total_matched += 1
+                                alerts.append(row)
+                            else:
+                                total_blocked += 1
+                                blocked.append(row)
+            except Exception:
+                pass
+        alerts.reverse()
+        blocked.reverse()
+        entries_tail = entries[-safe_limit:]
+        entries_tail.reverse()
+        return {
+            "first_ts": first_ts,
+            "last_ts": last_ts,
+            "total_scans": total_scans,
+            "total_items": total_items,
+            "total_matched": total_matched,
+            "total_blocked": total_blocked,
+            "total_tokens": total_tokens,
+            "estimated_cloud_saved_usd": round((total_tokens / 1_000_000.0) * CLOUD_REFERENCE_USD_PER_MTOK, 4),
+            "alerts": alerts[:safe_limit],
+            "blocked_sample": blocked[:safe_limit],
+            "entries": entries_tail,
+        }
+
+    def render_demo_receipt_md(self) -> str:
+        with self.lock:
+            active_watches = [
+                w.get("name") or w.get("id")
+                for w in (self.config.get("watches") or [])
+                if w.get("enabled", True)
+            ]
+        js = self.get_journal_summary(limit=200)
+        lines = [
+            "# RAMDeck Private AI Scout — Live Run Receipt",
+            "",
+            f"- **Active Watches:** {', '.join(active_watches) if active_watches else '(none)'}",
+            f"- **Run Window (UTC):** {js['first_ts'] or 'N/A'} → {js['last_ts'] or 'N/A'}",
+            f"- **Total Scans:** {js['total_scans']}",
+            f"- **Items Screened:** {js['total_items']}",
+            f"- **Noise Blocked Locally:** {js['total_blocked']}",
+            f"- **Real Alerts Caught:** {js['total_matched']}",
+            f"- **Tokens Processed:** {js['total_tokens']:,}",
+            "- **Cloud API Spend:** $0.00",
+            "",
+            "## Real Alerts Caught",
+            "",
+        ]
+        if js["alerts"]:
+            for a in js["alerts"]:
+                ch = ", ".join(a.get("alerted_via") or []) or "ui"
+                lines.append(
+                    f"- **[{a.get('ts', '')}] {a.get('headline', a.get('title', ''))}** "
+                    f"(Score: {a.get('score', 0)}/100, Watch: {a.get('watch_name', '')}, Sent: {ch})"
+                )
+                if a.get("reason"):
+                    lines.append(f"  - Reason: {a['reason']}")
+                if a.get("link"):
+                    lines.append(f"  - Link: {a['link']}")
+        else:
+            lines.append("- No real matches caught yet. Scout continues polling 24/7.")
+        lines.extend(["", "## Sample Noise Filtered Out Locally", ""])
+        for b in js["blocked_sample"][:20]:
+            lines.append(f"- **[{b.get('score', 0)}/100] {b.get('title', '')}** — {b.get('reason', '')}")
+        if not js["blocked_sample"]:
+            lines.append("- No filtered items recorded yet.")
+        lines.append("")
+        return "\n".join(lines)
 
     def run_scan(
         self,
@@ -698,6 +884,11 @@ class ScoutEngine:
                         break
 
                 min_score = int(w.get("min_score", 70))
+                w_screened = 0
+                w_matched = 0
+                w_blocked = 0
+                w_tokens = 0
+                w_err_start = len(summary["errors"])
                 for idx, (iid, item) in enumerate(fresh, 1):
                     with self.lock:
                         self.scan_status = f"Screening {idx}/{len(fresh)} for {wname}..."
@@ -736,7 +927,41 @@ class ScoutEngine:
                         "alerted_via": [],
                     }
                     if is_alert:
-                        record["alerted_via"] = dispatch_alerts(alerts_cfg, wname, record)
+                        sent_via = dispatch_alerts(alerts_cfg, wname, record)
+                        if bool(alerts_cfg.get("save_to_kb", True)):
+                            if save_alert_to_kb(hub_url, api_key, wname, record):
+                                sent_via.append("kb_vault")
+                        record["alerted_via"] = sent_via
+                    else:
+                        if bool(verdict["match"]) and int(verdict["score"]) < min_score:
+                            record["reason"] = f"Below threshold ({verdict['score']} < {min_score}): {record['reason']}"
+
+                    w_screened += 1
+                    w_tokens += tokens
+                    if is_alert:
+                        w_matched += 1
+                    else:
+                        w_blocked += 1
+
+                    _append_journal(
+                        self.journal_path,
+                        {
+                            "type": "item",
+                            "ts": record["screened_at"],
+                            "watch_id": w["id"],
+                            "watch_name": wname,
+                            "match": is_alert,
+                            "score": record["score"],
+                            "title": record["title"],
+                            "headline": record["headline"],
+                            "reason": record["reason"],
+                            "bullets": record["bullets"],
+                            "link": record["link"],
+                            "published": record["published"],
+                            "alerted_via": record["alerted_via"],
+                            "tokens": tokens,
+                        },
+                    )
 
                     with self.lock:
                         if iid not in self.state["seen_ids"]:
@@ -750,8 +975,6 @@ class ScoutEngine:
                             summary["matched"] += 1
                             summary["new_alerts"].append(record)
                         else:
-                            if bool(verdict["match"]) and int(verdict["score"]) < min_score:
-                                record["reason"] = f"Below threshold ({verdict['score']} < {min_score}): {record['reason']}"
                             self.state["stats"]["noise_blocked"] += 1
                             self.state["blocked"].insert(0, record)
                             summary["blocked"] += 1
@@ -759,6 +982,21 @@ class ScoutEngine:
                         summary["screened"] += 1
                         summary["tokens"] += tokens
                         save_state(self.state, self.state_path)
+
+                _append_journal(
+                    self.journal_path,
+                    {
+                        "type": "scan",
+                        "ts": _utc_now_iso(),
+                        "watch_id": w["id"],
+                        "watch_name": wname,
+                        "screened": w_screened,
+                        "matched": w_matched,
+                        "blocked": w_blocked,
+                        "tokens": w_tokens,
+                        "errors": summary["errors"][w_err_start:],
+                    },
+                )
 
                 with self.lock:
                     self.state["last_scan_by_watch"][w["id"]] = _utc_now_iso()
@@ -807,7 +1045,8 @@ def make_handler(engine: ScoutEngine) -> type[BaseHTTPRequestHandler]:
             return json.loads(self.rfile.read(length).decode("utf-8"))
 
         def do_GET(self) -> None:
-            path = urllib.parse.urlparse(self.path).path
+            parsed = urllib.parse.urlparse(self.path)
+            path = parsed.path
             if path in ("/", "/index.html"):
                 html_bytes = INDEX_HTML_PATH.read_bytes()
                 self.send_response(HTTPStatus.OK)
@@ -819,6 +1058,24 @@ def make_handler(engine: ScoutEngine) -> type[BaseHTTPRequestHandler]:
                 return
             if path == "/api/state":
                 self._send_json(HTTPStatus.OK, engine.get_snapshot(check_hub=True))
+                return
+            if path == "/api/journal":
+                qs = urllib.parse.parse_qs(parsed.query)
+                try:
+                    lim = int((qs.get("limit") or ["200"])[0])
+                except ValueError:
+                    lim = 200
+                self._send_json(HTTPStatus.OK, engine.get_journal_summary(limit=lim))
+                return
+            if path == "/api/export-receipt":
+                raw = engine.render_demo_receipt_md().encode("utf-8")
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "text/markdown; charset=utf-8")
+                self.send_header("Content-Disposition", 'attachment; filename="ramdeck_scout_receipt.md"')
+                self.send_header("Content-Length", str(len(raw)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(raw)
                 return
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
