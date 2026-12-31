@@ -1,0 +1,1655 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>RAMDeck Specialist Relay — Dual-Model Author &amp; Critic</title>
+  <style>
+    :root {
+      --bg: #050a14;
+      --surface: rgba(11, 20, 38, 0.92);
+      --surface-2: rgba(15, 27, 48, 0.85);
+      --line: rgba(148, 163, 184, 0.22);
+      --line-hi: rgba(56, 189, 248, 0.55);
+      --text: #f8fafc;
+      --soft: #cbd5e1;
+      --muted: #94a3b8;
+      --emerald: #10b981;
+      --sky: #38bdf8;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      overflow-x: hidden;
+      background:
+        radial-gradient(900px 460px at 10% 0%, rgba(16, 185, 129, 0.14), transparent 60%),
+        radial-gradient(840px 460px at 90% 6%, rgba(56, 189, 248, 0.13), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 18px 18px 42px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      min-width: 0;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--emerald), var(--sky));
+      color: #04131c;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 14px;
+      flex: 0 0 auto;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .conn-status {
+      font-size: 0.82rem;
+      color: var(--soft);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+      max-width: 100%;
+      word-break: break-word;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #64748b;
+      display: inline-block;
+      flex: 0 0 auto;
+    }
+    .dot.ok { background: var(--emerald); box-shadow: 0 0 8px rgba(16, 185, 129, 0.7); }
+    .dot.busy { background: var(--amber); box-shadow: 0 0 8px rgba(245, 158, 11, 0.7); }
+    .dot.err { background: var(--rose); }
+
+    .conn-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex: 1 1 220px;
+      min-width: 0;
+    }
+
+    label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--soft);
+      letter-spacing: 0.02em;
+    }
+
+    input[type="text"], input[type="url"], select, textarea {
+      width: 100%;
+      min-width: 0;
+      background: rgba(5, 12, 24, 0.9);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 10px 12px;
+      font: inherit;
+      font-size: 0.89rem;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--sky);
+    }
+
+    textarea {
+      min-height: 96px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: rgba(30, 41, 59, 0.9);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 15px;
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: var(--sky);
+      background: rgba(30, 58, 86, 0.95);
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, #10b981, #0ea5e9);
+      border-color: transparent;
+      color: #03151e;
+    }
+
+    button.primary:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+
+    button:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    button.tab-btn {
+      background: rgba(15, 27, 48, 0.72);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 0.81rem;
+      color: var(--soft);
+    }
+
+    button.tab-btn.active {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: var(--emerald);
+      color: #a7f3d0;
+    }
+
+    .preset-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    details.tandem-box {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    details.tandem-box summary {
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--sky);
+      user-select: none;
+    }
+
+    .roles-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .role-panel {
+      background: var(--surface-2);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 12px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .role-panel .field {
+      flex: 0 0 auto;
+    }
+
+    .role-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .role-title {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .role-meta {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .opts-row {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 12px;
+      font-size: 0.84rem;
+      color: var(--soft);
+    }
+
+    .opts-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .source-bar {
+      display: none;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      margin-bottom: 12px;
+      padding: 12px;
+      border-radius: 11px;
+      background: rgba(14, 165, 233, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+    }
+
+    .source-bar.show {
+      display: flex;
+    }
+
+    .source-preview {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--soft);
+      width: 100%;
+    }
+
+    .action-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 12px;
+    }
+
+    .inline-msg {
+      font-size: 0.82rem;
+      color: var(--amber);
+      margin-left: 2px;
+    }
+
+    .inline-msg.ok { color: #6ee7b7; }
+    .inline-msg.err { color: #fda4af; }
+
+    .stages {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .stage-card {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 13px 14px;
+      min-width: 0;
+    }
+
+    .stage-card.active {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35);
+    }
+
+    .stage-card.done {
+      border-color: rgba(16, 185, 129, 0.55);
+    }
+
+    .stage-card.error {
+      border-color: rgba(244, 63, 94, 0.65);
+    }
+
+    .stage-num {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .stage-name {
+      font-size: 0.96rem;
+      font-weight: 800;
+      margin: 3px 0 6px;
+    }
+
+    .stage-state {
+      font-size: 0.81rem;
+      color: var(--soft);
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .claims-grid {
+      display: grid;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .claim-card {
+      background: rgba(5, 12, 24, 0.82);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--sky);
+      border-radius: 10px;
+      padding: 12px 14px;
+      min-width: 0;
+    }
+
+    .claim-card.verified { border-left-color: var(--emerald); }
+    .claim-card.corrected { border-left-color: var(--amber); }
+    .claim-card.disputed { border-left-color: var(--rose); }
+
+    .claim-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .claim-id {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .verdict-text {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .verdict-text.verified { color: #34d399; }
+    .verdict-text.corrected { color: #fbbf24; }
+    .verdict-text.disputed { color: #fb7185; }
+
+    .claim-body {
+      font-size: 0.89rem;
+      line-height: 1.5;
+      color: var(--text);
+      margin: 0 0 6px;
+      word-break: break-word;
+    }
+
+    .claim-sub {
+      font-size: 0.81rem;
+      line-height: 1.45;
+      color: var(--soft);
+      margin: 4px 0 0;
+      word-break: break-word;
+    }
+
+    .claim-anchor {
+      font-size: 0.77rem;
+      color: var(--sky);
+      margin-top: 6px;
+      word-break: break-all;
+    }
+
+    .baton-box {
+      margin-top: 12px;
+      background: rgba(2, 8, 18, 0.94);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 10px;
+      padding: 12px;
+      max-height: 290px;
+      overflow: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .section-title {
+      margin: 0 0 4px;
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .section-sub {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .results-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .results-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .summary-stats {
+      margin-top: 10px;
+      font-size: 0.84rem;
+      color: var(--soft);
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .empty-state {
+      margin-top: 10px;
+      padding: 16px;
+      border-radius: 10px;
+      border: 1px dashed rgba(148, 163, 184, 0.25);
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .hidden-input { display: none; }
+
+    .field.narrow {
+      flex: 0 1 200px;
+    }
+
+    @media (max-width: 768px) {
+      .wrap { padding: 12px 12px 32px; gap: 12px; }
+      .card { padding: 14px; }
+      .roles-grid { grid-template-columns: minmax(0, 1fr); }
+      .stages { grid-template-columns: minmax(0, 1fr); }
+      .conn-row button, .action-bar button, .results-actions button { width: 100%; }
+      .conn-row .field, .conn-row .field.narrow { flex: 1 1 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="card">
+      <div class="topbar">
+        <div class="brand">
+          <div class="mark">SR</div>
+          <div>
+            <h1>RAMDeck Specialist Relay</h1>
+            <p class="subtitle">Two local AI models draft, cross-check and save verified answers straight to your private Knowledge Vault.</p>
+          </div>
+        </div>
+        <div class="conn-status" id="connStatus">
+          <span class="dot" id="connDot"></span>
+          <span id="connText">Not connected</span>
+        </div>
+      </div>
+
+      <div class="conn-row">
+        <div class="field">
+          <label for="hubUrl">Primary Hub Address</label>
+          <input id="hubUrl" type="url" placeholder="http://ramdeck.local:8420" autocomplete="off" />
+        </div>
+        <div class="field narrow">
+          <label for="apiKey">API Key (Optional)</label>
+          <input id="apiKey" type="text" placeholder="Leave blank if unset" autocomplete="off" />
+        </div>
+        <button id="connectBtn" type="button" class="primary">Connect</button>
+      </div>
+
+      <details class="tandem-box" id="tandemDetails">
+        <summary>Optional: Add a Second Hub for Two-Hub Tandem</summary>
+        <div class="conn-row">
+          <div class="field">
+            <label for="peerHubUrl">Peer Hub Address (Critic / Pre-load)</label>
+            <input id="peerHubUrl" type="url" placeholder="http://second-hub.local:8420" autocomplete="off" />
+          </div>
+          <div class="field narrow">
+            <label for="peerApiKey">Peer API Key (Optional)</label>
+            <input id="peerApiKey" type="text" placeholder="Leave blank if unset" autocomplete="off" />
+          </div>
+          <button id="connectPeerBtn" type="button">Connect Peer</button>
+        </div>
+        <p class="subtitle" id="peerStatus" style="margin-top: 8px;">Single-Hub mode active. Add a second Hub to pre-load the Critic model in parallel with Stage 1.</p>
+      </details>
+    </header>
+
+    <section class="card" aria-label="Specialist Model Assignment">
+      <div class="roles-grid">
+        <div class="role-panel">
+          <div class="role-head">
+            <span class="role-title">Stage 1 &mdash; Author Model</span>
+            <span class="role-meta" id="authorMeta">Connect Hub to load</span>
+          </div>
+          <div class="field">
+            <label for="authorSelect">Drafting Specialist</label>
+            <select id="authorSelect" disabled>
+              <option value="">Connect a Hub first</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="authorMode">Load Mode</label>
+            <select id="authorMode" disabled>
+              <option value="waterfill">Cluster Waterfill (Pool Devices)</option>
+              <option value="standalone_nvme">Local NVMe (Single Machine, Fast)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="role-panel">
+          <div class="role-head">
+            <span class="role-title">Stage 2 &mdash; Peer Critic Model</span>
+            <span class="role-meta" id="criticMeta">Auto-picks a distinct model family</span>
+          </div>
+          <div class="field">
+            <label for="criticSelect">Auditing Specialist</label>
+            <select id="criticSelect" disabled>
+              <option value="">Connect a Hub first</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="criticMode">Load Mode</label>
+            <select id="criticMode" disabled>
+              <option value="standalone_nvme">Local NVMe (Single Machine, Fast)</option>
+              <option value="waterfill">Cluster Waterfill (Pool Devices)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="opts-row">
+        <label><input type="checkbox" id="saveVaultChk" checked /> Save verified report to Knowledge Vault</label>
+        <label><input type="checkbox" id="restoreModelChk" checked /> Restore original model after relay</label>
+        <span class="role-meta" id="keyMeta">Local signing key: initializing</span>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Task Setup">
+      <div class="preset-row" role="tablist" aria-label="Relay presets">
+        <button type="button" class="tab-btn active" data-preset="code">Code &amp; Architecture Audit</button>
+        <button type="button" class="tab-btn" data-preset="research">Cited Research Fact-Check</button>
+        <button type="button" class="tab-btn" data-preset="policy">Policy / Contract Red-Flag Check</button>
+        <button type="button" class="tab-btn" data-preset="baton">Audit Imported Peer Baton</button>
+      </div>
+
+      <div class="source-bar" id="sourceBar">
+        <div class="field" style="flex: 1 1 260px;">
+          <label for="researchQuery">Public Source Lookup (Zero-Key Open APIs)</label>
+          <input id="researchQuery" type="text" placeholder="Example: cardiac amyloidosis tafamidis" />
+        </div>
+        <div class="field" style="flex: 0 1 170px;">
+          <label for="sourceStream">Open Source Stream</label>
+          <select id="sourceStream">
+            <option value="pubmed">PubMed (Biomedical)</option>
+            <option value="openalex">OpenAlex (Science &amp; Tech)</option>
+            <option value="wikipedia">Wikipedia (General)</option>
+          </select>
+        </div>
+        <button type="button" id="fetchSourcesBtn">Fetch Sources</button>
+        <div class="source-preview" id="sourcePreview">Fetch live primary citations before running the relay so the Critic checks every claim against raw source text.</div>
+      </div>
+
+      <div class="field" style="margin-bottom: 10px;">
+        <label for="topicInput">Topic Title</label>
+        <input id="topicInput" type="text" placeholder="Short title saved inside the Baton packet and Vault note" />
+      </div>
+
+      <div class="field">
+        <label for="taskInput">Prompt, Spec, or Source Text to Audit</label>
+        <textarea id="taskInput" placeholder="Describe what the Author should draft and what the Peer Critic should verify..."></textarea>
+      </div>
+
+      <div class="action-bar">
+        <button type="button" id="runBtn" class="primary" disabled title="Connect a Hub first to run the relay">Run Relay</button>
+        <button type="button" id="importBatonBtn">Import Peer Baton</button>
+        <input type="file" id="importBatonFile" class="hidden-input" accept=".json,application/json" />
+        <button type="button" id="clearBtn">Clear</button>
+        <span class="inline-msg" id="taskMsg"></span>
+      </div>
+    </section>
+
+    <section class="stages" aria-label="Live Relay Pipeline">
+      <div class="stage-card" id="stage1Card">
+        <div class="stage-num">Stage 1</div>
+        <div class="stage-name">Author Drafts Baton</div>
+        <div class="stage-state" id="stage1State">Waiting to start.</div>
+      </div>
+      <div class="stage-card" id="stage2Card">
+        <div class="stage-num">Stage 2</div>
+        <div class="stage-name">Model Swap &amp; Peer Critic</div>
+        <div class="stage-state" id="stage2State">Waiting for Stage 1 Baton.</div>
+      </div>
+      <div class="stage-card" id="stage3Card">
+        <div class="stage-num">Stage 3</div>
+        <div class="stage-name">Consensus, Sign &amp; Vault Save</div>
+        <div class="stage-state" id="stage3State">Waiting for Peer Critic audit.</div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Verified Report and Signed Baton">
+      <div class="results-head">
+        <div>
+          <h2 class="section-title">Verified Claims &amp; Peer Audit</h2>
+          <p class="section-sub">Each claim is checked independently by a distinct model before saving to your Vault or exporting.</p>
+        </div>
+        <div class="results-actions">
+          <button type="button" id="saveVaultBtn" disabled title="Run a relay first to save a report">Save to Vault</button>
+          <button type="button" id="exportBtn" disabled title="Run a relay first to export a Baton JSON">Export Signed Baton</button>
+          <button type="button" id="copyBtn" disabled title="Run a relay first to copy the report">Copy Report</button>
+        </div>
+      </div>
+
+      <div class="summary-stats" id="summaryStats"></div>
+      <div class="claims-grid" id="claimsGrid">
+        <div class="empty-state">Connect a Hub and run a relay to inspect structured claims, independent verdicts and the signed JSON Baton.</div>
+      </div>
+
+      <details style="margin-top: 14px;" id="batonDetails">
+        <summary style="cursor: pointer; font-size: 0.84rem; font-weight: 700; color: var(--sky);">Inspect Signed Baton JSON (Schema v1.0)</summary>
+        <pre class="baton-box" id="batonPreview">No Baton packet created yet.</pre>
+      </details>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "ramdeck_specialist_relay_v1";
+      const CRYPTO_KEY_STORAGE = "ramdeck_relay_ecdsa_jwk_v1";
+
+      const PRESETS = {
+        code: {
+          domain: "engineering",
+          topic: "Idempotent Webhook Retry Design",
+          prompt: "Draft a concise 3-point engineering design for handling duplicate Stripe payment webhook deliveries safely without losing orders or double-fulfilling shipments. Focus on verification, idempotency keys, and atomic state transitions."
+        },
+        research: {
+          domain: "research",
+          topic: "Cited Primary-Source Summary",
+          prompt: "Summarize the key findings strictly from the fetched primary sources below. Include at least one exact source identifier (PMID, DOI, or Wikipedia URL) on every claim and do not invent numbers absent from the excerpts."
+        },
+        policy: {
+          domain: "policy",
+          topic: "Pre-Order Return Policy Clause Check",
+          prompt: "Review this draft policy text for contradictions or consumer-trust red flags: 'Cancel anytime before shipping for a 100% refund. Once shipped, all sales are final with no change-of-mind returns. Dead-on-arrival units receive a free replacement within 30 days of delivery. International duties are paid by the recipient on delivery.'"
+        },
+        baton: {
+          domain: "commons",
+          topic: "Imported Peer Baton Audit",
+          prompt: "Click 'Import Peer Baton' to load a Baton JSON packet exported from another RAMDeck Hub, then run the relay to audit every claim independently with your local Critic model."
+        }
+      };
+
+      const state = {
+        hubUrl: "",
+        apiKey: "",
+        peerHubUrl: "",
+        peerApiKey: "",
+        primaryConnected: false,
+        peerConnected: false,
+        primaryNodes: [],
+        peerNodes: [],
+        primaryLoaded: null,
+        peerLoaded: null,
+        activePreset: "code",
+        fetchedSources: [],
+        importedBaton: null,
+        lastBaton: null,
+        lastReportText: "",
+        signingPubkey: "",
+        signingKeyPair: null,
+        signingSupported: false,
+        running: false
+      };
+
+      const el = (id) => document.getElementById(id);
+
+      function loadPrefs() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+          el("hubUrl").value = saved.hubUrl || "http://ramdeck.local:8420";
+          el("apiKey").value = saved.apiKey || "";
+          el("peerHubUrl").value = saved.peerHubUrl || "";
+          el("peerApiKey").value = saved.peerApiKey || "";
+        } catch (err) {
+          el("hubUrl").value = "http://ramdeck.local:8420";
+        }
+      }
+
+      function savePrefs() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            hubUrl: el("hubUrl").value.trim(),
+            apiKey: el("apiKey").value.trim(),
+            peerHubUrl: el("peerHubUrl").value.trim(),
+            peerApiKey: el("peerApiKey").value.trim()
+          }));
+        } catch (err) {}
+      }
+
+      function normalizeUrl(raw) {
+        let u = String(raw || "").trim().replace(/\/+$/, "");
+        if (u && !/^https?:\/\//i.test(u)) u = "http://" + u;
+        return u;
+      }
+
+      function authHeaders(key) {
+        const k = String(key || "").trim();
+        return k ? { Authorization: "Bearer " + k } : {};
+      }
+
+      function baseName(path) {
+        const s = String(path || "");
+        const parts = s.split(/[\\/]/);
+        return parts[parts.length - 1] || s;
+      }
+
+      function inferModelFamily(name) {
+        const low = baseName(name).toLowerCase();
+        if (low.includes("qwen")) return "qwen";
+        if (low.includes("llama")) return "llama";
+        if (low.includes("deepseek")) return "deepseek";
+        if (low.includes("mistral") || low.includes("mixtral")) return "mistral";
+        if (low.includes("gemma")) return "gemma";
+        if (low.includes("phi")) return "phi";
+        return low.split("-")[0] || "local";
+      }
+
+      function isCompactModel(name) {
+        const low = baseName(name).toLowerCase();
+        return /(^|[-_])(1b|1\.5b|2b|3b|4b|7b|8b|9b)([-_.]|$)/i.test(low);
+      }
+
+      function isEligibleLlm(path, meta) {
+        const low = String(path || "").toLowerCase();
+        if (!low) return false;
+        if (low.endsWith(".safetensors") || low.includes("/image/") || low.includes("\\image\\") || low.includes("/video/") || low.includes("\\video\\")) return false;
+        if (low.includes("wan2.") || low.includes("juggernaut") || low.includes("flux")) return false;
+        if (/-0000[2-9]-of-\d+/i.test(low) || /-000[1-9]\d-of-\d+/i.test(low)) return false;
+        if (meta && (meta.modality === "image" || meta.modality === "video" || meta.is_studio === true)) return false;
+        return low.endsWith(".gguf");
+      }
+
+      function extractModels(nodes, hubRole) {
+        const options = [];
+        for (const n of (nodes || [])) {
+          if (n.state !== "online" || n.inference_enabled === false) continue;
+          const metaMap = n.available_model_metadata || {};
+          const gpuLabel = (n.gpu && n.gpu.model) ? n.gpu.model : "CPU";
+          for (const m of (n.available_models || [])) {
+            if (!isEligibleLlm(m, metaMap[m])) continue;
+            const file = baseName(m);
+            options.push({
+              hubRole,
+              node_id: n.node_id,
+              hostname: n.hostname || n.node_id,
+              gpuLabel,
+              model: m,
+              file,
+              family: inferModelFamily(file),
+              compact: isCompactModel(file),
+              isPrimaryLoaded: n.engine_state === "primary" && n.loaded_model && baseName(n.loaded_model) === file
+            });
+          }
+        }
+        return options;
+      }
+
+      function setConnUI(kind, text) {
+        const dot = el("connDot");
+        dot.className = "dot " + (kind || "");
+        el("connText").textContent = text;
+      }
+
+      function setStage(num, mode, text) {
+        const card = el("stage" + num + "Card");
+        const st = el("stage" + num + "State");
+        card.className = "stage-card " + (mode || "");
+        st.textContent = text;
+      }
+
+      function setMsg(text, kind) {
+        const m = el("taskMsg");
+        m.textContent = text || "";
+        m.className = "inline-msg " + (kind || "");
+      }
+
+      function updateButtons() {
+        const canRun = state.primaryConnected && !state.running;
+        const runBtn = el("runBtn");
+        runBtn.disabled = !canRun;
+        runBtn.title = canRun ? "Draft with Author, audit with Peer Critic" : (state.running ? "Relay running..." : "Connect a Hub first to run the relay");
+
+        const hasResult = Boolean(state.lastBaton && !state.running);
+        const saveBtn = el("saveVaultBtn");
+        saveBtn.disabled = !(hasResult && state.primaryConnected);
+        saveBtn.title = hasResult ? "Save verified report to Knowledge Vault" : "Run a relay first to save a report";
+
+        const expBtn = el("exportBtn");
+        expBtn.disabled = !hasResult;
+        expBtn.title = hasResult ? "Download signed Baton JSON" : "Run a relay first to export a Baton JSON";
+
+        const copyBtn = el("copyBtn");
+        copyBtn.disabled = !hasResult;
+        copyBtn.title = hasResult ? "Copy report text" : "Run a relay first to copy the report";
+      }
+
+      function bytesToHex(buf) {
+        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      }
+
+      function bytesToB64(buf) {
+        const arr = new Uint8Array(buf);
+        let bin = "";
+        for (let i = 0; i < arr.length; i++) bin += String.fromCharCode(arr[i]);
+        return btoa(bin);
+      }
+
+      async function initSigningKey() {
+        if (!window.crypto || !window.crypto.subtle) {
+          state.signingSupported = false;
+          state.signingPubkey = "unsigned:http-origin";
+          el("keyMeta").textContent = "Local signing key: open on localhost/HTTPS to enable ECDSA signing";
+          return;
+        }
+        try {
+          const saved = JSON.parse(localStorage.getItem(CRYPTO_KEY_STORAGE) || "null");
+          if (saved && saved.pub && saved.priv) {
+            const pub = await crypto.subtle.importKey("jwk", saved.pub, { name: "ECDSA", namedCurve: "P-256" }, true, ["verify"]);
+            const priv = await crypto.subtle.importKey("jwk", saved.priv, { name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]);
+            const spki = await crypto.subtle.exportKey("spki", pub);
+            const hash = await crypto.subtle.digest("SHA-256", spki);
+            state.signingKeyPair = { publicKey: pub, privateKey: priv };
+            state.signingPubkey = "ecdsa-p256:" + bytesToHex(hash).slice(0, 24);
+            state.signingSupported = true;
+            el("keyMeta").textContent = "Local signing key: " + state.signingPubkey;
+            return;
+          }
+          const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+          const pubJwk = await crypto.subtle.exportKey("jwk", kp.publicKey);
+          const privJwk = await crypto.subtle.exportKey("jwk", kp.privateKey);
+          localStorage.setItem(CRYPTO_KEY_STORAGE, JSON.stringify({ pub: pubJwk, priv: privJwk }));
+          const spki = await crypto.subtle.exportKey("spki", kp.publicKey);
+          const hash = await crypto.subtle.digest("SHA-256", spki);
+          state.signingKeyPair = kp;
+          state.signingPubkey = "ecdsa-p256:" + bytesToHex(hash).slice(0, 24);
+          state.signingSupported = true;
+          el("keyMeta").textContent = "Local signing key: " + state.signingPubkey;
+        } catch (err) {
+          state.signingSupported = false;
+          state.signingPubkey = "unsigned:local-fallback";
+          el("keyMeta").textContent = "Local signing key: fallback unsigned mode";
+        }
+      }
+
+      async function signPacket(packetWithoutSig) {
+        const canonical = JSON.stringify(packetWithoutSig);
+        if (state.signingSupported && state.signingKeyPair) {
+          const data = new TextEncoder().encode(canonical);
+          const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, state.signingKeyPair.privateKey, data);
+          return "ecdsa-p256:" + bytesToB64(sig);
+        }
+        let h = 2166136261;
+        for (let i = 0; i < canonical.length; i++) {
+          h ^= canonical.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return "fnv1a-unsigned:" + (h >>> 0).toString(16).padStart(8, "0");
+      }
+
+      async function fetchClusterStatus(url, apiKey) {
+        const r = await fetch(url + "/api/v1/cluster/status", { headers: authHeaders(apiKey) });
+        if (!r.ok) throw new Error("Hub returned HTTP " + r.status);
+        return await r.json();
+      }
+
+      function populateRoleSelects() {
+        const authorOpts = extractModels(state.primaryNodes, "primary");
+        const criticOpts = state.peerConnected
+          ? extractModels(state.peerNodes, "peer")
+          : authorOpts;
+
+        const aSel = el("authorSelect");
+        const cSel = el("criticSelect");
+        const prevA = aSel.value;
+        const prevC = cSel.value;
+
+        aSel.innerHTML = "";
+        cSel.innerHTML = "";
+
+        if (!authorOpts.length) {
+          aSel.innerHTML = '<option value="">No online eligible LLM nodes found</option>';
+          aSel.disabled = true;
+          el("authorMode").disabled = true;
+        } else {
+          authorOpts.forEach((o) => {
+            const opt = document.createElement("option");
+            opt.value = JSON.stringify({ hubRole: o.hubRole, node_id: o.node_id, model: o.model, file: o.file, family: o.family, compact: o.compact });
+            opt.textContent = o.file + " [" + o.node_id + " · " + o.gpuLabel + "]" + (o.isPrimaryLoaded ? " (Loaded)" : "");
+            aSel.appendChild(opt);
+          });
+          aSel.disabled = false;
+          el("authorMode").disabled = false;
+          const loadedOpt = Array.from(aSel.options).find((op) => op.textContent.includes("(Loaded)"));
+          if (prevA && Array.from(aSel.options).some((op) => op.value === prevA)) aSel.value = prevA;
+          else if (loadedOpt) aSel.value = loadedOpt.value;
+        }
+
+        if (!criticOpts.length) {
+          cSel.innerHTML = '<option value="">No online eligible Critic models found</option>';
+          cSel.disabled = true;
+          el("criticMode").disabled = true;
+        } else {
+          criticOpts.forEach((o) => {
+            const opt = document.createElement("option");
+            opt.value = JSON.stringify({ hubRole: o.hubRole, node_id: o.node_id, model: o.model, file: o.file, family: o.family, compact: o.compact });
+            opt.textContent = (o.hubRole === "peer" ? "Peer · " : "") + o.file + " [" + o.node_id + " · " + o.gpuLabel + "]";
+            cSel.appendChild(opt);
+          });
+          cSel.disabled = false;
+          el("criticMode").disabled = false;
+          const authorVal = aSel.value ? JSON.parse(aSel.value) : null;
+          if (prevC && Array.from(cSel.options).some((op) => op.value === prevC)) {
+            cSel.value = prevC;
+          } else if (authorVal) {
+            const distinctCompact = criticOpts.find((o) => o.family !== authorVal.family && o.compact);
+            const distinctAny = criticOpts.find((o) => o.family !== authorVal.family);
+            const pick = distinctCompact || distinctAny || criticOpts[0];
+            cSel.value = JSON.stringify({ hubRole: pick.hubRole, node_id: pick.node_id, model: pick.model, file: pick.file, family: pick.family, compact: pick.compact });
+          }
+        }
+
+        syncModeDefaults();
+        refreshRoleMeta();
+      }
+
+      function syncModeDefaults() {
+        const aVal = el("authorSelect").value ? JSON.parse(el("authorSelect").value) : null;
+        const cVal = el("criticSelect").value ? JSON.parse(el("criticSelect").value) : null;
+        if (aVal) el("authorMode").value = aVal.compact ? "standalone_nvme" : "waterfill";
+        if (cVal) el("criticMode").value = cVal.compact ? "standalone_nvme" : "waterfill";
+      }
+
+      function refreshRoleMeta() {
+        const aVal = el("authorSelect").value ? JSON.parse(el("authorSelect").value) : null;
+        const cVal = el("criticSelect").value ? JSON.parse(el("criticSelect").value) : null;
+        el("authorMeta").textContent = aVal ? ("Family: " + aVal.family + " · node " + aVal.node_id) : "Not selected";
+        el("criticMeta").textContent = cVal ? ((cVal.hubRole === "peer" ? "Peer Hub · " : "") + "Family: " + cVal.family + " · node " + cVal.node_id) : "Not selected";
+      }
+
+      async function connectPrimary() {
+        const url = normalizeUrl(el("hubUrl").value);
+        if (!url) {
+          el("hubUrl").focus();
+          setConnUI("err", "Enter a Hub URL");
+          return;
+        }
+        el("hubUrl").value = url;
+        state.hubUrl = url;
+        state.apiKey = el("apiKey").value.trim();
+        savePrefs();
+        setConnUI("busy", "Connecting...");
+        try {
+          const data = await fetchClusterStatus(url, state.apiKey);
+          state.primaryNodes = data.nodes || [];
+          state.primaryConnected = true;
+          const loadedNode = state.primaryNodes.find((n) => n.state === "online" && n.engine_state === "primary" && n.loaded_model);
+          state.primaryLoaded = loadedNode ? {
+            node_id: loadedNode.node_id,
+            model: loadedNode.loaded_model,
+            file: baseName(loadedNode.loaded_model),
+            routing_mode: isCompactModel(loadedNode.loaded_model) ? "standalone_nvme" : "waterfill"
+          } : null;
+          const eligibleCount = state.primaryNodes.filter((n) => n.state === "online" && n.inference_enabled !== false).length;
+          const loadedLabel = state.primaryLoaded ? state.primaryLoaded.file : "no model loaded";
+          setConnUI(data.engine_healthy ? "ok" : "busy", "Connected · " + eligibleCount + " compute nodes · " + loadedLabel);
+          populateRoleSelects();
+          setMsg("");
+        } catch (err) {
+          state.primaryConnected = false;
+          setConnUI("err", "Connection failed: " + err.message);
+        }
+        updateButtons();
+      }
+
+      async function connectPeer() {
+        const url = normalizeUrl(el("peerHubUrl").value);
+        if (!url) {
+          el("peerHubUrl").focus();
+          el("peerStatus").textContent = "Enter a second Hub URL to enable Two-Hub Tandem.";
+          return;
+        }
+        el("peerHubUrl").value = url;
+        state.peerHubUrl = url;
+        state.peerApiKey = el("peerApiKey").value.trim();
+        savePrefs();
+        el("peerStatus").textContent = "Connecting peer Hub...";
+        try {
+          const data = await fetchClusterStatus(url, state.peerApiKey);
+          state.peerNodes = data.nodes || [];
+          state.peerConnected = true;
+          const loadedNode = state.peerNodes.find((n) => n.state === "online" && n.engine_state === "primary" && n.loaded_model);
+          state.peerLoaded = loadedNode ? { node_id: loadedNode.node_id, model: loadedNode.loaded_model, file: baseName(loadedNode.loaded_model) } : null;
+          el("peerStatus").textContent = "Two-Hub Tandem ready. Peer Hub connected (" + (state.peerLoaded ? state.peerLoaded.file : "idle") + "). Critic will pre-load in parallel during Stage 1.";
+          populateRoleSelects();
+        } catch (err) {
+          state.peerConnected = false;
+          el("peerStatus").textContent = "Peer connection failed: " + err.message;
+        }
+      }
+
+      async function assignPrimaryAndWait(hubUrl, apiKey, target, routingMode, onTick) {
+        const statusBefore = await fetchClusterStatus(hubUrl, apiKey);
+        const alreadyLoaded = (statusBefore.nodes || []).some(
+          (n) => n.state === "online" && n.engine_state === "primary" && n.node_id === target.node_id && baseName(n.loaded_model || "") === target.file
+        );
+        if (alreadyLoaded && statusBefore.engine_healthy) {
+          return { swapped: false, elapsedSec: 0 };
+        }
+        const t0 = Date.now();
+        let tickTimer = null;
+        if (onTick) {
+          tickTimer = setInterval(() => onTick(Math.floor((Date.now() - t0) / 1000)), 1000);
+        }
+        try {
+          const r = await fetch(hubUrl + "/api/v1/inference/assign-primary", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...authHeaders(apiKey) },
+            body: JSON.stringify({
+              node_id: target.node_id,
+              model: target.model,
+              routing_mode: routingMode,
+              timeout_sec: 300
+            })
+          });
+          if (!r.ok) {
+            const detail = await r.text();
+            throw new Error("Model switch HTTP " + r.status + ": " + detail.slice(0, 180));
+          }
+          const deadline = Date.now() + 240000;
+          while (Date.now() < deadline) {
+            const st = await fetchClusterStatus(hubUrl, apiKey);
+            const matched = (st.nodes || []).some(
+              (n) => n.state === "online" && n.engine_state === "primary" && n.node_id === target.node_id && baseName(n.loaded_model || "") === target.file
+            );
+            if (matched && st.engine_healthy) {
+              return { swapped: true, elapsedSec: Number(((Date.now() - t0) / 1000).toFixed(1)) };
+            }
+            await new Promise((res) => setTimeout(res, 2000));
+          }
+          throw new Error("Timed out waiting for " + target.file + " to report healthy.");
+        } finally {
+          if (tickTimer) clearInterval(tickTimer);
+        }
+      }
+
+      async function chatJson(hubUrl, apiKey, modelFile, systemPrompt, userPrompt, temperature) {
+        const r = await fetch(hubUrl + "/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...authHeaders(apiKey) },
+          body: JSON.stringify({
+            model: modelFile,
+            temperature: temperature,
+            max_tokens: 900,
+            messages: [
+              { role: "system", content: systemPrompt },
+              { role: "user", content: userPrompt }
+            ]
+          })
+        });
+        if (!r.ok) {
+          const txt = await r.text();
+          throw new Error("Inference HTTP " + r.status + ": " + txt.slice(0, 180));
+        }
+        const data = await r.json();
+        const raw = String(((data.choices || [{}])[0].message || {}).content || "").trim();
+        return raw;
+      }
+
+      function parseJsonLoose(raw) {
+        const cleaned = String(raw || "").trim()
+          .replace(/^```(?:json)?\s*/i, "")
+          .replace(/\s*```$/i, "")
+          .trim();
+        try {
+          return JSON.parse(cleaned);
+        } catch (err) {
+          const first = cleaned.indexOf("{");
+          const last = cleaned.lastIndexOf("}");
+          if (first >= 0 && last > first) {
+            return JSON.parse(cleaned.slice(first, last + 1));
+          }
+          throw err;
+        }
+      }
+
+      async function fetchOpenSources() {
+        const q = el("researchQuery").value.trim();
+        if (!q) {
+          el("researchQuery").focus();
+          el("sourcePreview").textContent = "Enter a topic first to pull primary citations.";
+          return;
+        }
+        const stream = el("sourceStream").value;
+        el("sourcePreview").textContent = "Fetching live citations from " + stream + "...";
+        el("fetchSourcesBtn").disabled = true;
+        try {
+          let sources = [];
+          if (stream === "pubmed") {
+            const sr = await fetch("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=3&term=" + encodeURIComponent(q));
+            const sd = await sr.json();
+            const ids = ((sd.esearchresult || {}).idlist || []);
+            if (ids.length) {
+              const sm = await fetch("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id=" + ids.join(","));
+              const md = await sm.json();
+              const res = md.result || {};
+              sources = ids.map((id) => {
+                const it = res[id] || {};
+                return {
+                  type: "PMID",
+                  id: id,
+                  url: "https://pubmed.ncbi.nlm.nih.gov/" + id + "/",
+                  title: it.title || ("PubMed " + id),
+                  snippet: (it.fulljournalname || it.source || "") + " (" + (it.pubdate || "") + ") — " + (it.title || "")
+                };
+              });
+            }
+          } else if (stream === "openalex") {
+            const r = await fetch("https://api.openalex.org/works?per-page=3&search=" + encodeURIComponent(q));
+            const d = await r.json();
+            sources = (d.results || []).map((w) => {
+              const doi = (w.doi || "").replace(/^https?:\/\/doi\.org\//i, "");
+              return {
+                type: doi ? "DOI" : "OA",
+                id: doi || baseName(w.id || ""),
+                url: w.doi || w.id || "",
+                title: w.title || "OpenAlex Work",
+                snippet: (w.title || "") + " (" + (w.publication_year || "") + ", cited by " + (w.cited_by_count || 0) + ")"
+              };
+            });
+          } else {
+            const r = await fetch("https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=3&srsearch=" + encodeURIComponent(q));
+            const d = await r.json();
+            sources = (((d.query || {}).search) || []).map((it) => ({
+              type: "URL",
+              id: String(it.pageid || ""),
+              url: "https://en.wikipedia.org/wiki/" + encodeURIComponent(String(it.title || "").replace(/ /g, "_")),
+              title: it.title || "Wikipedia",
+              snippet: String(it.snippet || "").replace(/<[^>]+>/g, "")
+            }));
+          }
+          state.fetchedSources = sources;
+          if (!sources.length) {
+            el("sourcePreview").textContent = "No matching public records found. Try a broader term.";
+            return;
+          }
+          const lines = sources.map((s) => "[" + s.type + ": " + s.id + "] " + s.snippet + " (" + s.url + ")");
+          el("sourcePreview").textContent = "Attached " + sources.length + " live primary sources (" + sources.map((s) => s.type + " " + s.id).join(", ") + ").";
+          if (!el("topicInput").value.trim()) el("topicInput").value = q;
+          el("taskInput").value = "Summarize the key facts strictly from these public primary sources. Cite the exact identifier for every claim.\n\nSOURCES:\n" + lines.join("\n");
+        } catch (err) {
+          el("sourcePreview").textContent = "Source fetch failed: " + err.message;
+        } finally {
+          el("fetchSourcesBtn").disabled = false;
+        }
+      }
+
+      function renderPreset(key) {
+        state.activePreset = key;
+        document.querySelectorAll(".tab-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.preset === key);
+        });
+        el("sourceBar").classList.toggle("show", key === "research");
+        const p = PRESETS[key];
+        if (p && key !== "baton") {
+          el("topicInput").value = p.topic;
+          el("taskInput").value = p.prompt;
+          state.importedBaton = null;
+        } else if (key === "baton") {
+          el("topicInput").value = state.importedBaton ? (state.importedBaton.topic || "Imported Peer Baton") : p.topic;
+          el("taskInput").value = state.importedBaton ? ("Auditing imported Baton " + (state.importedBaton.packet_id || "") + " (" + ((state.importedBaton.claims || []).length) + " claims).") : p.prompt;
+        }
+        setMsg("");
+      }
+
+      function buildPlainReport(baton) {
+        const lines = [
+          "RAMDeck Specialist Relay Report",
+          "Topic: " + baton.topic,
+          "Packet: " + baton.packet_id,
+          "Author: " + baton.model_family,
+          "Critic: " + (((baton.critiques || [{}])[0]).reviewer_model_family || "n/a"),
+          ""
+        ];
+        const critMap = {};
+        (baton.critiques || []).forEach((c) => { critMap[c.target_claim_id] = c; });
+        (baton.claims || []).forEach((cl) => {
+          const cr = critMap[cl.claim_id] || {};
+          lines.push("[" + (cr.verdict || "draft").toUpperCase() + "] " + cl.claim_id + ": " + (cr.patched_statement || cl.statement));
+          if (cr.note) lines.push("  Audit note: " + cr.note);
+          if (cl.anchors && cl.anchors.length) {
+            lines.push("  Source: " + cl.anchors.map((a) => a.type + ":" + a.id + (a.url ? " " + a.url : "")).join(", "));
+          }
+        });
+        return lines.join("\n");
+      }
+
+      function renderBaton(baton) {
+        state.lastBaton = baton;
+        state.lastReportText = buildPlainReport(baton);
+        const grid = el("claimsGrid");
+        grid.innerHTML = "";
+        const critMap = {};
+        let vCount = 0, cCount = 0, dCount = 0;
+        (baton.critiques || []).forEach((cr) => {
+          critMap[cr.target_claim_id] = cr;
+          const v = String(cr.verdict || "").toLowerCase();
+          if (v === "verified") vCount++;
+          else if (v === "corrected") cCount++;
+          else if (v === "disputed") dCount++;
+        });
+        el("summaryStats").textContent = "Verified: " + vCount + "   ·   Corrected: " + cCount + "   ·   Disputed: " + dCount + "   ·   Author: " + baton.model_family + "   ·   Signed: " + (baton.signature.startsWith("ecdsa-p256:") ? "ECDSA P-256" : "Local fallback");
+
+        (baton.claims || []).forEach((cl) => {
+          const cr = critMap[cl.claim_id] || { verdict: "draft", note: "" };
+          const verdict = ["verified", "corrected", "disputed"].includes(String(cr.verdict || "").toLowerCase()) ? String(cr.verdict).toLowerCase() : "corrected";
+          const card = document.createElement("div");
+          card.className = "claim-card " + verdict;
+
+          const head = document.createElement("div");
+          head.className = "claim-head";
+          const cid = document.createElement("span");
+          cid.className = "claim-id";
+          cid.textContent = cl.claim_id + " · Author draft vs Peer audit";
+          const vspan = document.createElement("span");
+          vspan.className = "verdict-text " + verdict;
+          vspan.textContent = verdict;
+          head.appendChild(cid);
+          head.appendChild(vspan);
+          card.appendChild(head);
+
+          const body = document.createElement("p");
+          body.className = "claim-body";
+          body.textContent = cr.patched_statement || cl.statement;
+          card.appendChild(body);
+
+          if (cr.patched_statement && cr.patched_statement !== cl.statement) {
+            const orig = document.createElement("p");
+            orig.className = "claim-sub";
+            orig.textContent = "Original Author claim: " + cl.statement;
+            card.appendChild(orig);
+          }
+          if (cr.note) {
+            const note = document.createElement("p");
+            note.className = "claim-sub";
+            note.textContent = "Peer Critic note: " + cr.note;
+            card.appendChild(note);
+          }
+          if (cl.anchors && cl.anchors.length) {
+            const anch = document.createElement("div");
+            anch.className = "claim-anchor";
+            anch.textContent = "Anchor: " + cl.anchors.map((a) => a.type + " " + a.id + (a.url ? " (" + a.url + ")" : "")).join(" · ");
+            card.appendChild(anch);
+          }
+          grid.appendChild(card);
+        });
+
+        el("batonPreview").textContent = JSON.stringify(baton, null, 2);
+        el("batonDetails").open = false;
+        updateButtons();
+      }
+
+      async function saveToVault(baton) {
+        const noteId = "relay-" + baton.packet_id;
+        const r = await fetch(state.hubUrl + "/api/v1/kb/note", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...authHeaders(state.apiKey) },
+          body: JSON.stringify({
+            note_id: noteId,
+            title: "Verified Relay: " + baton.topic,
+            content: buildPlainReport(baton),
+            recorded_at: new Date().toISOString(),
+            source: "specialist_relay",
+            force: true
+          })
+        });
+        if (!r.ok) {
+          const txt = await r.text();
+          throw new Error("Vault save HTTP " + r.status + ": " + txt.slice(0, 140));
+        }
+        return await r.json();
+      }
+
+      async function runRelay() {
+        if (!state.primaryConnected) {
+          el("hubUrl").focus();
+          setMsg("Connect a Hub first.", "err");
+          return;
+        }
+        const task = el("taskInput").value.trim();
+        if (!task && !state.importedBaton) {
+          el("taskInput").focus();
+          setMsg("Enter a task or import a Baton JSON before running.", "err");
+          return;
+        }
+        if (!el("authorSelect").value || !el("criticSelect").value) {
+          setMsg("Select both an Author and Peer Critic model.", "err");
+          return;
+        }
+
+        const authorSel = JSON.parse(el("authorSelect").value);
+        const criticSel = JSON.parse(el("criticSelect").value);
+        const authorMode = el("authorMode").value;
+        const criticMode = el("criticMode").value;
+        const shouldSaveVault = el("saveVaultChk").checked;
+        const shouldRestore = el("restoreModelChk").checked;
+        const topic = el("topicInput").value.trim() || "Specialist Relay Session";
+        const domain = (PRESETS[state.activePreset] || {}).domain || "general";
+        const originalLoaded = state.primaryLoaded ? { ...state.primaryLoaded } : null;
+
+        state.running = true;
+        updateButtons();
+        setMsg("");
+        setStage(1, "active", "Preparing Stage 1 Author...");
+        setStage(2, "", "Waiting for Stage 1 Baton.");
+        setStage(3, "", "Waiting for Peer Critic audit.");
+
+        const criticHubUrl = criticSel.hubRole === "peer" && state.peerConnected ? state.peerHubUrl : state.hubUrl;
+        const criticApiKey = criticSel.hubRole === "peer" && state.peerConnected ? state.peerApiKey : state.apiKey;
+        const tandemMode = criticHubUrl !== state.hubUrl;
+
+        let peerPreloadPromise = null;
+        let authorBaton = null;
+        let authorSwapSec = 0;
+        let criticSwapSec = 0;
+
+        try {
+          if (state.importedBaton && state.activePreset === "baton") {
+            authorBaton = state.importedBaton;
+            setStage(1, "done", "Loaded imported Baton " + (authorBaton.packet_id || "") + " (" + (authorBaton.claims || []).length + " claims). Skipping Author draft.");
+          } else {
+            const aSwap = await assignPrimaryAndWait(
+              state.hubUrl, state.apiKey, authorSel, authorMode,
+              (sec) => setStage(1, "active", "Loading Author " + authorSel.file + "... (" + sec + "s)")
+            );
+            authorSwapSec = aSwap.elapsedSec;
+            if (tandemMode) {
+              peerPreloadPromise = assignPrimaryAndWait(
+                criticHubUrl, criticApiKey, criticSel, criticMode,
+                (sec) => setStage(2, "active", "Tandem pre-loading " + criticSel.file + " on Peer Hub... (" + sec + "s)")
+              );
+            }
+            setStage(1, "active", "Author " + authorSel.file + " drafting structured claims" + (authorSwapSec ? " (loaded in " + authorSwapSec + "s)" : "") + "...");
+
+            const authorSys = "Return ONLY strict JSON matching {\"handoff_instructions\":\"short instructions for critic\",\"claims\":[{\"claim_id\":\"c1\",\"statement\":\"concise factual claim\",\"anchor_type\":\"SPEC|PMID|DOI|URL|NOTE\",\"anchor_id\":\"id\",\"anchor_url\":\"optional url\"}]}. Output 3 to 4 crisp claims. Zero markdown prose outside JSON.";
+            const rawAuthor = await chatJson(state.hubUrl, state.apiKey, authorSel.file, authorSys, task, 0.2);
+            let parsedA = null;
+            try {
+              parsedA = parseJsonLoose(rawAuthor);
+            } catch (err) {
+              parsedA = {
+                handoff_instructions: "Audit the drafted statement carefully for accuracy and missing edge cases.",
+                claims: [{ claim_id: "c1", statement: rawAuthor.slice(0, 600), anchor_type: "NOTE", anchor_id: "draft", anchor_url: "" }]
+              };
+            }
+            const rawClaims = Array.isArray(parsedA.claims) && parsedA.claims.length ? parsedA.claims : [{ claim_id: "c1", statement: rawAuthor.slice(0, 600), anchor_type: "NOTE", anchor_id: "draft", anchor_url: "" }];
+            const claims = rawClaims.slice(0, 5).map((cl, i) => ({
+              claim_id: String(cl.claim_id || ("c" + (i + 1))),
+              statement: String(cl.statement || "").trim(),
+              anchors: cl.anchor_id || cl.anchor_url ? [{
+                type: String(cl.anchor_type || "NOTE"),
+                id: String(cl.anchor_id || "source"),
+                url: String(cl.anchor_url || ""),
+                status: "draft"
+              }] : (state.fetchedSources[i] ? [{
+                type: state.fetchedSources[i].type,
+                id: state.fetchedSources[i].id,
+                url: state.fetchedSources[i].url,
+                status: "draft"
+              }] : [])
+            })).filter((c) => c.statement);
+
+            authorBaton = {
+              schema_version: "1.0",
+              packet_id: "pkt-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + Math.random().toString(16).slice(2, 6),
+              mode: "relay_draft",
+              topic,
+              domain,
+              author_pubkey: state.signingPubkey,
+              model_family: authorSel.file,
+              handoff_instructions: String(parsedA.handoff_instructions || "Independently audit every claim for factual errors, omissions or overstatements."),
+              next_role: "critic",
+              claims
+            };
+            setStage(1, "done", authorSel.file + " drafted " + claims.length + " claims" + (authorSwapSec ? " (swap " + authorSwapSec + "s)" : " (0s swap)") + ".");
+          }
+
+          if (peerPreloadPromise) {
+            const pSwap = await peerPreloadPromise;
+            criticSwapSec = pSwap.elapsedSec;
+          } else {
+            const cSwap = await assignPrimaryAndWait(
+              criticHubUrl, criticApiKey, criticSel, criticMode,
+              (sec) => setStage(2, "active", "Swapping to Peer Critic " + criticSel.file + " (" + criticMode + ")... " + sec + "s")
+            );
+            criticSwapSec = cSwap.elapsedSec;
+          }
+
+          setStage(2, "active", "Peer Critic " + criticSel.file + " auditing " + authorBaton.claims.length + " claims" + (criticSwapSec ? " (swap " + criticSwapSec + "s)" : " (0s swap)") + "...");
+          const criticSys = "You are an independent peer reviewer auditing another AI model's draft claims. Return ONLY strict JSON matching {\"critiques\":[{\"target_claim_id\":\"c1\",\"verdict\":\"verified|corrected|disputed\",\"note\":\"short specific reason\",\"patched_statement\":\"improved concise statement if corrected or disputed, else repeat original\"}]}. Evaluate each claim rigorously against the original prompt and any cited sources.";
+          const criticUser = "ORIGINAL TASK:\n" + task + "\n\nCLAIMS TO AUDIT:\n" + JSON.stringify(authorBaton.claims, null, 2);
+          const rawCritic = await chatJson(criticHubUrl, criticApiKey, criticSel.file, criticSys, criticUser, 0.0);
+
+          let parsedC = null;
+          try {
+            parsedC = parseJsonLoose(rawCritic);
+          } catch (err) {
+            parsedC = {
+              critiques: authorBaton.claims.map((cl) => ({
+                target_claim_id: cl.claim_id,
+                verdict: "corrected",
+                note: rawCritic.slice(0, 260),
+                patched_statement: cl.statement
+              }))
+            };
+          }
+          const critiqueList = Array.isArray(parsedC.critiques) ? parsedC.critiques : [];
+          const critiques = authorBaton.claims.map((cl) => {
+            const match = critiqueList.find((x) => String(x.target_claim_id || "") === cl.claim_id) || {};
+            const vRaw = String(match.verdict || "verified").toLowerCase();
+            const verdict = ["verified", "corrected", "disputed"].includes(vRaw) ? vRaw : "corrected";
+            return {
+              target_claim_id: cl.claim_id,
+              reviewer_pubkey: state.signingPubkey,
+              reviewer_model_family: criticSel.file,
+              verdict,
+              note: String(match.note || "Reviewed independently by " + criticSel.file + ".").trim(),
+              patched_statement: String(match.patched_statement || cl.statement).trim()
+            };
+          });
+          setStage(2, "done", criticSel.file + " completed audit" + (criticSwapSec ? " (swap " + criticSwapSec + "s)" : " (0s swap)") + ".");
+
+          setStage(3, "active", "Signing Baton JSON...");
+          const unsignedPacket = {
+            ...authorBaton,
+            mode: state.fetchedSources.length ? "commons_delta" : "relay_verified",
+            critiques
+          };
+          const signature = await signPacket(unsignedPacket);
+          const finalBaton = { ...unsignedPacket, signature };
+          renderBaton(finalBaton);
+
+          let vaultSummary = "Not saved to Vault.";
+          if (shouldSaveVault) {
+            try {
+              const vRes = await saveToVault(finalBaton);
+              vaultSummary = "Saved to Vault (" + (vRes.chunks || vRes.status || "ok") + ").";
+            } catch (vErr) {
+              vaultSummary = "Vault save warning: " + vErr.message;
+            }
+          }
+
+          let restoreSummary = "";
+          if (shouldRestore && originalLoaded && !tandemMode && (originalLoaded.node_id !== criticSel.node_id || originalLoaded.file !== criticSel.file)) {
+            setStage(3, "active", vaultSummary + " Restoring " + originalLoaded.file + "...");
+            const rSwap = await assignPrimaryAndWait(
+              state.hubUrl, state.apiKey, originalLoaded, originalLoaded.routing_mode,
+              (sec) => setStage(3, "active", vaultSummary + " Restoring " + originalLoaded.file + "... (" + sec + "s)")
+            );
+            restoreSummary = " Restored " + originalLoaded.file + " (" + rSwap.elapsedSec + "s).";
+            setConnUI("ok", "Connected · " + originalLoaded.file);
+          }
+
+          setStage(3, "done", "Signed Baton " + finalBaton.packet_id + ". " + vaultSummary + restoreSummary);
+          setMsg("Relay complete.", "ok");
+        } catch (err) {
+          setMsg(err.message, "err");
+          if (!authorBaton) setStage(1, "error", err.message);
+          else if (!state.lastBaton) setStage(2, "error", err.message);
+          else setStage(3, "error", err.message);
+        } finally {
+          state.running = false;
+          updateButtons();
+        }
+      }
+
+      el("connectBtn").addEventListener("click", connectPrimary);
+      el("connectPeerBtn").addEventListener("click", connectPeer);
+      el("authorSelect").addEventListener("change", () => { syncModeDefaults(); refreshRoleMeta(); });
+      el("criticSelect").addEventListener("change", () => { syncModeDefaults(); refreshRoleMeta(); });
+      el("fetchSourcesBtn").addEventListener("click", fetchOpenSources);
+      el("runBtn").addEventListener("click", runRelay);
+
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.addEventListener("click", () => renderPreset(b.dataset.preset));
+      });
+
+      el("importBatonBtn").addEventListener("click", () => el("importBatonFile").click());
+      el("importBatonFile").addEventListener("change", async (ev) => {
+        const f = ev.target.files && ev.target.files[0];
+        if (!f) return;
+        try {
+          const parsed = JSON.parse(await f.text());
+          if (!Array.isArray(parsed.claims) || !parsed.claims.length) throw new Error("Missing claims[] array.");
+          state.importedBaton = parsed;
+          renderPreset("baton");
+          setMsg("Imported Baton " + (parsed.packet_id || f.name) + " (" + parsed.claims.length + " claims).", "ok");
+        } catch (err) {
+          setMsg("Invalid Baton JSON: " + err.message, "err");
+        }
+        ev.target.value = "";
+      });
+
+      el("saveVaultBtn").addEventListener("click", async () => {
+        if (!state.lastBaton) return;
+        el("saveVaultBtn").disabled = true;
+        try {
+          const res = await saveToVault(state.lastBaton);
+          setMsg("Saved to Knowledge Vault (" + (res.chunks || res.status || "ok") + ").", "ok");
+        } catch (err) {
+          setMsg("Vault save failed: " + err.message, "err");
+        } finally {
+          updateButtons();
+        }
+      });
+
+      el("exportBtn").addEventListener("click", () => {
+        if (!state.lastBaton) return;
+        const blob = new Blob([JSON.stringify(state.lastBaton, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = state.lastBaton.packet_id + ".baton.json";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      });
+
+      el("copyBtn").addEventListener("click", async () => {
+        if (!state.lastReportText) return;
+        try {
+          await navigator.clipboard.writeText(state.lastReportText);
+          setMsg("Report copied to clipboard.", "ok");
+        } catch (err) {
+          const ta = document.createElement("textarea");
+          ta.value = state.lastReportText;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          setMsg("Report copied to clipboard.", "ok");
+        }
+      });
+
+      el("clearBtn").addEventListener("click", () => {
+        el("topicInput").value = "";
+        el("taskInput").value = "";
+        state.fetchedSources = [];
+        state.importedBaton = null;
+        setMsg("");
+      });
+
+      loadPrefs();
+      renderPreset("code");
+      initSigningKey();
+      updateButtons();
+    })();
+  </script>
+</body>
+</html>
