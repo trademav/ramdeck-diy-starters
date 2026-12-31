@@ -514,6 +514,7 @@ def evaluate_frame_rules(
         "You are RAMDeck Private Watch running on private home hardware. "
         "Inspect the camera frame strictly against the user's watch rules. "
         "When describing a vehicle, include its color and body type (for example blue sedan, white SUV, dark pickup, USPS mail truck, or UPS/FedEx/Amazon van) whenever clearly visible. "
+        "When describing a person, briefly note visible clothing colors, headwear, and any item or package they are carrying. "
         "Respond with JSON only using keys: matched_rules (array of exact matching rule strings), "
         "severity ('alert' if any rule matched else 'info'), and summary (one short plain-English sentence)."
     )
@@ -1329,7 +1330,8 @@ class WatchStore:
                     auto_save_kb INTEGER NOT NULL DEFAULT 0,
                     audio_alerts_enabled INTEGER NOT NULL DEFAULT 0,
                     audio_threshold_db REAL NOT NULL DEFAULT -28.0,
-                    last_audio_db REAL
+                    last_audio_db REAL,
+                    ai_mode TEXT NOT NULL DEFAULT 'realtime'
                 )
                 """
             )
@@ -1360,6 +1362,8 @@ class WatchStore:
                 conn.execute("ALTER TABLE cameras ADD COLUMN audio_threshold_db REAL NOT NULL DEFAULT -28.0")
             if "last_audio_db" not in cam_cols:
                 conn.execute("ALTER TABLE cameras ADD COLUMN last_audio_db REAL")
+            if "ai_mode" not in cam_cols:
+                conn.execute("ALTER TABLE cameras ADD COLUMN ai_mode TEXT NOT NULL DEFAULT 'realtime'")
             ev_cols = {r[1] for r in conn.execute("PRAGMA table_info(events)").fetchall()}
             if "clip_file" not in ev_cols:
                 conn.execute("ALTER TABLE events ADD COLUMN clip_file TEXT NOT NULL DEFAULT ''")
@@ -1379,6 +1383,7 @@ class WatchStore:
             "pre_buffer_sec": 10,
             "max_events": MAX_EVENTS,
             "preferred_storage_node": "",
+            "batch_interval_min": 15,
         }
         with self._lock, self._connect() as conn:
             rows = conn.execute("SELECT key, value FROM settings").fetchall()
@@ -1399,6 +1404,11 @@ class WatchStore:
                     defaults[k] = max(50, min(500, int(v)))
                 except Exception:
                     pass
+            elif k == "batch_interval_min":
+                try:
+                    defaults[k] = max(5, min(180, int(v)))
+                except Exception:
+                    pass
             elif k == "preferred_storage_node":
                 defaults[k] = v.strip()[:80]
         return defaults
@@ -1411,6 +1421,8 @@ class WatchStore:
             cur["pre_buffer_sec"] = max(0, min(20, int(patch["pre_buffer_sec"] if patch["pre_buffer_sec"] is not None else 10)))
         if "max_events" in patch:
             cur["max_events"] = max(50, min(500, int(patch["max_events"] or MAX_EVENTS)))
+        if "batch_interval_min" in patch:
+            cur["batch_interval_min"] = max(5, min(180, int(patch["batch_interval_min"] or 15)))
         if "preferred_storage_node" in patch:
             cur["preferred_storage_node"] = str(patch["preferred_storage_node"] or "").strip()[:80]
         with self._lock, self._connect() as conn:
@@ -1501,6 +1513,7 @@ class WatchStore:
             "audio_alerts_enabled": bool(row["audio_alerts_enabled"]) if "audio_alerts_enabled" in row.keys() else False,
             "audio_threshold_db": float(row["audio_threshold_db"]) if ("audio_threshold_db" in row.keys() and row["audio_threshold_db"] is not None) else DEFAULT_AUDIO_THRESHOLD_DB,
             "last_audio_db": float(row["last_audio_db"]) if ("last_audio_db" in row.keys() and row["last_audio_db"] is not None) else None,
+            "ai_mode": ("batch_idle" if str(row["ai_mode"] if "ai_mode" in row.keys() else "realtime").strip().lower() == "batch_idle" else "realtime"),
         }
 
     def _row_to_event(self, row: sqlite3.Row) -> dict[str, Any]:
@@ -1550,6 +1563,7 @@ class WatchStore:
         auto_save_kb = bool(payload.get("auto_save_kb", False))
         audio_alerts_enabled = bool(payload.get("audio_alerts_enabled", False))
         audio_threshold_db = max(-50.0, min(-5.0, float(payload.get("audio_threshold_db") if payload.get("audio_threshold_db") is not None else DEFAULT_AUDIO_THRESHOLD_DB)))
+        ai_mode = "batch_idle" if str(payload.get("ai_mode") or "realtime").strip().lower() == "batch_idle" else "realtime"
         cam_id = uuid.uuid4().hex[:10]
         with self._lock, self._connect() as conn:
             conn.execute(
@@ -1557,8 +1571,8 @@ class WatchStore:
                 INSERT INTO cameras (
                     id, name, source_type, source_url, rules_json, interval_sec,
                     motion_threshold, cooldown_sec, enabled, webhook_url, auto_save_kb,
-                    audio_alerts_enabled, audio_threshold_db
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    audio_alerts_enabled, audio_threshold_db, ai_mode
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     cam_id, name, source_type, source_url, json.dumps(rules),
@@ -1567,6 +1581,7 @@ class WatchStore:
                     1 if auto_save_kb else 0,
                     1 if audio_alerts_enabled else 0,
                     audio_threshold_db,
+                    ai_mode,
                 ),
             )
             conn.commit()
@@ -1597,18 +1612,20 @@ class WatchStore:
         )
         raw_hook = patch.get("webhook_url", existing["webhook_url"])
         webhook_url = existing["webhook_url"] if ("***" in str(raw_hook or "")) else str(raw_hook or "").strip()
+        raw_ai_mode = patch.get("ai_mode", existing.get("ai_mode", "realtime"))
+        ai_mode = "batch_idle" if str(raw_ai_mode or "realtime").strip().lower() == "batch_idle" else "realtime"
         with self._lock, self._connect() as conn:
             conn.execute(
                 """
                 UPDATE cameras
-                SET name=?, source_type=?, source_url=?, rules_json=?, interval_sec=?, motion_threshold=?, cooldown_sec=?, enabled=?, webhook_url=?, auto_save_kb=?, audio_alerts_enabled=?, audio_threshold_db=?
+                SET name=?, source_type=?, source_url=?, rules_json=?, interval_sec=?, motion_threshold=?, cooldown_sec=?, enabled=?, webhook_url=?, auto_save_kb=?, audio_alerts_enabled=?, audio_threshold_db=?, ai_mode=?
                 WHERE id=?
                 """,
                 (
                     name, source_type, source_url, json.dumps(rules), interval_sec,
                     motion_threshold, cooldown_sec, 1 if enabled else 0, webhook_url,
                     1 if auto_save_kb else 0, 1 if audio_alerts_enabled else 0,
-                    audio_threshold_db, cam_id,
+                    audio_threshold_db, ai_mode, cam_id,
                 ),
             )
             conn.commit()
@@ -1697,10 +1714,94 @@ class WatchStore:
             assert row is not None
             return self._row_to_event(row)
 
+    def update_event_analysis(
+        self,
+        ev_id: str,
+        matched_rules: list[str],
+        severity: str,
+        summary: str,
+        latency_ms: int,
+    ) -> dict[str, Any] | None:
+        with self._lock, self._connect() as conn:
+            cur = conn.execute(
+                """
+                UPDATE events
+                SET matched_rules_json=?, severity=?, summary=?, latency_ms=?
+                WHERE id=?
+                """,
+                (json.dumps(matched_rules), str(severity or "info"), str(summary or ""), int(latency_ms), ev_id),
+            )
+            conn.commit()
+            if cur.rowcount <= 0:
+                return None
+            row = conn.execute("SELECT * FROM events WHERE id = ?", (ev_id,)).fetchone()
+            return self._row_to_event(row) if row else None
+
+    def find_recent_pending_event(self, camera_id: str, within_sec: float = 20.0) -> dict[str, Any] | None:
+        with self._lock, self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM events WHERE camera_id = ? AND severity = 'pending' ORDER BY created_at DESC, rowid DESC LIMIT 1",
+                (camera_id,),
+            ).fetchone()
+        if not row:
+            return None
+        ev = self._row_to_event(row)
+        try:
+            ev_dt = datetime.fromisoformat(str(ev["created_at"]).replace("Z", "+00:00"))
+            age = (datetime.now(timezone.utc) - ev_dt).total_seconds()
+            if age <= float(within_sec):
+                return ev
+        except Exception:
+            return None
+        return None
+
+    def update_pending_burst_frame(
+        self,
+        ev_id: str,
+        motion_score: float,
+        thumb_bytes: bytes,
+        created_at: str,
+    ) -> dict[str, Any] | None:
+        thumb_file = ""
+        if thumb_bytes:
+            try:
+                norm_thumb = _normalize_jpeg_bytes(thumb_bytes, max_edge=640, quality=76)
+                thumb_file = f"{ev_id}.jpg"
+                (self.thumbs_dir / thumb_file).write_bytes(norm_thumb)
+            except Exception:
+                thumb_file = ""
+        with self._lock, self._connect() as conn:
+            if thumb_file:
+                conn.execute(
+                    "UPDATE events SET motion_score=?, created_at=?, thumb_file=? WHERE id=? AND severity='pending'",
+                    (float(motion_score), str(created_at or _utc_now_iso()), thumb_file, ev_id),
+                )
+            else:
+                conn.execute(
+                    "UPDATE events SET motion_score=?, created_at=? WHERE id=? AND severity='pending'",
+                    (float(motion_score), str(created_at or _utc_now_iso()), ev_id),
+                )
+            conn.commit()
+            row = conn.execute("SELECT * FROM events WHERE id = ?", (ev_id,)).fetchone()
+            return self._row_to_event(row) if row else None
+
+    def list_pending_events(self, limit: int = 60) -> list[dict[str, Any]]:
+        safe_limit = max(1, min(MAX_EVENTS, int(limit or 60)))
+        with self._lock, self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM events WHERE severity = 'pending' ORDER BY created_at ASC, rowid ASC LIMIT ?",
+                (safe_limit,),
+            ).fetchall()
+            return [self._row_to_event(r) for r in rows]
+
+    def count_pending_events(self) -> int:
+        with self._lock, self._connect() as conn:
+            return int(conn.execute("SELECT COUNT(*) FROM events WHERE severity = 'pending'").fetchone()[0])
+
     def list_events(self, severity: str = "", limit: int = 50) -> list[dict[str, Any]]:
         safe_limit = max(1, min(MAX_EVENTS, int(limit or 50)))
         with self._lock, self._connect() as conn:
-            if severity in {"alert", "info"}:
+            if severity in {"alert", "info", "pending"}:
                 rows = conn.execute(
                     "SELECT * FROM events WHERE severity = ? ORDER BY created_at DESC, rowid DESC LIMIT ?",
                     (severity, safe_limit),
@@ -1724,7 +1825,7 @@ class WatchStore:
     ) -> dict[str, Any]:
         clauses: list[str] = []
         params: list[Any] = []
-        if severity in {"alert", "info"}:
+        if severity in {"alert", "info", "pending"}:
             clauses.append("severity = ?")
             params.append(severity)
         cam_filter = str(camera or "").strip()
@@ -1747,6 +1848,7 @@ class WatchStore:
         with self._lock, self._connect() as conn:
             total = int(conn.execute(f"SELECT COUNT(*) FROM events {where_sql}", params).fetchone()[0])
             alert_total = int(conn.execute("SELECT COUNT(*) FROM events WHERE severity = 'alert'").fetchone()[0])
+            pending_total = int(conn.execute("SELECT COUNT(*) FROM events WHERE severity = 'pending'").fetchone()[0])
             clip_total = int(conn.execute("SELECT COUNT(*) FROM events WHERE clip_file != ''").fetchone()[0])
             total_pages = max(1, (total + safe_size - 1) // safe_size)
             safe_page = max(1, min(total_pages, int(page or 1)))
@@ -1762,6 +1864,7 @@ class WatchStore:
             "page_size": safe_size,
             "total_pages": total_pages,
             "alert_total": alert_total,
+            "pending_total": pending_total,
             "clip_total": clip_total,
         }
 
@@ -1884,11 +1987,13 @@ class WatchEngine:
         self._prev_frames: dict[str, bytes] = {}
         self._snapshot_cache: dict[str, tuple[float, bytes]] = {}
         self._clip_cursors: dict[str, int] = {}
-        self._last_alert_ts: dict[str, float] = {}
+        self._last_alert_ts: dict[tuple[str, str], float] = {}
         self._recording_cams: set[str] = set()
         self._capture_in_flight: set[str] = set()
         self._vlm_queue: queue.Queue[dict[str, Any]] = queue.Queue(maxsize=24)
         self._queued_by_cam: dict[str, int] = {}
+        self._batch_lock = threading.Lock()
+        self._last_batch_ts: float = time.time()
         self._ring_manager = RtspRingManager(store.ring_dir)
         self._state_lock = threading.Lock()
         self._stop = threading.Event()
@@ -1967,6 +2072,244 @@ class WatchEngine:
 
         threading.Thread(target=_worker, daemon=True).start()
 
+    def _cooldown_keys(self, cam_id: str, matched_rules: list[str]) -> list[tuple[str, str]]:
+        cleaned = [str(r or "").strip().lower() for r in (matched_rules or []) if str(r or "").strip()]
+        if not cleaned:
+            return [(cam_id, "*")]
+        return [(cam_id, r) for r in dict.fromkeys(cleaned)]
+
+    def _is_alert_suppressed_by_cooldown(
+        self,
+        cam_id: str,
+        matched_rules: list[str],
+        now_ts: float,
+        cooldown_sec: float,
+    ) -> bool:
+        if cooldown_sec <= 0:
+            return False
+        keys = self._cooldown_keys(cam_id, matched_rules)
+        with self._state_lock:
+            return all((now_ts - self._last_alert_ts.get(k, 0.0)) < float(cooldown_sec) for k in keys)
+
+    def _mark_alert_cooldown(self, cam_id: str, matched_rules: list[str], now_ts: float) -> None:
+        keys = self._cooldown_keys(cam_id, matched_rules)
+        with self._state_lock:
+            for k in keys:
+                self._last_alert_ts[k] = now_ts
+
+    def _hub_is_idle_for_batch(self) -> bool:
+        if not self.control_hub_url:
+            return True
+        try:
+            req = urllib.request.Request(
+                f"{self.control_hub_url.rstrip('/')}/api/v1/cluster/status",
+                method="GET",
+            )
+            with urllib.request.urlopen(req, timeout=4.0) as resp:
+                data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            if not isinstance(data, dict):
+                return True
+            if not data.get("engine_healthy", False):
+                return False
+            primary = data.get("primary") or {}
+            pending = int(primary.get("pending_commands") or 0) if isinstance(primary, dict) else 0
+            return pending == 0
+        except Exception:
+            return False
+
+    def analyze_event(self, ev_id: str, respect_cooldown: bool = False) -> tuple[int, dict[str, Any]]:
+        ev = self.store.get_event(ev_id)
+        if not ev:
+            return 404, {"ok": False, "error": "Event not found."}
+        thumb_path = self.store.get_event_thumb_path(ev_id)
+        if not thumb_path:
+            return 400, {"ok": False, "error": "No saved snapshot found for this event."}
+        cam = self.store.get_camera(ev["camera_id"])
+        rules = cam["rules"] if cam else DEFAULT_RULES
+        cam_name = cam["name"] if cam else ev["camera_name"]
+        try:
+            frame_bytes = thumb_path.read_bytes()
+        except OSError as exc:
+            return 500, {"ok": False, "error": f"Could not read saved snapshot: {exc}"}
+        try:
+            verdict = evaluate_frame_rules(self.hub_url, frame_bytes, rules, camera_name=cam_name)
+        except Exception as exc:
+            return 502, {"ok": False, "error": scrub_credentials_in_text(f"AI analysis failed: {exc}")}
+        updated = self.store.update_event_analysis(
+            ev_id,
+            matched_rules=verdict["matched_rules"],
+            severity=verdict["severity"],
+            summary=verdict["summary"],
+            latency_ms=verdict["latency_ms"],
+        )
+        if not updated:
+            return 404, {"ok": False, "error": "Event not found."}
+        suppressed = False
+        if verdict["severity"] == "alert":
+            cooldown = float(cam["cooldown_sec"]) if cam else float(DEFAULT_COOLDOWN_SEC)
+            now_ts = time.time()
+            if respect_cooldown and self._is_alert_suppressed_by_cooldown(ev["camera_id"], verdict["matched_rules"], now_ts, cooldown):
+                suppressed = True
+            else:
+                self._mark_alert_cooldown(ev["camera_id"], verdict["matched_rules"], now_ts)
+                if cam and cam.get("auto_save_kb") and not updated.get("saved_to_kb"):
+                    self._auto_save_kb_async(ev_id)
+                if cam and cam.get("webhook_url"):
+                    self._fire_webhook(cam.get("webhook_url", ""), updated, thumb_bytes=frame_bytes)
+        return 200, {"ok": True, "event": updated, "suppressed_cooldown": suppressed}
+
+    def run_pending_batch(self, max_events: int = 30, require_idle: bool = False) -> tuple[int, dict[str, Any]]:
+        if not self._batch_lock.acquire(blocking=False):
+            return 409, {"ok": False, "error": "Batch review is already running."}
+        try:
+            if require_idle and not self._hub_is_idle_for_batch():
+                return 200, {
+                    "ok": True,
+                    "skipped": "hub_busy",
+                    "processed": 0,
+                    "alerts": 0,
+                    "info": 0,
+                    "remaining": self.store.count_pending_events(),
+                }
+            pending = self.store.list_pending_events(limit=max(1, min(60, int(max_events or 30))))
+            processed = 0
+            alerts = 0
+            info_cnt = 0
+            for ev in pending:
+                if self._stop.is_set():
+                    break
+                if require_idle and not self._hub_is_idle_for_batch():
+                    break
+                code, res = self.analyze_event(ev["id"], respect_cooldown=True)
+                if code != 200 or not res.get("ok"):
+                    break
+                processed += 1
+                updated = res.get("event") or {}
+                if updated.get("severity") == "alert":
+                    alerts += 1
+                else:
+                    info_cnt += 1
+            return 200, {
+                "ok": True,
+                "processed": processed,
+                "alerts": alerts,
+                "info": info_cnt,
+                "remaining": self.store.count_pending_events(),
+            }
+        finally:
+            self._batch_lock.release()
+
+    def ask_event(
+        self,
+        ev_id: str,
+        question: str,
+        save_to_kb: bool = False,
+        auth_header: str = "",
+    ) -> tuple[int, dict[str, Any]]:
+        clean_q = str(question or "").strip()
+        if not clean_q:
+            return 400, {"ok": False, "error": "Type a question to ask about this alert."}
+        ev = self.store.get_event(ev_id)
+        if not ev:
+            return 404, {"ok": False, "error": "Event not found."}
+        vlm_ok, mid, ai_reason = probe_vlm_endpoint(self.hub_url, self.control_hub_url)
+        if not vlm_ok:
+            return 422, {"ok": False, "error": ai_reason or "Load a vision model to inspect saved alerts."}
+
+        frames: list[bytes] = []
+        clip_path = self.store.get_event_clip_path(ev_id)
+        if clip_path and shutil.which("ffmpeg") and shutil.which("ffprobe"):
+            try:
+                _dur, extracted = extract_clip_frames(clip_path.read_bytes(), suffix=".mp4", sample_frames=4)
+                frames = [fb for _ts, fb in extracted if fb]
+            except Exception:
+                frames = []
+        if not frames:
+            thumb_path = self.store.get_event_thumb_path(ev_id)
+            if thumb_path:
+                try:
+                    frames = [thumb_path.read_bytes()]
+                except OSError:
+                    frames = []
+        if not frames:
+            return 400, {"ok": False, "error": "No saved photo or video clip is attached to this alert."}
+
+        content_parts: list[dict[str, Any]] = [
+            {
+                "type": "text",
+                "text": (
+                    f"You are analyzing {'keyframe(s) from a saved security video clip' if len(frames) > 1 else 'a saved security snapshot'} "
+                    f"from camera '{ev['camera_name']}' recorded at {ev['created_at']}. "
+                    "Answer the homeowner's follow-up question in 2 to 4 crisp plain-English sentences using ONLY details clearly visible "
+                    "(such as apparent build/presentation, clothing colors, headwear, carried items, vehicle color/type, or readable logos/text). "
+                    "If the image is too dark, distant, or blurry to confirm something, say so plainly instead of guessing.\n\n"
+                    f"Question: {clean_q}"
+                ),
+            }
+        ]
+        for fb in frames[:4]:
+            norm = _normalize_jpeg_bytes(fb, max_edge=960, quality=82)
+            content_parts.append({
+                "type": "image_url",
+                "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(norm).decode("ascii")},
+            })
+
+        t0 = time.monotonic()
+        payload = {
+            "model": mid or "default",
+            "messages": [{"role": "user", "content": content_parts}],
+            "max_tokens": 260,
+            "temperature": 0.15,
+            "stream": False,
+        }
+        try:
+            resp = _http_post_json(f"{self.hub_url.rstrip('/')}/v1/chat/completions", payload, timeout=90.0)
+            answer = str((((resp.get("choices") or [{}])[0]).get("message") or {}).get("content") or "").strip()
+        except Exception as exc:
+            return 502, {"ok": False, "error": scrub_credentials_in_text(f"AI inspection failed: {exc}")}
+        if not answer:
+            return 502, {"ok": False, "error": "The vision model returned an empty answer."}
+        latency_ms = int(round((time.monotonic() - t0) * 1000))
+        saved_kb = False
+        if save_to_kb and self.control_hub_url:
+            note_id = f"watch-qa-{ev_id}-{uuid.uuid4().hex[:6]}"
+            title = f"Watch Follow-Up ({ev['camera_name']}): {clean_q[:44]}"
+            content = "\n".join([
+                f"Camera: {ev['camera_name']}",
+                f"Time: {ev['created_at']}",
+                f"Alert Summary: {ev.get('summary', '')}",
+                f"Question: {clean_q}",
+                f"Answer: {answer}",
+            ])
+            headers = {"Authorization": auth_header} if auth_header else None
+            try:
+                _http_post_json(
+                    f"{self.control_hub_url.rstrip('/')}/api/v1/kb/note",
+                    {
+                        "note_id": note_id,
+                        "title": title,
+                        "content": content,
+                        "recorded_at": ev["created_at"],
+                        "source": "ramdeck_watch",
+                        "force": True,
+                    },
+                    timeout=90.0,
+                    headers=headers,
+                )
+                saved_kb = True
+            except Exception:
+                saved_kb = False
+        return 200, {
+            "ok": True,
+            "event_id": ev_id,
+            "camera_name": ev["camera_name"],
+            "question": clean_q,
+            "answer": answer,
+            "frames_used": len(frames[:4]),
+            "latency_ms": latency_ms,
+            "saved_to_kb": saved_kb,
+        }
+
     def _capture_and_enqueue(self, cam_id: str) -> None:
         try:
             cam = self.store.get_camera(cam_id)
@@ -2015,6 +2358,26 @@ class WatchEngine:
             audio_triggered = audio_db is not None and audio_db >= audio_threshold
 
             if motion < float(cam["motion_threshold"]) and not audio_triggered:
+                self.store.record_camera_status(cam_id, motion, last_error="", last_audio_db=audio_db)
+                return
+
+            if cam.get("ai_mode") == "batch_idle" and not audio_triggered:
+                recent = self.store.find_recent_pending_event(cam_id, within_sec=20.0)
+                if recent:
+                    if motion > float(recent.get("motion_score") or 0.0):
+                        self.store.update_pending_burst_frame(recent["id"], motion, frame_bytes, captured_at)
+                else:
+                    self.store.add_event(
+                        camera_id=cam_id,
+                        camera_name=cam["name"],
+                        motion_score=motion,
+                        matched_rules=[],
+                        severity="pending",
+                        summary="Motion captured — queued for idle batch review (click Analyze Now anytime).",
+                        latency_ms=0,
+                        thumb_bytes=frame_bytes,
+                        created_at=captured_at,
+                    )
                 self.store.record_camera_status(cam_id, motion, last_error="", last_audio_db=audio_db)
                 return
 
@@ -2071,8 +2434,7 @@ class WatchEngine:
                     thumb_bytes=frame_bytes,
                     created_at=captured_at,
                 )
-                with self._state_lock:
-                    self._last_alert_ts[cam_id] = captured_ts
+                self._mark_alert_cooldown(cam_id, [audio_rule], captured_ts)
                 self._capture_alert_clip_async(
                     ev["id"],
                     cam["source_type"],
@@ -2129,9 +2491,7 @@ class WatchEngine:
             verdict["summary"] = f"Sound spike ({audio_db:.1f} dBFS). {verdict.get('summary') or ''}".strip()
 
         self.store.record_camera_status(cam_id, motion, last_error="", last_audio_db=audio_db)
-        with self._state_lock:
-            last_alert = self._last_alert_ts.get(cam_id, 0.0)
-        if verdict["severity"] == "alert" and (captured_ts - last_alert) < float(cam["cooldown_sec"]):
+        if verdict["severity"] == "alert" and self._is_alert_suppressed_by_cooldown(cam_id, verdict["matched_rules"], captured_ts, float(cam["cooldown_sec"])):
             return {"ok": True, "checked_vlm": True, "motion_score": motion, "audio_db": audio_db, "suppressed_cooldown": True, "verdict": verdict}
 
         ev = self.store.add_event(
@@ -2146,8 +2506,7 @@ class WatchEngine:
             created_at=captured_at,
         )
         if verdict["severity"] == "alert":
-            with self._state_lock:
-                self._last_alert_ts[cam_id] = captured_ts
+            self._mark_alert_cooldown(cam_id, verdict["matched_rules"], captured_ts)
             self._capture_alert_clip_async(
                 ev["id"],
                 cam["source_type"],
@@ -2218,6 +2577,18 @@ class WatchEngine:
                     except RuntimeError:
                         with self._state_lock:
                             self._capture_in_flight.discard(cam_id)
+                try:
+                    batch_min = int(self.store.get_settings().get("batch_interval_min", 15))
+                    if (now - self._last_batch_ts) >= max(300, batch_min * 60):
+                        if self._vlm_queue.empty() and self.store.count_pending_events() > 0:
+                            self._last_batch_ts = now
+                            threading.Thread(
+                                target=self.run_pending_batch,
+                                kwargs={"max_events": 25, "require_idle": True},
+                                daemon=True,
+                            ).start()
+                except Exception:
+                    pass
                 time.sleep(1.0)
 
         self._vlm_thread = threading.Thread(target=self._vlm_worker_loop, daemon=True)
@@ -2309,8 +2680,7 @@ class WatchEngine:
                     latency_ms=0,
                     thumb_bytes=frame_bytes,
                 )
-                with self._state_lock:
-                    self._last_alert_ts[cam_id] = time.time()
+                self._mark_alert_cooldown(cam_id, [audio_rule], time.time())
                 self._capture_alert_clip_async(
                     ev["id"],
                     cam["source_type"],
@@ -2367,9 +2737,7 @@ class WatchEngine:
 
         self.store.record_camera_status(cam_id, motion, last_error="", last_audio_db=audio_db)
         now = time.time()
-        with self._state_lock:
-            last_alert = self._last_alert_ts.get(cam_id, 0.0)
-        if verdict["severity"] == "alert" and not force and (now - last_alert) < float(cam["cooldown_sec"]):
+        if verdict["severity"] == "alert" and not force and self._is_alert_suppressed_by_cooldown(cam_id, verdict["matched_rules"], now, float(cam["cooldown_sec"])):
             return {"ok": True, "checked_vlm": True, "motion_score": motion, "audio_db": audio_db, "suppressed_cooldown": True, "verdict": verdict}
 
         ev = self.store.add_event(
@@ -2383,8 +2751,7 @@ class WatchEngine:
             thumb_bytes=frame_bytes,
         )
         if verdict["severity"] == "alert":
-            with self._state_lock:
-                self._last_alert_ts[cam_id] = now
+            self._mark_alert_cooldown(cam_id, verdict["matched_rules"], now)
             self._capture_alert_clip_async(
                 ev["id"],
                 cam["source_type"],
@@ -3188,6 +3555,7 @@ label.check-inline input { width: auto; }
       <div class="card-head">
         <h2>Event Timeline &amp; Clips</h2>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <button id="runBatchBtn" class="mini" type="button" disabled title="No queued motion snapshots waiting for AI review">Run Batch Now</button>
           <button id="dailyBriefBtn" class="mini" type="button">Daily Briefing</button>
         </div>
       </div>
@@ -3200,6 +3568,7 @@ label.check-inline input { width: auto; }
         <div class="filter-seg">
           <button id="filterAllBtn" class="primary mini" type="button">All</button>
           <button id="filterAlertBtn" class="mini" type="button">Alerts</button>
+          <button id="filterPendingBtn" class="mini" type="button">Queued</button>
           <button id="filterClipsBtn" class="mini" type="button">Clips</button>
           <button id="clearFiltersBtn" class="mini" type="button">Reset</button>
         </div>
@@ -3298,6 +3667,15 @@ label.check-inline input { width: auto; }
             <option value="100">100 events</option>
             <option value="200">200 events</option>
             <option value="500">500 events</option>
+          </select>
+        </label>
+        <label class="field">
+          Idle batch review interval
+          <select id="batchIntervalSelect">
+            <option value="5">Every 5 minutes</option>
+            <option value="15">Every 15 minutes</option>
+            <option value="30">Every 30 minutes</option>
+            <option value="60">Every 60 minutes</option>
           </select>
         </label>
       </div>
@@ -3478,6 +3856,13 @@ label.check-inline input { width: auto; }
           <option value="15">Low (major movement only)</option>
         </select>
       </label>
+      <label class="field span-2">
+        AI analysis mode
+        <select id="mCamAiMode">
+          <option value="realtime">Real-Time (instant alerts and Knowledge Vault sync)</option>
+          <option value="batch_idle">Batch When Idle (caches motion frames, saves GPU)</option>
+        </select>
+      </label>
     </div>
 
     <div style="margin-top:14px;">
@@ -3593,9 +3978,30 @@ label.check-inline input { width: auto; }
     <div class="row" style="margin-top:12px;">
       <button id="evModalPrevBtn" class="mini" type="button" disabled title="No earlier event on this camera">&larr; Earlier Clip</button>
       <button id="evModalNextBtn" class="mini" type="button" disabled title="Already on latest event">Newer Clip &rarr;</button>
+      <button id="evModalAnalyzeBtn" class="mini primary" type="button" style="display:none;">Analyze Now</button>
       <button id="evModalRefreshBtn" class="mini" type="button" style="display:none;">Refresh Clip</button>
       <button id="evModalSaveKbBtn" class="mini" type="button">Save to KB</button>
       <button id="evModalTimelineBtn" class="mini" type="button">Open Full Timeline</button>
+    </div>
+    <div id="evModalAskSection" style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(148,163,184,0.18);">
+      <div style="font-size:13px;font-weight:700;margin-bottom:6px;">Ask AI about this alert</div>
+      <div class="quick-prompts" style="margin-top:0;margin-bottom:8px;">
+        <button type="button" class="chip-btn ev-ask-chip" data-q="Describe the person visible, including apparent build, clothing colors, and headwear.">Describe person &amp; clothing</button>
+        <button type="button" class="chip-btn ev-ask-chip" data-q="What are they carrying or holding, and is there a package?">What are they carrying?</button>
+        <button type="button" class="chip-btn ev-ask-chip" data-q="Describe any vehicle color, type, and readable logos or text.">Vehicle &amp; logos</button>
+      </div>
+      <div class="row" style="gap:8px;">
+        <input id="evModalAskInput" type="text" placeholder="Ask a follow-up question about this photo or clip..." style="flex:1;min-width:200px;">
+        <button id="evModalAskBtn" class="mini primary" type="button">Ask AI</button>
+      </div>
+      <div id="evModalAskFeedback" class="note" style="margin-top:6px;"></div>
+      <div id="evModalAskBox" class="answer-box" style="margin-top:8px;">
+        <div id="evModalAskAnswer" class="answer-text"></div>
+        <div class="answer-meta">
+          <span id="evModalAskMeta"></span>
+          <button id="evModalAskSaveKbBtn" class="mini" type="button" disabled title="Ask a question first">Save Answer to KB</button>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -3671,7 +4077,9 @@ label.check-inline input { width: auto; }
   const eventDateFilter = document.getElementById("eventDateFilter");
   const filterAllBtn = document.getElementById("filterAllBtn");
   const filterAlertBtn = document.getElementById("filterAlertBtn");
+  const filterPendingBtn = document.getElementById("filterPendingBtn");
   const filterClipsBtn = document.getElementById("filterClipsBtn");
+  const runBatchBtn = document.getElementById("runBatchBtn");
   const dailyBriefBtn = document.getElementById("dailyBriefBtn");
   const briefingBox = document.getElementById("briefingBox");
   const briefingText = document.getElementById("briefingText");
@@ -3695,6 +4103,7 @@ label.check-inline input { width: auto; }
   const preBufferSelect = document.getElementById("preBufferSelect");
   const clipDurSelect = document.getElementById("clipDurSelect");
   const maxEventsSelect = document.getElementById("maxEventsSelect");
+  const batchIntervalSelect = document.getElementById("batchIntervalSelect");
   const storageFeedback = document.getElementById("storageFeedback");
   const activeModelSummary = document.getElementById("activeModelSummary");
   const recommendedModelsList = document.getElementById("recommendedModelsList");
@@ -3730,6 +4139,7 @@ label.check-inline input { width: auto; }
   const mCustomRule = document.getElementById("mCustomRule");
   const mCamInterval = document.getElementById("mCamInterval");
   const mCamMotion = document.getElementById("mCamMotion");
+  const mCamAiMode = document.getElementById("mCamAiMode");
   const mCamAudioEnabled = document.getElementById("mCamAudioEnabled");
   const mCamAudioDb = document.getElementById("mCamAudioDb");
   const mCamEnabled = document.getElementById("mCamEnabled");
@@ -4019,7 +4429,7 @@ label.check-inline input { width: auto; }
       const audioTag = c.audio_alerts_enabled
         ? (typeof c.last_audio_db === "number" ? ("Audio: " + c.last_audio_db.toFixed(1) + " dB · ") : "Audio: On · ")
         : "";
-      ruleLine.textContent = audioTag + (c.auto_save_kb ? "Auto-KB · " : "") + "Rules: " + rulesStr;
+      ruleLine.textContent = (c.ai_mode === "batch_idle" ? "Batch · " : "") + audioTag + (c.auto_save_kb ? "Auto-KB · " : "") + "Rules: " + rulesStr;
       body.appendChild(ruleLine);
 
       const acts = document.createElement("div");
@@ -4105,6 +4515,7 @@ label.check-inline input { width: auto; }
   function syncFilterButtons() {
     filterAllBtn.className = (!filterSeverity && !filterClipsOnly) ? "primary mini" : "mini";
     filterAlertBtn.className = (filterSeverity === "alert") ? "primary mini" : "mini";
+    filterPendingBtn.className = (filterSeverity === "pending") ? "primary mini" : "mini";
     filterClipsBtn.className = filterClipsOnly ? "primary mini" : "mini";
   }
 
@@ -4124,9 +4535,15 @@ label.check-inline input { width: auto; }
     curPage = Number(data.page || 1);
     totalPages = Number(data.total_pages || 1);
     const alertTotal = Number(data.alert_total || 0);
+    const pendingTotal = Number(data.pending_total || 0);
     const clipTotal = Number(data.clip_total || 0);
     alertCountBadge.textContent = alertTotal ? ("(" + alertTotal + ")") : "";
+    filterPendingBtn.textContent = pendingTotal ? ("Queued (" + pendingTotal + ")") : "Queued";
     filterClipsBtn.textContent = clipTotal ? ("Clips (" + clipTotal + ")") : "Clips";
+    runBatchBtn.disabled = pendingTotal <= 0;
+    runBatchBtn.style.cursor = pendingTotal > 0 ? "pointer" : "not-allowed";
+    runBatchBtn.title = pendingTotal > 0 ? "Analyze queued motion snapshots now" : "No queued motion snapshots waiting for AI review";
+    runBatchBtn.textContent = pendingTotal > 0 ? ("Run Batch Now (" + pendingTotal + ")") : "Run Batch Now";
 
     const startIdx = total ? ((curPage - 1) * Number(data.page_size || 8) + 1) : 0;
     const endIdx = total ? Math.min(total, startIdx + events.length - 1) : 0;
@@ -4194,6 +4611,26 @@ label.check-inline input { width: auto; }
 
       const acts = document.createElement("div");
       acts.className = "event-actions";
+      if (ev.severity === "pending") {
+        const anBtn = document.createElement("button");
+        anBtn.type = "button";
+        anBtn.className = "mini primary";
+        anBtn.textContent = "Analyze Now";
+        anBtn.addEventListener("click", async () => {
+          anBtn.disabled = true;
+          anBtn.textContent = "Analyzing...";
+          const r = await fetch(apiBase + "api/events/" + ev.id + "/analyze", { method: "POST" });
+          const d = await r.json();
+          if (r.ok && d.ok) {
+            await refreshEvents();
+          } else {
+            anBtn.disabled = false;
+            anBtn.textContent = "Analyze Now";
+            setNote(eventFeedback, d.error || "Could not analyze snapshot.", true);
+          }
+        });
+        acts.appendChild(anBtn);
+      }
       if (ev.clip_url) {
         const watchBtn = document.createElement("button");
         watchBtn.type = "button";
@@ -4251,6 +4688,7 @@ label.check-inline input { width: auto; }
     preBufferSelect.value = String(cfg.pre_buffer_sec !== undefined ? cfg.pre_buffer_sec : 10);
     clipDurSelect.value = String(cfg.clip_duration_sec || 10);
     maxEventsSelect.value = String(cfg.max_events || 200);
+    batchIntervalSelect.value = String(cfg.batch_interval_min || 15);
     storageNodeSelect.innerHTML = "";
     for (const n of nodes) {
       const opt = document.createElement("option");
@@ -4397,6 +4835,7 @@ label.check-inline input { width: auto; }
       mCamInterval.value = String(cam.interval_sec || 15);
       const mt = Number(cam.motion_threshold || 8);
       mCamMotion.value = mt <= 5 ? "4" : (mt >= 12 ? "15" : "8");
+      mCamAiMode.value = cam.ai_mode === "batch_idle" ? "batch_idle" : "realtime";
       mCamEnabled.checked = Boolean(cam.enabled);
       mCamAutoKb.checked = Boolean(cam.auto_save_kb);
       mCamAudioEnabled.checked = Boolean(cam.audio_alerts_enabled);
@@ -4428,6 +4867,7 @@ label.check-inline input { width: auto; }
       modalRules = ["Person at door", "Package delivered"];
       mCamInterval.value = "5";
       mCamMotion.value = "8";
+      mCamAiMode.value = "realtime";
       mCamAudioEnabled.checked = false;
       mCamAudioDb.value = "-28";
       syncAudioControls();
@@ -4627,6 +5067,7 @@ label.check-inline input { width: auto; }
       rules: modalRules,
       interval_sec: Number(mCamInterval.value || 5),
       motion_threshold: Number(mCamMotion.value || 8),
+      ai_mode: mCamAiMode.value || "realtime",
       audio_alerts_enabled: Boolean(mCamAudioEnabled.checked),
       audio_threshold_db: Number(mCamAudioDb.value || -28),
       enabled: Boolean(mCamEnabled.checked),
@@ -4734,6 +5175,35 @@ label.check-inline input { width: auto; }
     syncFilterButtons();
     refreshEvents();
   });
+  filterPendingBtn.addEventListener("click", () => {
+    filterSeverity = "pending";
+    filterClipsOnly = false;
+    curPage = 1;
+    syncFilterButtons();
+    refreshEvents();
+  });
+  runBatchBtn.addEventListener("click", async () => {
+    runBatchBtn.disabled = true;
+    runBatchBtn.textContent = "Processing...";
+    setNote(eventFeedback, "Running batch review on queued snapshots...", false);
+    try {
+      const r = await fetch(apiBase + "api/events/analyze-pending", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ limit: 30 })
+      });
+      const d = await r.json();
+      if (r.ok && d.ok) {
+        setNote(eventFeedback, "Processed " + d.processed + " queued snapshot(s) (" + d.alerts + " alert(s), " + d.remaining + " remaining).", false);
+      } else {
+        setNote(eventFeedback, d.error || "Batch review failed.", true);
+      }
+      await refreshEvents();
+    } catch (err) {
+      setNote(eventFeedback, err.message, true);
+      await refreshEvents();
+    }
+  });
   filterClipsBtn.addEventListener("click", () => {
     filterClipsOnly = !filterClipsOnly;
     if (filterClipsOnly) filterSeverity = "";
@@ -4827,7 +5297,8 @@ label.check-inline input { width: auto; }
         preferred_storage_node: storageNodeSelect.value,
         pre_buffer_sec: Number(preBufferSelect.value),
         clip_duration_sec: Number(clipDurSelect.value || 10),
-        max_events: Number(maxEventsSelect.value || 200)
+        max_events: Number(maxEventsSelect.value || 200),
+        batch_interval_min: Number(batchIntervalSelect.value || 15)
       })
     });
     const d = await r.json();
@@ -4850,10 +5321,19 @@ label.check-inline input { width: auto; }
   const evModalSummary = document.getElementById("evModalSummary");
   const evModalNote = document.getElementById("evModalNote");
   const evModalRefreshBtn = document.getElementById("evModalRefreshBtn");
+  const evModalAnalyzeBtn = document.getElementById("evModalAnalyzeBtn");
   const evModalPrevBtn = document.getElementById("evModalPrevBtn");
   const evModalNextBtn = document.getElementById("evModalNextBtn");
   const evModalSaveKbBtn = document.getElementById("evModalSaveKbBtn");
   const evModalTimelineBtn = document.getElementById("evModalTimelineBtn");
+  const evModalAskInput = document.getElementById("evModalAskInput");
+  const evModalAskBtn = document.getElementById("evModalAskBtn");
+  const evModalAskFeedback = document.getElementById("evModalAskFeedback");
+  const evModalAskBox = document.getElementById("evModalAskBox");
+  const evModalAskAnswer = document.getElementById("evModalAskAnswer");
+  const evModalAskMeta = document.getElementById("evModalAskMeta");
+  const evModalAskSaveKbBtn = document.getElementById("evModalAskSaveKbBtn");
+  let lastEvAskPayload = null;
   let activeEventObj = null;
   let activeNeighbors = {};
   let evModalPollTimer = null;
@@ -4950,6 +5430,18 @@ label.check-inline input { width: auto; }
       evModalRules.style.display = "none";
     }
     evModalSummary.textContent = ev.summary || "";
+    evModalAnalyzeBtn.style.display = ev.severity === "pending" ? "inline-flex" : "none";
+    evModalAnalyzeBtn.disabled = false;
+    evModalAnalyzeBtn.textContent = "Analyze Now";
+    evModalAskInput.value = "";
+    evModalAskBox.classList.remove("show");
+    evModalAskAnswer.textContent = "";
+    evModalAskMeta.textContent = "";
+    setNote(evModalAskFeedback, "", false);
+    lastEvAskPayload = null;
+    evModalAskSaveKbBtn.disabled = true;
+    evModalAskSaveKbBtn.textContent = "Save Answer to KB";
+    evModalAskSaveKbBtn.title = "Ask a question first";
     evModalSaveKbBtn.textContent = ev.saved_to_kb ? "Saved to KB" : "Save to KB";
     evModalSaveKbBtn.disabled = Boolean(ev.saved_to_kb) || !healthState.kb_ok;
     eventModal.classList.add("show");
@@ -5021,6 +5513,90 @@ label.check-inline input { width: auto; }
   });
   evModalRefreshBtn.addEventListener("click", () => {
     if (activeEventObj && activeEventObj.id) openEventModalById(activeEventObj.id);
+  });
+  evModalAnalyzeBtn.addEventListener("click", async () => {
+    if (!activeEventObj) return;
+    evModalAnalyzeBtn.disabled = true;
+    evModalAnalyzeBtn.textContent = "Analyzing...";
+    const r = await fetch(apiBase + "api/events/" + activeEventObj.id + "/analyze", { method: "POST" });
+    const d = await r.json();
+    if (r.ok && d.ok && d.event) {
+      openEventModal(d.event, activeNeighbors);
+      refreshEvents();
+    } else {
+      evModalAnalyzeBtn.disabled = false;
+      evModalAnalyzeBtn.textContent = "Analyze Now";
+      evModalNote.textContent = d.error || "Could not analyze snapshot.";
+    }
+  });
+  async function runAskEvent(question) {
+    if (!activeEventObj) return;
+    const q = String(question || "").trim();
+    if (!q) {
+      evModalAskInput.focus();
+      setNote(evModalAskFeedback, "Enter a question about this alert first.", true);
+      return;
+    }
+    evModalAskBtn.disabled = true;
+    evModalAskBtn.textContent = "Inspecting...";
+    setNote(evModalAskFeedback, "Analyzing saved alert media...", false);
+    try {
+      const r = await fetch(apiBase + "api/events/" + activeEventObj.id + "/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: q, save_to_kb: false })
+      });
+      const d = await r.json();
+      if (r.ok && d.ok) {
+        evModalAskAnswer.textContent = d.answer || "";
+        evModalAskMeta.textContent = (d.frames_used > 1 ? (d.frames_used + " video frames") : "Snapshot") + " · " + ((d.latency_ms || 0) / 1000).toFixed(1) + "s";
+        evModalAskBox.classList.add("show");
+        setNote(evModalAskFeedback, "", false);
+        lastEvAskPayload = {
+          title: "Watch Follow-Up (" + (activeEventObj.camera_name || "Camera") + "): " + q.slice(0, 44),
+          content: "Camera: " + (activeEventObj.camera_name || "") + "\\nTime: " + (activeEventObj.created_at || "") + "\\nQuestion: " + q + "\\nAnswer: " + (d.answer || "")
+        };
+        evModalAskSaveKbBtn.disabled = !healthState.kb_ok;
+        evModalAskSaveKbBtn.title = healthState.kb_ok ? "Save this answer to Knowledge Vault" : "Knowledge Vault unavailable";
+        evModalAskSaveKbBtn.textContent = "Save Answer to KB";
+      } else {
+        setNote(evModalAskFeedback, d.error || "Could not inspect this alert.", true);
+      }
+    } catch (err) {
+      setNote(evModalAskFeedback, err.message, true);
+    } finally {
+      evModalAskBtn.disabled = false;
+      evModalAskBtn.textContent = "Ask AI";
+    }
+  }
+  evModalAskBtn.addEventListener("click", () => runAskEvent(evModalAskInput.value));
+  evModalAskInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); runAskEvent(evModalAskInput.value); }
+  });
+  document.querySelectorAll(".ev-ask-chip").forEach((b) => {
+    b.addEventListener("click", () => {
+      evModalAskInput.value = b.dataset.q || "";
+      runAskEvent(evModalAskInput.value);
+    });
+  });
+  evModalAskSaveKbBtn.addEventListener("click", async () => {
+    if (!lastEvAskPayload) return;
+    evModalAskSaveKbBtn.disabled = true;
+    evModalAskSaveKbBtn.textContent = "Saving...";
+    const r = await fetch(apiBase + "api/save-note-kb", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(lastEvAskPayload)
+    });
+    const d = await r.json();
+    if (r.ok && d.ok) {
+      evModalAskSaveKbBtn.textContent = "Saved to KB";
+      setNote(evModalAskFeedback, "Follow-up answer saved to Knowledge Vault.", false);
+    } else {
+      evModalAskSaveKbBtn.disabled = false;
+      evModalAskSaveKbBtn.textContent = "Save Answer to KB";
+      setNote(evModalAskFeedback, d.error || "Could not save answer.", true);
+    }
   });
   evModalSaveKbBtn.addEventListener("click", async () => {
     if (!activeEventObj) return;
@@ -5467,6 +6043,31 @@ def make_handler(engine: WatchEngine):
                     self._send_json(400, {"ok": False, "error": str(exc)})
                 except Exception as exc:
                     self._send_json(502, {"ok": False, "error": f"Clip scan failed: {exc}"})
+                return
+            if path == "/api/events/analyze-pending":
+                body = self._read_json()
+                code, payload = engine.run_pending_batch(
+                    max_events=int(body.get("limit") or 30),
+                    require_idle=False,
+                )
+                self._send_json(code, payload)
+                return
+            m_ev_analyze = re.fullmatch(r"/api/events/([a-zA-Z0-9_-]+)/analyze", path)
+            if m_ev_analyze:
+                code, payload = engine.analyze_event(m_ev_analyze.group(1), respect_cooldown=False)
+                self._send_json(code, payload)
+                return
+            m_ev_ask = re.fullmatch(r"/api/events/([a-zA-Z0-9_-]+)/ask", path)
+            if m_ev_ask:
+                auth_header = str(self.headers.get("Authorization") or "")
+                body = self._read_json()
+                code, payload = engine.ask_event(
+                    m_ev_ask.group(1),
+                    str(body.get("question") or ""),
+                    save_to_kb=bool(body.get("save_to_kb", False)),
+                    auth_header=auth_header,
+                )
+                self._send_json(code, payload)
                 return
             m_kb = re.fullmatch(r"/api/events/([a-zA-Z0-9_-]+)/save-kb", path)
             if m_kb:

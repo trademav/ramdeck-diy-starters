@@ -10,7 +10,7 @@ const TOKEN_PATH = process.env.RING_BRIDGE_TOKEN_PATH
   : path.join(__dirname, 'token.json');
 const HOST = process.env.RING_BRIDGE_HOST || '127.0.0.1';
 const PORT = Number(process.env.RING_BRIDGE_PORT || 8769);
-const CACHE_TTL_MS = Number(process.env.RING_BRIDGE_CACHE_MS || 8000);
+const CACHE_TTL_MS = Number(process.env.RING_BRIDGE_CACHE_MS || 4000);
 const SNAP_TIMEOUT_MS = Number(process.env.RING_BRIDGE_SNAP_TIMEOUT_MS || 9000);
 const STALE_FALLBACK_MS = Number(process.env.RING_BRIDGE_STALE_FALLBACK_MS || 30000);
 
