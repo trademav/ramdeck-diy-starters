@@ -275,20 +275,20 @@
     .cam-frame {
       position: relative;
       width: 100%;
-      aspect-ratio: 16 / 9;
+      aspect-ratio: 4 / 3;
       border-radius: 14px;
       overflow: hidden;
       background: #020617;
       border: 1px solid rgba(56, 189, 248, 0.34);
-      display: grid;
-      place-items: center;
     }
 
     .cam-frame img,
     .cam-frame video {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
       display: block;
     }
 
@@ -672,9 +672,9 @@
             <span class="panel-title">Desk Actions</span>
           </div>
           <div class="quick-grid">
-            <button class="quick-btn" type="button" data-prompt="Greet me warmly based on who is speaking and briefly mention what you see on my desk.">Look &amp; Greet Me</button>
+            <button class="quick-btn" type="button" data-prompt="Greet me warmly based on who is speaking and briefly mention what you see in front of you.">Look &amp; Greet Me</button>
             <button class="quick-btn" type="button" data-prompt="What is the main object directly in front of you? Answer briefly.">What Am I Holding?</button>
-            <button class="quick-btn" type="button" data-prompt="Summarize what is visible on this desk right now in two short sentences.">Check My Desk</button>
+            <button class="quick-btn" type="button" data-prompt="Describe what is actually in front of you right now in two short sentences.">Check My Desk</button>
             <button class="quick-btn" type="button" data-prompt="What is the most recent relevant note saved in my Knowledge Vault?">Recall Last Note</button>
           </div>
         </div>
@@ -1295,7 +1295,7 @@
         const sysPrompt = useKbNow
           ? `You are RAMDeck Desk Companion.${speakerNote} Answer in 1 to 2 brief spoken sentences using Knowledge Vault context. No markdown.`
           : `You are RAMDeck Desk Companion, a warm, concise desktop AI running privately on the user's home network.${speakerNote} ` +
-            "Reply in 1 to 2 crisp spoken sentences describing only what is clearly visible on the desk. " +
+            "Reply in 1 to 2 crisp spoken sentences describing only what is clearly visible in the camera frame. " +
             "Avoid markdown, bullet points, asterisks or URLs.";
         const priorHistory = useKbNow ? [] : state.history.slice(-4);
         const userContent = frameUrl
