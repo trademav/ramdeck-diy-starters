@@ -1,8 +1,8 @@
-# RAMDeck Specialist Relay (Pure-Frontend Starter)
+# RAMDeck Brain (Pure-Frontend Starter)
 
-Run a two-model **Author + Peer Critic** workflow right on your home **RAMDeck Hardware Hub** with zero backend changes.
+Orchestrate multiple local AI models as lobes of one private **RAMDeck Brain** — or link two separate **RAMDeck Hardware Hubs** over LAN or Tailscale in **Two-Hub Tandem** with zero backend changes.
 
-One local model drafts structured claims into a **Baton JSON** packet, your Hub swaps to a distinct second model family (or pre-loads a second Hub in **Two-Hub Tandem**) to audit every claim independently, signs the finished packet locally and optionally saves the verified report straight into your private **Knowledge Vault**.
+One model drafts structured claims into a **Baton JSON** packet, your Hub swaps to a second model (or pre-loads a second Hub in parallel on its own LAN) to audit every claim independently, signs the finished packet locally and optionally saves the verified report straight into your private **Knowledge Vault**.
 
 ## Quick Start (3 Steps)
 
@@ -25,7 +25,7 @@ python3 -m http.server 8775
 
 ## Optional Two-Hub Tandem
 
-Expand **Optional: Add a Second Hub for Two-Hub Tandem** to connect a second LAN or Tailscale Hub. During Stage 1 drafting, the page pre-loads the Critic model on the peer Hub in parallel so Stage 2 runs with zero swap wait.
+Expand **Two-Hub Tandem: Connect a Second RAMDeck Brain (LAN or Tailscale)** to connect a second Hub on a separate LAN or over Tailscale (for example `http://ramdeck-peer.tailnet.ts.net:8420`). Heavy compute and private files stay strictly on each Hub's local network while Stage 1 drafting overlaps with Stage 2 pre-loading so the Critic responds with zero swap wait.
 
 ## Baton JSON Format (`schema_version: "1.0"`)
 

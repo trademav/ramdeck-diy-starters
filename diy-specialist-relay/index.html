@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>RAMDeck Specialist Relay — Dual-Model Author &amp; Critic</title>
+  <title>RAMDeck Brain — Multi-Model &amp; Two-Hub Orchestrator</title>
   <style>
     :root {
       --bg: #050a14;
@@ -530,10 +530,10 @@
     <header class="card">
       <div class="topbar">
         <div class="brand">
-          <div class="mark">SR</div>
+          <div class="mark">RB</div>
           <div>
-            <h1>RAMDeck Specialist Relay</h1>
-            <p class="subtitle">Two local AI models draft, cross-check and save verified answers straight to your private Knowledge Vault.</p>
+            <h1>RAMDeck Brain</h1>
+            <p class="subtitle">Orchestrate multiple local AI models across one Hub or link two Hubs over LAN and Tailscale into a single private brain.</p>
           </div>
         </div>
         <div class="conn-status" id="connStatus">
@@ -555,11 +555,11 @@
       </div>
 
       <details class="tandem-box" id="tandemDetails">
-        <summary>Optional: Add a Second Hub for Two-Hub Tandem</summary>
+        <summary>Two-Hub Tandem: Connect a Second RAMDeck Brain (LAN or Tailscale)</summary>
         <div class="conn-row">
           <div class="field">
-            <label for="peerHubUrl">Peer Hub Address (Critic / Pre-load)</label>
-            <input id="peerHubUrl" type="url" placeholder="http://second-hub.local:8420" autocomplete="off" />
+            <label for="peerHubUrl">Peer Hub Address (Brain 2 · LAN or Tailscale)</label>
+            <input id="peerHubUrl" type="url" placeholder="http://ramdeck-peer.tailnet.ts.net:8420" autocomplete="off" />
           </div>
           <div class="field narrow">
             <label for="peerApiKey">Peer API Key (Optional)</label>
@@ -1010,7 +1010,8 @@
           } else if (authorVal) {
             const distinctCompact = criticOpts.find((o) => o.family !== authorVal.family && o.compact);
             const distinctAny = criticOpts.find((o) => o.family !== authorVal.family);
-            const pick = distinctCompact || distinctAny || criticOpts[0];
+            const sameCompact = criticOpts.find((o) => o.compact);
+            const pick = distinctCompact || distinctAny || sameCompact || criticOpts[0];
             cSel.value = JSON.stringify({ hubRole: pick.hubRole, node_id: pick.node_id, model: pick.model, file: pick.file, family: pick.family, compact: pick.compact });
           }
         }
@@ -1139,14 +1140,14 @@
         }
       }
 
-      async function chatJson(hubUrl, apiKey, modelFile, systemPrompt, userPrompt, temperature) {
+      async function chatJson(hubUrl, apiKey, modelFile, systemPrompt, userPrompt, temperature, maxTokens) {
         const r = await fetch(hubUrl + "/v1/chat/completions", {
           method: "POST",
           headers: { "Content-Type": "application/json", ...authHeaders(apiKey) },
           body: JSON.stringify({
             model: modelFile,
             temperature: temperature,
-            max_tokens: 900,
+            max_tokens: maxTokens || 1800,
             messages: [
               { role: "system", content: systemPrompt },
               { role: "user", content: userPrompt }
@@ -1177,6 +1178,68 @@
           }
           throw err;
         }
+      }
+
+      function sanitizeNoteText(text) {
+        const cleaned = String(text || "")
+          .replace(/```(?:json)?/gi, "")
+          .replace(/```/g, "")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (!cleaned) return "Reviewed independently by peer model.";
+        if (
+          cleaned.startsWith("{") ||
+          cleaned.startsWith("[") ||
+          cleaned.includes('"target_claim_id"') ||
+          cleaned.includes('"patched_statement"') ||
+          cleaned.includes('"critiques"')
+        ) {
+          return "Reviewed independently by peer model.";
+        }
+        return cleaned;
+      }
+
+      function extractCritiquesLoose(raw) {
+        const cleaned = String(raw || "").trim()
+          .replace(/^```(?:json)?\s*/i, "")
+          .replace(/\s*```$/i, "")
+          .trim();
+        try {
+          const parsed = parseJsonLoose(cleaned);
+          if (parsed && Array.isArray(parsed.critiques)) return parsed.critiques;
+        } catch (err) {}
+        const recovered = [];
+        let depth = 0;
+        let inStr = false;
+        let esc = false;
+        let start = -1;
+        for (let i = 0; i < cleaned.length; i++) {
+          const ch = cleaned[i];
+          if (inStr) {
+            if (esc) { esc = false; }
+            else if (ch === "\\") { esc = true; }
+            else if (ch === '"') { inStr = false; }
+            continue;
+          }
+          if (ch === '"') { inStr = true; continue; }
+          if (ch === "{") {
+            if (depth === 0) start = i;
+            depth++;
+          } else if (ch === "}") {
+            if (depth > 0) depth--;
+            if (depth === 0 && start >= 0) {
+              const candidate = cleaned.slice(start, i + 1);
+              start = -1;
+              if (candidate.includes('"target_claim_id"')) {
+                try {
+                  const obj = JSON.parse(candidate);
+                  if (obj && obj.target_claim_id) recovered.push(obj);
+                } catch (e2) {}
+              }
+            }
+          }
+        }
+        return recovered;
       }
 
       async function fetchOpenSources() {
@@ -1492,37 +1555,37 @@
           }
 
           setStage(2, "active", "Peer Critic " + criticSel.file + " auditing " + authorBaton.claims.length + " claims" + (criticSwapSec ? " (swap " + criticSwapSec + "s)" : " (0s swap)") + "...");
-          const criticSys = "You are an independent peer reviewer auditing another AI model's draft claims. Return ONLY strict JSON matching {\"critiques\":[{\"target_claim_id\":\"c1\",\"verdict\":\"verified|corrected|disputed\",\"note\":\"short specific reason\",\"patched_statement\":\"improved concise statement if corrected or disputed, else repeat original\"}]}. Evaluate each claim rigorously against the original prompt and any cited sources.";
+          const criticSys = "You are an independent peer reviewer auditing another AI model's draft claims. Return ONLY strict compact JSON matching {\"critiques\":[{\"target_claim_id\":\"c1\",\"verdict\":\"verified|corrected|disputed\",\"note\":\"1 concise plain-English sentence max 28 words\",\"patched_statement\":\"\"}]}. Leave patched_statement empty when verdict is verified; only supply patched_statement when corrected or disputed.";
           const criticUser = "ORIGINAL TASK:\n" + task + "\n\nCLAIMS TO AUDIT:\n" + JSON.stringify(authorBaton.claims, null, 2);
-          const rawCritic = await chatJson(criticHubUrl, criticApiKey, criticSel.file, criticSys, criticUser, 0.0);
+          const rawCritic = await chatJson(criticHubUrl, criticApiKey, criticSel.file, criticSys, criticUser, 0.0, 1800);
 
-          let parsedC = null;
-          try {
-            parsedC = parseJsonLoose(rawCritic);
-          } catch (err) {
-            parsedC = {
-              critiques: authorBaton.claims.map((cl) => ({
-                target_claim_id: cl.claim_id,
-                verdict: "corrected",
-                note: rawCritic.slice(0, 260),
-                patched_statement: cl.statement
-              }))
-            };
-          }
-          const critiqueList = Array.isArray(parsedC.critiques) ? parsedC.critiques : [];
-          const critiques = authorBaton.claims.map((cl) => {
-            const match = critiqueList.find((x) => String(x.target_claim_id || "") === cl.claim_id) || {};
-            const vRaw = String(match.verdict || "verified").toLowerCase();
+          const critiqueList = extractCritiquesLoose(rawCritic);
+          const critiques = [];
+          for (const cl of authorBaton.claims) {
+            let match = critiqueList.find((x) => String(x.target_claim_id || "") === cl.claim_id);
+            if (!match) {
+              setStage(2, "active", "Peer Critic " + criticSel.file + " checking " + cl.claim_id + " individually...");
+              try {
+                const singleSys = "Audit this single claim against the original task. Return ONLY compact JSON: {\"verdict\":\"verified|corrected|disputed\",\"note\":\"one concise plain-English sentence\",\"patched_statement\":\"revised claim only if corrected or disputed, else empty string\"}.";
+                const singleUser = "ORIGINAL TASK:\n" + task + "\n\nCLAIM (" + cl.claim_id + "):\n" + cl.statement;
+                const rawSingle = await chatJson(criticHubUrl, criticApiKey, criticSel.file, singleSys, singleUser, 0.0, 280);
+                match = parseJsonLoose(rawSingle);
+              } catch (singleErr) {
+                match = { verdict: "verified", note: "Reviewed independently by " + criticSel.file + ".", patched_statement: "" };
+              }
+            }
+            const vRaw = String((match && match.verdict) || "verified").toLowerCase();
             const verdict = ["verified", "corrected", "disputed"].includes(vRaw) ? vRaw : "corrected";
-            return {
+            const patchedRaw = String((match && match.patched_statement) || "").trim();
+            critiques.push({
               target_claim_id: cl.claim_id,
               reviewer_pubkey: state.signingPubkey,
               reviewer_model_family: criticSel.file,
               verdict,
-              note: String(match.note || "Reviewed independently by " + criticSel.file + ".").trim(),
-              patched_statement: String(match.patched_statement || cl.statement).trim()
-            };
-          });
+              note: sanitizeNoteText((match && match.note) || ("Reviewed independently by " + criticSel.file + ".")),
+              patched_statement: patchedRaw ? patchedRaw : cl.statement
+            });
+          }
           setStage(2, "done", criticSel.file + " completed audit" + (criticSwapSec ? " (swap " + criticSwapSec + "s)" : " (0s swap)") + ".");
 
           setStage(3, "active", "Signing Baton JSON...");

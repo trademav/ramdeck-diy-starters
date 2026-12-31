@@ -1,6 +1,6 @@
-# Build Breadcrumbs — RAMDeck Specialist Relay
+# Build Breadcrumbs — RAMDeck Brain
 
-Empirical notes from building and live-testing the pure-frontend **Specialist Relay** starter on a real multi-node cluster (`0` Hub backend edits).
+Empirical notes from building and live-testing the pure-frontend **RAMDeck Brain** (multi-model relay & Two-Hub Tandem) starter across single-Hub and dual-Hub LAN/Tailscale setups (`0` Hub backend edits).
 
 ## Endpoints Used
 
@@ -12,8 +12,8 @@ Empirical notes from building and live-testing the pure-frontend **Specialist Re
 ## Practical Design Decisions
 
 1. **Zero Backend Changes:** Works immediately against the shipped Coordinator API over `http://localhost:<port>` CORS allowlisting.
-2. **Compact Model Default for Critic:** Auto-selects a distinct model family that fits on a single node (`standalone_nvme`) so the Author → Critic → Restore round-trip stays fast while still giving true cross-model review.
-3. **Graceful JSON Extraction:** Small local models occasionally wrap JSON in triple backticks or add a brief lead-in. `parseJsonLoose()` strips fences and locates the outer `{ ... }` block before falling back to safe text capture.
+2. **Compact Model Default for Critic:** Auto-selects a distinct compact model family first (falling back to any distinct family, then any compact model) that fits on a single node (`standalone_nvme`) so cross-model audits stay fast.
+3. **Resilient JSON Extraction & Plain-English Notes:** Uses compact critique schemas (`patched_statement` left empty when `verified`), salvages complete critique objects from partial small-model output via `extractCritiquesLoose()`, falls back to a concise single-claim audit for any missing claim and strips raw JSON syntax via `sanitizeNoteText()`.
 4. **Local Anonymous Signing:** Uses browser Web Crypto `ECDSA P-256` on `localhost` / HTTPS origins (persisted inside `localStorage`). On plain HTTP non-localhost origins where `crypto.subtle` is restricted, it labels packets clearly with a local fallback tag rather than failing.
 5. **Single-Hub First, Tandem Ready:** Works out of the box for 100% of single-Hub owners. Adding a second Hub address overlaps Peer Critic model startup with Stage 1 drafting.
 
