@@ -46,7 +46,7 @@
     }
 
     .shell {
-      max-width: 1380px;
+      max-width: 1460px;
       margin: 0 auto;
       padding: 16px 20px 36px;
       display: flex;
@@ -144,6 +144,7 @@
       color: var(--text);
       font-size: 13px;
       outline: none;
+      min-width: 0;
     }
     .hub-input { width: 224px; max-width: 100%; }
     .hub-input:focus, .text-input:focus, .select-input:focus { border-color: var(--cyan); }
@@ -200,7 +201,7 @@
 
     .workspace {
       display: grid;
-      grid-template-columns: minmax(0, 0.41fr) minmax(0, 0.59fr);
+      grid-template-columns: minmax(0, 0.39fr) minmax(0, 0.61fr);
       gap: 14px;
       align-items: stretch;
     }
@@ -213,7 +214,7 @@
       backdrop-filter: blur(16px);
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
       min-width: 0;
     }
 
@@ -238,6 +239,12 @@
       color: var(--muted);
     }
 
+    .helper-copy {
+      margin: -4px 0 0;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
     .topic-row {
       display: flex;
       gap: 8px;
@@ -250,6 +257,25 @@
       gap: 6px;
       flex-wrap: wrap;
     }
+
+    .domain-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.72);
+      color: var(--soft);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 680;
+      cursor: pointer;
+    }
+    .domain-btn:hover:not(:disabled) { border-color: var(--border-hi); color: var(--text); }
+    .domain-btn[aria-pressed="true"] {
+      color: #03151e;
+      border-color: transparent;
+      background: linear-gradient(135deg, #34d399, #38bdf8);
+    }
+    .domain-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .chip {
       appearance: none;
@@ -268,16 +294,17 @@
     .src-checks {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px 12px;
       flex-wrap: wrap;
-      font-size: 12px;
+      font-size: 11.8px;
       color: var(--soft);
     }
     .src-checks label {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       cursor: pointer;
+      white-space: nowrap;
     }
 
     .btn {
@@ -310,6 +337,15 @@
       background: rgba(56, 189, 248, 0.16);
       border-color: rgba(56, 189, 248, 0.56);
       color: #e0f2fe;
+    }
+    .btn-danger {
+      border-color: rgba(244, 63, 94, 0.42);
+      color: #fecdd3;
+      background: rgba(244, 63, 94, 0.10);
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(244, 63, 94, 0.22);
+      border-color: rgba(244, 63, 94, 0.72);
     }
 
     .progress-box {
@@ -349,7 +385,7 @@
     }
 
     .log-list {
-      max-height: 112px;
+      max-height: 104px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -364,8 +400,8 @@
 
     .source-ledger {
       flex: 1 1 auto;
-      min-height: 150px;
-      max-height: 245px;
+      min-height: 128px;
+      max-height: 224px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -395,6 +431,10 @@
       color: #7dd3fc;
       font-weight: 700;
       text-decoration: none;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 72%;
     }
     .src-id:hover { text-decoration: underline; }
 
@@ -404,6 +444,7 @@
       text-transform: uppercase;
       letter-spacing: 0.04em;
       font-size: 10px;
+      flex: 0 0 auto;
     }
     .src-state.is-delta { color: #fde68a; }
 
@@ -430,7 +471,7 @@
     .tabs {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       flex-wrap: wrap;
       border-bottom: 1px solid rgba(148, 163, 184, 0.18);
       padding-bottom: 9px;
@@ -441,11 +482,12 @@
       border: 1px solid transparent;
       background: transparent;
       color: var(--muted);
-      padding: 6px 11px;
+      padding: 6px 9px;
       border-radius: 9px;
-      font-size: 12px;
+      font-size: 11.3px;
       font-weight: 650;
       cursor: pointer;
+      white-space: nowrap;
     }
     .tab-btn:hover { color: var(--text); background: rgba(148, 163, 184, 0.1); }
     .tab-btn[aria-selected="true"] {
@@ -454,8 +496,8 @@
     }
 
     .reader-box {
-      min-height: 196px;
-      max-height: 256px;
+      min-height: 210px;
+      max-height: 290px;
       overflow-y: auto;
       padding: 13px 15px;
       border-radius: 12px;
@@ -478,9 +520,135 @@
     .reader-empty {
       color: var(--muted);
       text-align: center;
-      padding: 36px 16px;
+      padding: 28px 16px;
       font-size: 13px;
       line-height: 1.55;
+    }
+
+    .custom-panel {
+      min-height: 210px;
+      max-height: 500px;
+      overflow-y: auto;
+      padding: 13px 15px;
+      border-radius: 12px;
+      background: rgba(4, 10, 22, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .policy-note {
+      margin: 0;
+      font-size: 12px;
+      color: #bae6fd;
+      background: rgba(14, 165, 233, 0.10);
+      border: 1px solid rgba(56, 189, 248, 0.30);
+      border-radius: 10px;
+      padding: 8px 10px;
+      line-height: 1.42;
+    }
+
+    .custom-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.34fr) minmax(0, 0.66fr);
+      gap: 8px;
+    }
+
+    .field-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .field-stack label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .test-result {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(7, 14, 28, 0.90);
+      font-size: 12px;
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .test-result.is-ok {
+      border-color: rgba(16, 185, 129, 0.56);
+      background: rgba(16, 185, 129, 0.10);
+      color: #d1fae5;
+    }
+    .test-result.is-warn {
+      border-color: rgba(245, 158, 11, 0.52);
+      background: rgba(245, 158, 11, 0.10);
+      color: #fef3c7;
+    }
+    .test-result.is-err {
+      border-color: rgba(244, 63, 94, 0.52);
+      background: rgba(244, 63, 94, 0.10);
+      color: #ffe4e6;
+    }
+    .test-result-head {
+      font-weight: 750;
+      font-size: 12.5px;
+    }
+    .test-meta {
+      font-size: 11.5px;
+      opacity: 0.9;
+    }
+
+    .saved-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .saved-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.20);
+      background: rgba(7, 14, 28, 0.88);
+      flex-wrap: wrap;
+    }
+
+    .saved-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1 1 180px;
+    }
+
+    .saved-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .saved-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .saved-host {
+      font-size: 11px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .cite-link {
@@ -576,13 +744,15 @@
       font-size: 12px;
       color: var(--muted);
       text-align: center;
+      line-height: 1.45;
     }
 
     [hidden] { display: none !important; }
 
     @media (max-width: 980px) {
       .workspace { grid-template-columns: 1fr; }
-      .source-ledger, .reader-box, .qa-feed { max-height: none; }
+      .source-ledger, .reader-box, .custom-panel, .qa-feed { max-height: none; }
+      .custom-grid { grid-template-columns: 1fr; }
     }
 
     @media (max-width: 540px) {
@@ -612,7 +782,7 @@
         </div>
         <div class="status-strip">
           <span id="hubStatusBadge" class="status-badge"><span class="status-dot"></span><span id="hubStatusText">Checking Hub...</span></span>
-          <span id="activeModelMeta">Active Model: —</span>
+          <span id="activeModelMeta">Active Model: &mdash;</span>
           <span id="vaultMeta">Vault: 0 chunks</span>
           <span id="sourceCountMeta">Sources: 0 verified</span>
         </div>
@@ -632,7 +802,7 @@
     </header>
 
     <div id="swapBanner" class="swap-banner" hidden>
-      <span id="swapBannerText">Model Changed — Encyclopedia &amp; Citations Intact</span>
+      <span id="swapBannerText">Model Changed &mdash; Encyclopedia &amp; Citations Intact</span>
       <span class="swap-sub">Knowledge lives on your Hub, not inside one model</span>
     </div>
 
@@ -643,23 +813,31 @@
           <span id="builtModelMeta" class="panel-meta">Not built yet</span>
         </div>
 
+        <div id="domainRow" class="chip-row" role="group" aria-label="Field presets">
+          <button class="domain-btn" type="button" data-domain="general" aria-pressed="true">Any Topic</button>
+          <button class="domain-btn" type="button" data-domain="engineering" aria-pressed="false">Engineering &amp; Tech</button>
+          <button class="domain-btn" type="button" data-domain="medical" aria-pressed="false">Medicine &amp; Bio</button>
+          <button class="domain-btn" type="button" data-domain="art" aria-pressed="false">Art &amp; Humanities</button>
+        </div>
+
+        <p class="helper-copy">Sample topics below &mdash; type any subject you care about</p>
+
         <div class="topic-row">
-          <input id="topicInput" class="text-input" type="text" value="Cardiac Amyloidosis" placeholder="Enter any topic to research..." aria-label="Encyclopedia topic" />
+          <input id="topicInput" class="text-input" type="text" value="Solid-State Batteries" placeholder="Enter any topic to research..." aria-label="Encyclopedia topic" />
           <button id="buildBtn" class="btn btn-primary" type="button">Build Living Expert</button>
         </div>
 
-        <div class="chip-row" aria-label="Sample topics">
-          <button class="chip topic-chip" type="button" data-topic="Cardiac Amyloidosis">Cardiac Amyloidosis</button>
-          <button class="chip topic-chip" type="button" data-topic="Solid-State Batteries">Solid-State Batteries</button>
-          <button class="chip topic-chip" type="button" data-topic="CRISPR Base Editing">CRISPR Base Editing</button>
-          <button class="chip topic-chip" type="button" data-topic="Deep-Sea Hydrothermal Vents">Deep-Sea Vents</button>
-        </div>
+        <div id="topicChipsRow" class="chip-row" aria-label="Sample topics"></div>
 
         <div class="src-checks" aria-label="Primary sources">
-          <label><input id="srcPubmed" type="checkbox" checked /> PubMed</label>
-          <label><input id="srcCtgov" type="checkbox" checked /> ClinicalTrials.gov</label>
+          <label><input id="srcOpenalex" type="checkbox" checked /> OpenAlex</label>
+          <label><input id="srcGithub" type="checkbox" /> GitHub</label>
+          <label><input id="srcOpenlib" type="checkbox" /> Open Library</label>
+          <label><input id="srcArtic" type="checkbox" /> Art Institute</label>
+          <label><input id="srcPubmed" type="checkbox" /> PubMed</label>
+          <label><input id="srcCtgov" type="checkbox" /> ClinicalTrials</label>
           <label><input id="srcWiki" type="checkbox" checked /> Wikipedia</label>
-          <label><input id="srcCrossref" type="checkbox" /> CrossRef</label>
+          <label><input id="srcCrossref" type="checkbox" checked /> CrossRef</label>
         </div>
 
         <div class="btn-row">
@@ -676,12 +854,12 @@
 
         <div class="progress-box">
           <div class="progress-top">
-            <span id="stageLabel">Ready — pick a topic to build from scratch</span>
+            <span id="stageLabel">Ready &mdash; pick a topic to build from scratch</span>
             <span id="stagePct">0%</span>
           </div>
           <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
           <div id="activityLog" class="log-list" aria-live="polite">
-            <div class="log-line">Waiting to start. Primary sources load directly from open APIs.</div>
+            <div class="log-line">Waiting to start. Open primary sources load directly from public APIs.</div>
           </div>
         </div>
 
@@ -694,7 +872,7 @@
 
         <div id="sourceLedger" class="source-ledger">
           <div class="reader-empty" style="padding:20px 10px;">
-            Real peer-reviewed citations (<code>PMID</code>, <code>NCT</code>, <code>DOI</code>) appear here as RAMDeck reads and compacts them.
+            Real citations from peer-reviewed papers, open repos, museum records and custom feeds appear here as RAMDeck reads and compacts them.
           </div>
         </div>
       </section>
@@ -708,17 +886,55 @@
         <div class="tabs" role="tablist" aria-label="Encyclopedia chapters">
           <button class="tab-btn" type="button" role="tab" data-tab="overview" aria-selected="true">Overview</button>
           <button class="tab-btn" type="button" role="tab" data-tab="foundations" aria-selected="false">1. Foundations</button>
-          <button class="tab-btn" type="button" role="tab" data-tab="diagnostics" aria-selected="false">2. Diagnostics</button>
-          <button class="tab-btn" type="button" role="tab" data-tab="trials" aria-selected="false">3. Trials</button>
+          <button class="tab-btn" type="button" role="tab" data-tab="diagnostics" aria-selected="false">2. Key Concepts</button>
+          <button class="tab-btn" type="button" role="tab" data-tab="trials" aria-selected="false">3. Landmark Evidence</button>
           <button class="tab-btn" type="button" role="tab" data-tab="latest" aria-selected="false">4. Latest &amp; Debates</button>
           <button class="tab-btn" type="button" role="tab" data-tab="delta" aria-selected="false">Delta Log</button>
+          <button id="customTabBtn" class="tab-btn" type="button" role="tab" data-tab="sources" aria-selected="false">Custom Sources (0)</button>
         </div>
 
         <div id="readerBox" class="reader-box">
           <div class="reader-empty">
             <strong>Models come and go. Your knowledge stays.</strong><br /><br />
-            Click <strong>Build Living Expert</strong> to pull live primary sources, compact four cited chapters on your home Hub and save them permanently to your Knowledge Vault. Then swap models on your Hub and ask the same question — every citation stays intact.
+            Pick any field &mdash; engineering, art, science, medicine or your own custom public feeds &mdash; and click <strong>Build Living Expert</strong>. Compacted chapters save straight into your Hub Knowledge Vault so you can ask anytime, anywhere from the <strong>RAMDeck mobile app</strong> or <strong>Dashboard over Tailscale</strong>, and share access with your team or family.
           </div>
+        </div>
+
+        <div id="customSourcesPanel" class="custom-panel" hidden>
+          <p class="policy-note">
+            Public open APIs &amp; feeds only &mdash; respects browser CORS and site terms. Never add paywalled or login-protected URLs. Use <code>{query}</code> inside a URL to make it searchable for any topic.
+          </p>
+
+          <div class="chip-row" aria-label="Verified public source presets">
+            <button class="chip custom-preset-chip" type="button" data-name="Hacker News" data-url="https://hn.algolia.com/api/v1/search?query={query}&hitsPerPage=4">Hacker News (Algolia API)</button>
+            <button class="chip custom-preset-chip" type="button" data-name="Spaceflight News" data-url="https://api.spaceflightnewsapi.net/v4/articles/?search={query}&limit=4">Spaceflight News API</button>
+            <button class="chip custom-preset-chip" type="button" data-name="NASA Open Library" data-url="https://images-api.nasa.gov/search?q={query}&media_type=image&page_size=4">NASA Open Library</button>
+          </div>
+
+          <div class="custom-grid">
+            <div class="field-stack">
+              <label for="customNameInput">Source Name</label>
+              <input id="customNameInput" class="text-input" type="text" placeholder="e.g., Hacker News" autocomplete="off" />
+            </div>
+            <div class="field-stack">
+              <label for="customUrlInput">Public URL or Search Template</label>
+              <input id="customUrlInput" class="text-input" type="url" placeholder="https://hn.algolia.com/api/v1/search?query={query}&hitsPerPage=4" autocomplete="off" />
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button id="testCustomBtn" class="btn btn-accent btn-sm" type="button">Test Source</button>
+            <button id="saveCustomBtn" class="btn btn-primary btn-sm" type="button">Save Source</button>
+          </div>
+
+          <div id="customTestResult" class="test-result" hidden></div>
+
+          <div class="panel-head" style="margin-top:2px;">
+            <span class="panel-title">Saved Custom Sources</span>
+            <span id="customCountMeta" class="panel-meta">0 saved</span>
+          </div>
+
+          <div id="customSourcesList" class="saved-list"></div>
         </div>
 
         <div class="qa-divider">
@@ -727,11 +943,7 @@
             <span class="panel-meta">Grounded in compacted chapters</span>
           </div>
 
-          <div class="chip-row">
-            <button class="chip qa-chip" type="button" disabled data-q="Compare ATTR versus AL cardiac amyloidosis diagnostic workup using the cited studies.">Compare ATTR vs AL workup</button>
-            <button class="chip qa-chip" type="button" disabled data-q="Summarize the key clinical trials and endpoints cited in this encyclopedia.">Summarize clinical trials</button>
-            <button class="chip qa-chip" type="button" disabled data-q="What new findings or recent updates were added in the latest research check?">What changed recently?</button>
-          </div>
+          <div id="qaChipsRow" class="chip-row"></div>
 
           <form id="askForm" class="ask-form" autocomplete="off">
             <input id="askInput" class="text-input" type="text" placeholder="Ask any question grounded in your encyclopedia..." aria-label="Ask expert question" disabled />
@@ -748,7 +960,7 @@
     </main>
 
     <footer class="foot-note">
-      Pure frontend starter. Open primary sources are read in your browser and compacted privately on your home RAMDeck Hub at $0/month.
+      Pure frontend starter. Open public sources run in your browser and compact privately on your RAMDeck Hub at $0/month. Query synced Vault chapters anytime from the RAMDeck mobile app or Dashboard over Tailscale &mdash; and share access with your team or family.
     </footer>
   </div>
 
@@ -757,6 +969,122 @@
       "use strict";
 
       const STORE_KEY = "ramdeck_living_encyclopedia_v1";
+      const CUSTOM_KEY = "ramdeck_living_encyclopedia_custom_sources_v1";
+
+      const DOMAIN_PRESETS = {
+        general: {
+          label: "Any Topic",
+          sources: ["openalex", "wiki", "crossref"],
+          sampleTopics: ["Solid-State Batteries", "Cardiac Amyloidosis", "Bauhaus Architecture", "Deep-Sea Hydrothermal Vents"],
+          tabs: {
+            foundations: "1. Foundations",
+            diagnostics: "2. Key Concepts",
+            trials: "3. Landmark Evidence",
+            latest: "4. Latest & Debates",
+          },
+          headings: {
+            foundations: "1. Foundations & Core Principles",
+            diagnostics: "2. Key Concepts & Methods",
+            trials: "3. Landmark Evidence & Examples",
+            latest: "4. Latest Findings & Open Debates",
+          },
+          prompts: {
+            foundations: "Write Chapter 1 (Foundations & Core Principles) in 4 tight bullet points using only these sources:",
+            diagnostics: "Write Chapter 2 (Key Concepts, Approaches & Methods) in 4 tight bullet points using only these sources:",
+            trials: "Write Chapter 3 (Landmark Studies, Works & Evidence) in 4 tight bullet points using only these sources:",
+            latest: "Write Chapter 4 (Current Debates & Open Questions) in 3 tight bullet points using only these sources:",
+          },
+          qa: [
+            { label: "Core concepts overview", q: "Summarize the foundational concepts and key methods using the cited sources." },
+            { label: "Compare key evidence", q: "Highlight the strongest landmark evidence or examples cited in this encyclopedia." },
+            { label: "What changed recently?", q: "What new findings or recent updates were added in the latest research check?" },
+          ],
+        },
+        engineering: {
+          label: "Engineering & Tech",
+          sources: ["openalex", "github", "wiki", "crossref"],
+          sampleTopics: ["Solid-State Batteries", "RISC-V Architecture", "Rust Async Runtime", "Photonic Computing"],
+          tabs: {
+            foundations: "1. Foundations",
+            diagnostics: "2. Architecture & Methods",
+            trials: "3. Benchmarks & Projects",
+            latest: "4. Latest & Debates",
+          },
+          headings: {
+            foundations: "1. Foundations & Engineering Principles",
+            diagnostics: "2. Architecture & Technical Methods",
+            trials: "3. Benchmarks & Open Projects",
+            latest: "4. Recent Advances & Trade-offs",
+          },
+          prompts: {
+            foundations: "Write Chapter 1 (Foundations & Engineering Principles) in 4 tight bullet points using only these sources:",
+            diagnostics: "Write Chapter 2 (Architecture, Materials & Technical Methods) in 4 tight bullet points using only these sources:",
+            trials: "Write Chapter 3 (Benchmarks, Prototypes & Open-Source Projects) in 4 tight bullet points using only these sources:",
+            latest: "Write Chapter 4 (Engineering Trade-offs & Open Challenges) in 3 tight bullet points using only these sources:",
+          },
+          qa: [
+            { label: "Compare architectures", q: "Compare the key architectures or technical approaches described in the cited sources." },
+            { label: "Top benchmarks & repos", q: "Summarize the major benchmarks, papers or open-source projects cited in this encyclopedia." },
+            { label: "What changed recently?", q: "What new releases or recent updates were added in the latest research check?" },
+          ],
+        },
+        medical: {
+          label: "Medicine & Bio",
+          sources: ["pubmed", "ctgov", "wiki"],
+          sampleTopics: ["Cardiac Amyloidosis", "CRISPR Base Editing", "GLP-1 Agonists", "CAR-T Therapy"],
+          tabs: {
+            foundations: "1. Foundations",
+            diagnostics: "2. Diagnostics",
+            trials: "3. Trials",
+            latest: "4. Latest & Debates",
+          },
+          headings: {
+            foundations: "1. Foundations & Pathophysiology",
+            diagnostics: "2. Diagnostics & Workup",
+            trials: "3. Trials & Therapies",
+            latest: "4. Latest Evidence & Open Debates",
+          },
+          prompts: {
+            foundations: "Write Chapter 1 (Foundations & Core Mechanisms) in 4 tight bullet points using only these sources:",
+            diagnostics: "Write Chapter 2 (Diagnostics, Subtypes & Workup) in 4 tight bullet points using only these sources:",
+            trials: "Write Chapter 3 (Clinical Trials & Treatments) in 4 tight bullet points using only these sources:",
+            latest: "Write Chapter 4 (Current Debates & Open Questions) in 3 tight bullet points using only these sources:",
+          },
+          qa: [
+            { label: "Diagnostic workup", q: "Summarize the diagnostic workup and key subtypes using the cited studies." },
+            { label: "Summarize clinical trials", q: "Summarize the key clinical trials and endpoints cited in this encyclopedia." },
+            { label: "What changed recently?", q: "What new findings or recent updates were added in the latest research check?" },
+          ],
+        },
+        art: {
+          label: "Art & Humanities",
+          sources: ["artic", "openlib", "wiki", "openalex"],
+          sampleTopics: ["Impressionist Painting", "Bauhaus Architecture", "Japanese Woodblock Prints", "Renaissance Perspective"],
+          tabs: {
+            foundations: "1. Foundations",
+            diagnostics: "2. Movements & Techniques",
+            trials: "3. Key Works & Artists",
+            latest: "4. Criticism & Legacy",
+          },
+          headings: {
+            foundations: "1. Foundations & Historical Context",
+            diagnostics: "2. Movements, Styles & Techniques",
+            trials: "3. Key Works, Books & Artists",
+            latest: "4. Criticism, Preservation & Legacy",
+          },
+          prompts: {
+            foundations: "Write Chapter 1 (Historical Origins & Context) in 4 tight bullet points using only these sources:",
+            diagnostics: "Write Chapter 2 (Movements, Styles & Techniques) in 4 tight bullet points using only these sources:",
+            trials: "Write Chapter 3 (Key Artworks, Artists & Reference Books) in 4 tight bullet points using only these sources:",
+            latest: "Write Chapter 4 (Critical Perspectives & Lasting Legacy) in 3 tight bullet points using only these sources:",
+          },
+          qa: [
+            { label: "Techniques & style", q: "Explain the defining techniques, style and historical influences cited in this encyclopedia." },
+            { label: "Key works & artists", q: "Highlight the notable artworks, books or creators cited in this encyclopedia." },
+            { label: "What changed recently?", q: "What new records or recent updates were added in the latest research check?" },
+          ],
+        },
+      };
 
       const el = {
         hubUrlInput: document.getElementById("hubUrlInput"),
@@ -770,13 +1098,19 @@
         swapBanner: document.getElementById("swapBanner"),
         swapBannerText: document.getElementById("swapBannerText"),
         builtModelMeta: document.getElementById("builtModelMeta"),
+        domainBtns: Array.from(document.querySelectorAll(".domain-btn")),
         topicInput: document.getElementById("topicInput"),
+        topicChipsRow: document.getElementById("topicChipsRow"),
         buildBtn: document.getElementById("buildBtn"),
         updateBtn: document.getElementById("updateBtn"),
         autoRefreshSelect: document.getElementById("autoRefreshSelect"),
         exportMdBtn: document.getElementById("exportMdBtn"),
         exportJsonBtn: document.getElementById("exportJsonBtn"),
         resetBtn: document.getElementById("resetBtn"),
+        srcOpenalex: document.getElementById("srcOpenalex"),
+        srcGithub: document.getElementById("srcGithub"),
+        srcOpenlib: document.getElementById("srcOpenlib"),
+        srcArtic: document.getElementById("srcArtic"),
         srcPubmed: document.getElementById("srcPubmed"),
         srcCtgov: document.getElementById("srcCtgov"),
         srcWiki: document.getElementById("srcWiki"),
@@ -790,14 +1124,34 @@
         sourceLedger: document.getElementById("sourceLedger"),
         lastUpdatedMeta: document.getElementById("lastUpdatedMeta"),
         readerBox: document.getElementById("readerBox"),
+        customSourcesPanel: document.getElementById("customSourcesPanel"),
+        customTabBtn: document.getElementById("customTabBtn"),
+        customNameInput: document.getElementById("customNameInput"),
+        customUrlInput: document.getElementById("customUrlInput"),
+        testCustomBtn: document.getElementById("testCustomBtn"),
+        saveCustomBtn: document.getElementById("saveCustomBtn"),
+        customTestResult: document.getElementById("customTestResult"),
+        customCountMeta: document.getElementById("customCountMeta"),
+        customSourcesList: document.getElementById("customSourcesList"),
+        customPresetChips: Array.from(document.querySelectorAll(".custom-preset-chip")),
+        qaChipsRow: document.getElementById("qaChipsRow"),
         askForm: document.getElementById("askForm"),
         askInput: document.getElementById("askInput"),
         askBtn: document.getElementById("askBtn"),
         qaFeed: document.getElementById("qaFeed"),
         qaEmpty: document.getElementById("qaEmpty"),
         tabBtns: Array.from(document.querySelectorAll(".tab-btn")),
-        topicChips: Array.from(document.querySelectorAll(".topic-chip")),
-        qaChips: Array.from(document.querySelectorAll(".qa-chip")),
+      };
+
+      const sourceCheckMap = {
+        openalex: el.srcOpenalex,
+        github: el.srcGithub,
+        openlib: el.srcOpenlib,
+        artic: el.srcArtic,
+        pubmed: el.srcPubmed,
+        ctgov: el.srcCtgov,
+        wiki: el.srcWiki,
+        crossref: el.srcCrossref,
       };
 
       const state = {
@@ -807,12 +1161,14 @@
         fullModelName: "",
         shortModelName: "",
         kbChunks: 0,
+        domain: "general",
         activeTab: "overview",
         busy: false,
         autoTimer: null,
         ttsAbort: null,
         currentAudio: null,
         book: null,
+        customSources: [],
       };
 
       function authHeaders() {
@@ -836,7 +1192,23 @@
           .replace(/"/g, "&quot;");
       }
 
+      function getActivePreset(domainKey) {
+        return DOMAIN_PRESETS[domainKey] || DOMAIN_PRESETS.general;
+      }
+
+      function safeHref(url) {
+        try {
+          const u = new URL(String(url || ""));
+          if (u.protocol === "https:" || u.protocol === "http:") return u.href;
+        } catch {}
+        return "#";
+      }
+
       function formatTextWithCitations(raw) {
+        const lookup = new Map();
+        const srcs = (state.book && Array.isArray(state.book.sources)) ? state.book.sources : [];
+        for (const src of srcs) lookup.set(String(src.citeId || "").toUpperCase(), src.url);
+
         let s = esc(String(raw || "").replace(/\*\*/g, "").trim());
         s = s.replace(/\[?PMID:\s*(\d{5,10})\]?/gi, (_, id) =>
           `<a class="cite-link" href="https://pubmed.ncbi.nlm.nih.gov/${id}/" target="_blank" rel="noopener">[PMID:${id}]</a>`
@@ -847,7 +1219,25 @@
         s = s.replace(/\[?DOI:\s*(10\.\d{4,9}\/[^\s\]\),;]+)\]?/gi, (_, doi) =>
           `<a class="cite-link" href="https://doi.org/${doi}" target="_blank" rel="noopener">[DOI]</a>`
         );
-          const lines = s.split(/\n+/).map((l) => l.trim()).filter((l) => l && !/^#{0,3}\s*chapter\s+\d+\b/i.test(l));
+        s = s.replace(/\[?OA:(W\d{5,14})\]?/gi, (_, wid) =>
+          `<a class="cite-link" href="https://openalex.org/${wid}" target="_blank" rel="noopener">[OA:${wid}]</a>`
+        );
+        s = s.replace(/\[?GH:([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\]?/gi, (_, repo) =>
+          `<a class="cite-link" href="https://github.com/${repo}" target="_blank" rel="noopener">[GH:${repo}]</a>`
+        );
+        s = s.replace(/\[?ART:(\d{1,10})\]?/gi, (_, aid) =>
+          `<a class="cite-link" href="https://www.artic.edu/artworks/${aid}" target="_blank" rel="noopener">[ART:${aid}]</a>`
+        );
+        s = s.replace(/\[?OL:(\/?works\/OL\d+[A-Z]|OL\d+[A-Z])\]?/gi, (_, key) => {
+          const clean = key.startsWith("/") ? key : (key.startsWith("works/") ? "/" + key : "/works/" + key);
+          return `<a class="cite-link" href="https://openlibrary.org${clean}" target="_blank" rel="noopener">[OL:${key.replace(/^\/?works\//, "")}]</a>`;
+        });
+        s = s.replace(/\[CS:([A-Za-z0-9_.:-]+)\]/gi, (m, cid) => {
+          const href = lookup.get(`CS:${cid}`.toUpperCase());
+          return href ? `<a class="cite-link" href="${esc(safeHref(href))}" target="_blank" rel="noopener">[CS:${cid}]</a>` : m;
+        });
+
+        const lines = s.split(/\n+/).map((l) => l.trim()).filter((l) => l && !/^#{0,3}\s*chapter\s+\d+\b/i.test(l));
         let html = "";
         let inUl = false;
         for (const line of lines) {
@@ -899,8 +1289,73 @@
       function loadBook() {
         try {
           const raw = localStorage.getItem(STORE_KEY);
-          if (raw) state.book = JSON.parse(raw);
+          if (raw) {
+            state.book = JSON.parse(raw);
+            if (state.book && state.book.domain && DOMAIN_PRESETS[state.book.domain]) {
+              state.domain = state.book.domain;
+            }
+          }
         } catch {}
+      }
+
+      function persistCustomSources() {
+        try {
+          localStorage.setItem(CUSTOM_KEY, JSON.stringify(state.customSources));
+        } catch {}
+      }
+
+      function loadCustomSources() {
+        try {
+          const raw = localStorage.getItem(CUSTOM_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          if (Array.isArray(parsed)) {
+            state.customSources = parsed.filter((s) => s && s.id && s.name && s.url);
+          }
+        } catch {
+          state.customSources = [];
+        }
+      }
+
+      function updateDomainUI(applyChecksAndTopic = false) {
+        const preset = getActivePreset(state.domain);
+        for (const btn of el.domainBtns) {
+          btn.setAttribute("aria-pressed", String(btn.dataset.domain === state.domain));
+        }
+        el.topicChipsRow.innerHTML = preset.sampleTopics.map((t) =>
+          `<button class="chip topic-chip" type="button" data-topic="${esc(t)}">${esc(t)}</button>`
+        ).join("");
+        el.topicChipsRow.querySelectorAll(".topic-chip").forEach((chip) => {
+          chip.disabled = state.busy;
+          chip.addEventListener("click", () => {
+            el.topicInput.value = chip.dataset.topic || "";
+          });
+        });
+
+        const tabPreset = getActivePreset((state.book && state.book.domain) || state.domain);
+        for (const btn of el.tabBtns) {
+          const key = btn.dataset.tab;
+          if (tabPreset.tabs[key]) btn.textContent = tabPreset.tabs[key];
+        }
+
+        const hasBook = Boolean(state.book && state.book.chapters);
+        const qaPreset = getActivePreset((state.book && state.book.domain) || state.domain);
+        el.qaChipsRow.innerHTML = qaPreset.qa.map((item) =>
+          `<button class="chip qa-chip" type="button" data-q="${esc(item.q)}">${esc(item.label)}</button>`
+        ).join("");
+        el.qaChipsRow.querySelectorAll(".qa-chip").forEach((chip) => {
+          chip.disabled = state.busy || !hasBook || !state.hubOnline;
+          chip.addEventListener("click", () => askExpert(chip.dataset.q || ""));
+        });
+
+        if (applyChecksAndTopic) {
+          const want = new Set(preset.sources);
+          for (const [k, box] of Object.entries(sourceCheckMap)) {
+            if (box) box.checked = want.has(k);
+          }
+          if (!state.book || !state.book.topic || Object.values(DOMAIN_PRESETS).some((p) => p.sampleTopics.includes(el.topicInput.value.trim()))) {
+            el.topicInput.value = preset.sampleTopics[0];
+          }
+        }
       }
 
       function syncSwapBanner() {
@@ -921,16 +1376,19 @@
       function syncControls() {
         const hasBook = Boolean(state.book && state.book.chapters);
         el.buildBtn.disabled = state.busy || !state.hubOnline;
-        el.buildBtn.title = state.hubOnline ? "Fetch primary sources and build a cited Living Encyclopedia" : "Connect to your RAMDeck Hub first";
+        el.buildBtn.title = state.hubOnline ? "Fetch open sources and build a cited Living Encyclopedia" : "Connect to your RAMDeck Hub first";
         el.updateBtn.disabled = state.busy || !state.hubOnline || !hasBook;
-        el.updateBtn.title = hasBook ? "Check PubMed and ClinicalTrials.gov for newer items" : "Build an encyclopedia first";
+        el.updateBtn.title = hasBook ? "Check enabled sources for newer items" : "Build an encyclopedia first";
         el.exportMdBtn.disabled = !hasBook;
         el.exportJsonBtn.disabled = !hasBook;
         el.resetBtn.disabled = state.busy || !hasBook;
         el.askInput.disabled = state.busy || !hasBook || !state.hubOnline;
         el.askBtn.disabled = state.busy || !hasBook || !state.hubOnline;
-        for (const c of el.topicChips) c.disabled = state.busy;
-        for (const q of el.qaChips) q.disabled = state.busy || !hasBook || !state.hubOnline;
+        for (const d of el.domainBtns) d.disabled = state.busy;
+        el.topicChipsRow.querySelectorAll(".topic-chip").forEach((c) => { c.disabled = state.busy; });
+        el.qaChipsRow.querySelectorAll(".qa-chip").forEach((q) => { q.disabled = state.busy || !hasBook || !state.hubOnline; });
+        el.customTabBtn.textContent = `Custom Sources (${state.customSources.length})`;
+        el.customCountMeta.textContent = `${state.customSources.length} saved`;
         el.sourceCountMeta.textContent = `Sources: ${hasBook ? state.book.sources.length : 0} verified`;
         el.ledgerMeta.textContent = `${hasBook ? state.book.sources.length : 0} citations`;
         el.builtModelMeta.textContent = hasBook ? `Built with ${state.book.builtWithModel}` : "Not built yet";
@@ -943,13 +1401,13 @@
       function renderLedger() {
         const sources = (state.book && Array.isArray(state.book.sources)) ? state.book.sources : [];
         if (!sources.length) {
-          el.sourceLedger.innerHTML = `<div class="reader-empty" style="padding:20px 10px;">Real peer-reviewed citations (<code>PMID</code>, <code>NCT</code>, <code>DOI</code>) appear here as RAMDeck reads and compacts them.</div>`;
+          el.sourceLedger.innerHTML = `<div class="reader-empty" style="padding:20px 10px;">Real citations from peer-reviewed papers, open repos, museum records and custom feeds appear here as RAMDeck reads and compacts them.</div>`;
           return;
         }
         el.sourceLedger.innerHTML = sources.map((s) => `
           <div class="src-item">
             <div class="src-item-top">
-              <a class="src-id" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.citeId)} · ${esc(s.kind)}</a>
+              <a class="src-id" href="${esc(safeHref(s.url))}" target="_blank" rel="noopener">${esc(s.citeId)} &middot; ${esc(s.kind)}</a>
               <span class="src-state ${s.isDelta ? "is-delta" : ""}">${s.isDelta ? "New Delta" : "Compacted"}</span>
             </div>
             <div class="src-title">${esc(s.title)}${s.year ? ` (${esc(s.year)})` : ""}</div>
@@ -957,26 +1415,80 @@
         `).join("");
       }
 
+      function renderCustomSourcesList() {
+        if (!state.customSources.length) {
+          el.customSourcesList.innerHTML = `<div class="reader-empty" style="padding:14px 10px;">No custom sources saved yet. Pick a preset above or paste any public HTTPS open API or CORS-enabled RSS/Atom feed.</div>`;
+          return;
+        }
+        el.customSourcesList.innerHTML = state.customSources.map((src) => {
+          let host = src.url;
+          try { host = new URL(src.url).hostname; } catch {}
+          const modeLabel = src.url.includes("{query}") ? "Searchable" : "Public Feed";
+          return `
+            <div class="saved-row" data-id="${esc(src.id)}">
+              <div class="saved-info">
+                <input type="checkbox" class="saved-enable" ${src.enabled !== false ? "checked" : ""} aria-label="Enable ${esc(src.name)}" />
+                <div class="saved-text">
+                  <span class="saved-name">${esc(src.name)}</span>
+                  <span class="saved-host">${esc(host)} &middot; ${modeLabel}</span>
+                </div>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-sm saved-test-btn">Test</button>
+                <button type="button" class="btn btn-sm btn-danger saved-remove-btn">Remove</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        el.customSourcesList.querySelectorAll(".saved-row").forEach((row) => {
+          const id = row.dataset.id;
+          const src = state.customSources.find((x) => x.id === id);
+          if (!src) return;
+          row.querySelector(".saved-enable").addEventListener("change", (ev) => {
+            src.enabled = ev.target.checked;
+            persistCustomSources();
+          });
+          row.querySelector(".saved-test-btn").addEventListener("click", () => {
+            el.customNameInput.value = src.name;
+            el.customUrlInput.value = src.url;
+            runCustomSourceTest(src.name, src.url);
+          });
+          row.querySelector(".saved-remove-btn").addEventListener("click", () => {
+            state.customSources = state.customSources.filter((x) => x.id !== id);
+            persistCustomSources();
+            renderCustomSourcesList();
+            syncControls();
+          });
+        });
+      }
+
       function renderReader() {
         for (const btn of el.tabBtns) {
           btn.setAttribute("aria-selected", String(btn.dataset.tab === state.activeTab));
         }
+        const showCustom = state.activeTab === "sources";
+        el.customSourcesPanel.hidden = !showCustom;
+        el.readerBox.hidden = showCustom;
+        if (showCustom) return;
+
         if (!state.book || !state.book.chapters) {
-          el.readerBox.innerHTML = `<div class="reader-empty"><strong>Models come and go. Your knowledge stays.</strong><br /><br />Click <strong>Build Living Expert</strong> to pull live primary sources, compact four cited chapters on your home Hub and save them permanently to your Knowledge Vault. Then swap models on your Hub and ask the same question &mdash; every citation stays intact.</div>`;
+          el.readerBox.innerHTML = `<div class="reader-empty"><strong>Models come and go. Your knowledge stays.</strong><br /><br />Pick any field &mdash; engineering, art, science, medicine or your own custom public feeds &mdash; and click <strong>Build Living Expert</strong>. Compacted chapters save straight into your Hub Knowledge Vault so you can ask anytime, anywhere from the <strong>RAMDeck mobile app</strong> or <strong>Dashboard over Tailscale</strong>, and share access with your team or family.</div>`;
           return;
         }
         const ch = state.book.chapters;
+        const preset = getActivePreset(state.book.domain || state.domain);
         if (state.activeTab === "overview") {
           el.readerBox.innerHTML =
             `<h3>${esc(state.book.topic)} &mdash; Living Overview</h3>` +
-            `<p><strong>${state.book.sources.length}</strong> primary sources verified across open APIs, compacted locally on your home Hub (originally built with <strong>${esc(state.book.builtWithModel)}</strong>, synced to your Knowledge Vault).</p>` +
+            `<p><strong>${state.book.sources.length}</strong> primary sources verified across open APIs (${esc(preset.label)}), compacted locally on your home Hub (originally built with <strong>${esc(state.book.builtWithModel)}</strong>, synced to your Knowledge Vault for mobile app, Dashboard and Tailscale team access).</p>` +
             formatTextWithCitations(ch.overview || ch.foundations);
           return;
         }
         if (state.activeTab === "delta") {
           const deltas = state.book.deltaLog || [];
           if (!deltas.length) {
-            el.readerBox.innerHTML = `<h3>Delta Update Log</h3><p>No updates checked yet. Click <strong>Check for New Research</strong> to scan for newly published studies and absorb only the delta.</p>`;
+            el.readerBox.innerHTML = `<h3>Delta Update Log</h3><p>No updates checked yet. Click <strong>Check for New Research</strong> to scan enabled sources for newly published items and absorb only the delta.</p>`;
             return;
           }
           el.readerBox.innerHTML = `<h3>Delta Update Log (${deltas.length} run${deltas.length === 1 ? "" : "s"})</h3>` +
@@ -985,13 +1497,7 @@
             ).join("");
           return;
         }
-        const titleMap = {
-          foundations: "1. Foundations & Pathophysiology",
-          diagnostics: "2. Diagnostics & Workup",
-          trials: "3. Trials & Therapies",
-          latest: "4. Latest Evidence & Open Debates",
-        };
-        el.readerBox.innerHTML = `<h3>${titleMap[state.activeTab] || "Chapter"}</h3>` + formatTextWithCitations(ch[state.activeTab] || "");
+        el.readerBox.innerHTML = `<h3>${esc(preset.headings[state.activeTab] || "Chapter")}</h3>` + formatTextWithCitations(ch[state.activeTab] || "");
       }
 
       function stopAudio() {
@@ -1093,14 +1599,173 @@
         syncControls();
       }
 
+      function validatePublicSourceUrl(rawUrl) {
+        const s = String(rawUrl || "").trim();
+        if (!s) return { ok: false, error: "Enter a public HTTPS URL first." };
+        const probe = s.replace(/\{query\}/g, "sample");
+        let u;
+        try {
+          u = new URL(probe);
+        } catch {
+          return { ok: false, error: "URL format is invalid. Start with https://." };
+        }
+        if (u.protocol !== "https:") {
+          return { ok: false, error: "Only public https:// URLs are allowed." };
+        }
+        const host = u.hostname.toLowerCase();
+        const tailSuffix = ".ts" + ".net";
+        if (host === "localhost" || host === "::1" || host === "[::1]" || host.endsWith(".local") || host.endsWith(tailSuffix)) {
+          return { ok: false, error: "Local, LAN and private network URLs are blocked." };
+        }
+        const ipm = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+        if (ipm) {
+          const a = Number(ipm[1]);
+          const b = Number(ipm[2]);
+          if (
+            a === 0 || a === 10 || a === 127 ||
+            (a === 169 && b === 254) ||
+            (a === 172 && b >= 16 && b <= 31) ||
+            (a === 192 && b === 168) ||
+            (a === 100 && b >= 64 && b <= 127)
+          ) {
+            return { ok: false, error: "Private IP addresses are blocked. Use a public open API URL." };
+          }
+        }
+        return { ok: true, searchable: s.includes("{query}"), normalized: s, host };
+      }
+
+      function timeoutFetch(url, timeoutMs = 10000) {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), timeoutMs);
+        return fetch(url, { signal: ctrl.signal, headers: { Accept: "application/json, application/xml, text/xml, text/plain, */*" } })
+          .finally(() => clearTimeout(t));
+      }
+
+      function rebuildInvertedAbstract(inv) {
+        if (!inv || typeof inv !== "object") return "";
+        const words = [];
+        for (const [word, positions] of Object.entries(inv)) {
+          if (Array.isArray(positions)) {
+            for (const pos of positions) {
+              if (Number.isInteger(pos) && pos >= 0 && pos < 160) words[pos] = word;
+            }
+          }
+        }
+        return words.filter(Boolean).slice(0, 95).join(" ");
+      }
+
+      async function fetchOpenAlex(topic, sortRecent = false, perPage = 4, excludeIds = new Set()) {
+        const sort = sortRecent ? "&sort=publication_date:desc" : "";
+        const url = `https://api.openalex.org/works?search=${encodeURIComponent(topic)}&per-page=${Math.min(12, perPage + excludeIds.size)}${sort}`;
+        const d = await (await timeoutFetch(url, 12000)).json();
+        const out = [];
+        for (const w of (d.results || [])) {
+          const rawId = String(w.id || "").split("/").pop() || "";
+          const doiRaw = w.doi ? String(w.doi).replace(/^https?:\/\/doi\.org\//i, "") : "";
+          const citeId = doiRaw ? `DOI:${doiRaw}` : `OA:${rawId}`;
+          if (!rawId || excludeIds.has(citeId) || excludeIds.has(`OA:${rawId}`)) continue;
+          const abs = rebuildInvertedAbstract(w.abstract_inverted_index);
+          const title = String(w.title || w.display_name || citeId).slice(0, 180);
+          out.push({
+            citeId,
+            kind: "OpenAlex",
+            title,
+            year: w.publication_year ? String(w.publication_year) : "",
+            journal: (((w.primary_location || {}).source || {}).display_name) || "OpenAlex",
+            summary: (abs || title).slice(0, 560),
+            url: doiRaw ? `https://doi.org/${doiRaw}` : (w.id || `https://openalex.org/${rawId}`),
+            isDelta: false,
+          });
+          if (out.length >= perPage) break;
+        }
+        return out;
+      }
+
+      async function fetchGitHub(topic, sortRecent = false, perPage = 4, excludeIds = new Set()) {
+        const sort = sortRecent ? "updated" : "stars";
+        const url = `https://api.github.com/search/repositories?q=${encodeURIComponent(topic)}&sort=${sort}&per_page=${Math.min(12, perPage + excludeIds.size)}`;
+        const d = await (await timeoutFetch(url, 12000)).json();
+        const out = [];
+        for (const r of (d.items || [])) {
+          const full = String(r.full_name || "");
+          const citeId = `GH:${full}`;
+          if (!full || excludeIds.has(citeId)) continue;
+          const stars = Number(r.stargazers_count || 0).toLocaleString();
+          const lang = r.language ? ` ${r.language}.` : "";
+          out.push({
+            citeId,
+            kind: "GitHub",
+            title: `${full} (${stars} stars)`,
+            year: String(r.updated_at || "").slice(0, 4),
+            journal: r.language || "Repository",
+            summary: `${stars} stars.${lang} ${String(r.description || "Open-source repository.").slice(0, 420)}`,
+            url: r.html_url || `https://github.com/${full}`,
+            isDelta: false,
+          });
+          if (out.length >= perPage) break;
+        }
+        return out;
+      }
+
+      async function fetchOpenLibrary(topic, limit = 4, excludeIds = new Set()) {
+        const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(topic)}&limit=${Math.min(12, limit + excludeIds.size)}`;
+        const d = await (await timeoutFetch(url, 12000)).json();
+        const out = [];
+        for (const doc of (d.docs || [])) {
+          const key = String(doc.key || "");
+          const shortKey = key.replace(/^\/?works\//, "");
+          const citeId = `OL:${shortKey}`;
+          if (!shortKey || excludeIds.has(citeId)) continue;
+          const authors = Array.isArray(doc.author_name) ? doc.author_name.slice(0, 3).join(", ") : "";
+          const subjects = Array.isArray(doc.subject) ? doc.subject.slice(0, 4).join(", ") : "";
+          out.push({
+            citeId,
+            kind: "OpenLibrary",
+            title: String(doc.title || citeId).slice(0, 180),
+            year: doc.first_publish_year ? String(doc.first_publish_year) : "",
+            journal: authors || "Book",
+            summary: `By ${authors || "Unknown author"}${doc.first_publish_year ? ` (${doc.first_publish_year})` : ""}. ${subjects}`.slice(0, 460),
+            url: `https://openlibrary.org${key.startsWith("/") ? key : "/works/" + shortKey}`,
+            isDelta: false,
+          });
+          if (out.length >= limit) break;
+        }
+        return out;
+      }
+
+      async function fetchArtInstitute(topic, limit = 4, excludeIds = new Set()) {
+        const url = `https://api.artic.edu/api/v1/artworks/search?q=${encodeURIComponent(topic)}&limit=${Math.min(12, limit + excludeIds.size)}&fields=id,title,artist_display,date_display,thumbnail`;
+        const d = await (await timeoutFetch(url, 12000)).json();
+        const out = [];
+        for (const art of (d.data || [])) {
+          const aid = String(art.id || "");
+          const citeId = `ART:${aid}`;
+          if (!aid || excludeIds.has(citeId)) continue;
+          const artist = String(art.artist_display || "Art Institute of Chicago").replace(/\s+/g, " ");
+          const alt = String((art.thumbnail && art.thumbnail.alt_text) || "");
+          out.push({
+            citeId,
+            kind: "ArtInstitute",
+            title: String(art.title || citeId).slice(0, 180),
+            year: String(art.date_display || "").slice(0, 20),
+            journal: "Art Institute",
+            summary: `${artist} (${art.date_display || "undated"}). ${alt}`.slice(0, 480),
+            url: `https://www.artic.edu/artworks/${aid}`,
+            isDelta: false,
+          });
+          if (out.length >= limit) break;
+        }
+        return out;
+      }
+
       async function fetchPubMed(topic, sortMode = "relevance", retmax = 6, excludeIds = new Set()) {
         const esUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=${encodeURIComponent(topic)}&retmode=json&sort=${encodeURIComponent(sortMode)}&retmax=${retmax + excludeIds.size}`;
-        const es = await (await fetch(esUrl)).json();
+        const es = await (await timeoutFetch(esUrl, 12000)).json();
         const allIds = ((es.esearchresult || {}).idlist || []).filter((id) => !excludeIds.has(`PMID:${id}`));
         const ids = allIds.slice(0, retmax);
         if (!ids.length) return [];
         const efUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=${ids.join(",")}&retmode=xml`;
-        const xmlText = await (await fetch(efUrl)).text();
+        const xmlText = await (await timeoutFetch(efUrl, 12000)).text();
         const doc = new DOMParser().parseFromString(xmlText, "text/xml");
         const out = [];
         for (const art of doc.querySelectorAll("PubmedArticle")) {
@@ -1129,7 +1794,7 @@
       async function fetchClinicalTrials(topic, pageSize = 4, sortByUpdate = false, excludeIds = new Set()) {
         const sortParam = sortByUpdate ? "&sort=LastUpdatePostDate:desc" : "";
         const url = `https://clinicaltrials.gov/api/v2/studies?query.term=${encodeURIComponent(topic)}&pageSize=${Math.min(20, pageSize + excludeIds.size)}${sortParam}`;
-        const d = await (await fetch(url)).json();
+        const d = await (await timeoutFetch(url, 12000)).json();
         const out = [];
         for (const st of (d.studies || [])) {
           const ps = st.protocolSection || {};
@@ -1157,11 +1822,11 @@
 
       async function fetchWikipedia(topic) {
         const sUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(topic)}&format=json&origin=*&srlimit=1`;
-        const sd = await (await fetch(sUrl)).json();
+        const sd = await (await timeoutFetch(sUrl, 12000)).json();
         const hit = ((sd.query || {}).search || [])[0];
         if (!hit || !hit.title) return [];
         const sumUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(hit.title.replace(/ /g, "_"))}`;
-        const sum = await (await fetch(sumUrl)).json();
+        const sum = await (await timeoutFetch(sumUrl, 12000)).json();
         if (!sum.extract) return [];
         return [{
           citeId: `WIKI:${hit.title.slice(0, 18)}`,
@@ -1177,7 +1842,7 @@
 
       async function fetchCrossRef(topic, rows = 4, excludeIds = new Set()) {
         const url = `https://api.crossref.org/works?query=${encodeURIComponent(topic)}&rows=${rows + excludeIds.size}`;
-        const d = await (await fetch(url)).json();
+        const d = await (await timeoutFetch(url, 12000)).json();
         const out = [];
         for (const it of ((d.message || {}).items || [])) {
           const doi = it.DOI || "";
@@ -1197,6 +1862,177 @@
           if (out.length >= rows) break;
         }
         return out;
+      }
+
+      function extractJsonItems(data) {
+        if (Array.isArray(data)) return data;
+        if (!data || typeof data !== "object") return [];
+        const listKeys = ["results", "hits", "items", "docs", "data", "articles", "entries"];
+        for (const k of listKeys) {
+          if (Array.isArray(data[k])) return data[k];
+        }
+        if (data.collection && Array.isArray(data.collection.items)) return data.collection.items;
+        if (data.message && Array.isArray(data.message.items)) return data.message.items;
+        return [];
+      }
+
+      function normalizeCustomJsonItem(raw, srcName, fallbackUrl, idx) {
+        if (!raw || typeof raw !== "object") return null;
+        const inner = (Array.isArray(raw.data) && raw.data[0] && typeof raw.data[0] === "object") ? raw.data[0] : raw;
+        const titleRaw = inner.title || inner.display_name || inner.name || inner.story_title || inner.headline || "";
+        const title = Array.isArray(titleRaw) ? String(titleRaw[0] || "") : String(titleRaw || "");
+        const url = String(inner.url || inner.html_url || inner.link || inner.story_url || (inner.nasa_id ? `https://images.nasa.gov/details/${inner.nasa_id}` : "") || fallbackUrl);
+        const sumRaw = inner.summary || inner.description || inner.abstract || inner.story_text || inner.comment_text || title;
+        const yearRaw = inner.published_at || inner.created_at || inner.date_created || inner.publication_year || inner.first_publish_year || "";
+        const year = String(yearRaw || "").slice(0, 4);
+        const slugTag = slugify(srcName).slice(0, 10) || "feed";
+        const itemKey = String(inner.objectID || inner.id || inner.nasa_id || `${idx}`).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 14) || String(idx);
+        const cleanTitle = title.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+        if (!cleanTitle) return null;
+        return {
+          citeId: `CS:${slugTag}-${itemKey}`,
+          kind: srcName.slice(0, 16),
+          title: cleanTitle.slice(0, 180),
+          year: /^\d{4}$/.test(year) ? year : "",
+          journal: srcName,
+          summary: String(sumRaw || cleanTitle).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 500),
+          url: safeHref(url),
+          isDelta: false,
+        };
+      }
+
+      async function fetchCustomSource(src, topic, limit = 4, excludeIds = new Set()) {
+        const check = validatePublicSourceUrl(src.url);
+        if (!check.ok) throw new Error(check.error);
+        const q = String(topic || "solar").trim() || "solar";
+        const resolvedUrl = check.searchable ? check.normalized.replace(/\{query\}/g, encodeURIComponent(q)) : check.normalized;
+        const resp = await timeoutFetch(resolvedUrl, 10000);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status} from ${check.host}.`);
+        const ctype = (resp.headers.get("content-type") || "").toLowerCase();
+        const text = await resp.text();
+        const trimmed = text.trim();
+        const slugTag = slugify(src.name).slice(0, 10) || "feed";
+        let format = "Plain Text";
+        let parsed = [];
+
+        if (ctype.includes("json") || trimmed.startsWith("{") || trimmed.startsWith("[")) {
+          format = "JSON";
+          let data;
+          try {
+            data = JSON.parse(text);
+          } catch {
+            throw new Error("Response looked like JSON but could not be parsed.");
+          }
+          const items = extractJsonItems(data);
+          for (let i = 0; i < items.length; i++) {
+            const norm = normalizeCustomJsonItem(items[i], src.name, resolvedUrl, i + 1);
+            if (norm) parsed.push(norm);
+          }
+        } else if (ctype.includes("xml") || ctype.includes("rss") || ctype.includes("atom") || /<(rss|feed|channel)\b/i.test(trimmed.slice(0, 400))) {
+          format = "RSS/Atom XML";
+          const xml = new DOMParser().parseFromString(text, "text/xml");
+          const nodes = Array.from(xml.querySelectorAll("item, entry"));
+          nodes.forEach((node, idx) => {
+            const title = (node.querySelector("title")?.textContent || "").replace(/\s+/g, " ").trim();
+            const linkEl = node.querySelector("link");
+            const link = ((linkEl && (linkEl.getAttribute("href") || linkEl.textContent)) || resolvedUrl).trim();
+            const desc = (node.querySelector("description, summary, content")?.textContent || title).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+            const dt = (node.querySelector("pubDate, updated, published")?.textContent || "").trim();
+            const yrMatch = dt.match(/\b(19|20)\d{2}\b/);
+            if (title) {
+              parsed.push({
+                citeId: `CS:${slugTag}-${idx + 1}`,
+                kind: src.name.slice(0, 16),
+                title: title.slice(0, 180),
+                year: yrMatch ? yrMatch[0] : "",
+                journal: src.name,
+                summary: desc.slice(0, 500),
+                url: safeHref(link),
+                isDelta: false,
+              });
+            }
+          });
+        } else {
+          const clean = text.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+          if (clean.length > 40) {
+            parsed.push({
+              citeId: `CS:${slugTag}-1`,
+              kind: src.name.slice(0, 16),
+              title: `${src.name} — public snippet`,
+              year: "",
+              journal: check.host,
+              summary: clean.slice(0, 520),
+              url: safeHref(resolvedUrl),
+              isDelta: false,
+            });
+          }
+        }
+
+        if (!check.searchable && topic && parsed.length > 1) {
+          const tokens = q.toLowerCase().split(/\s+/).filter((t) => t.length >= 3);
+          if (tokens.length) {
+            const matched = parsed.filter((item) => {
+              const hay = `${item.title} ${item.summary}`.toLowerCase();
+              return tokens.some((t) => hay.includes(t));
+            });
+            if (matched.length) parsed = matched;
+          }
+        }
+
+        const filtered = parsed.filter((item) => !excludeIds.has(item.citeId)).slice(0, limit);
+        return {
+          ok: filtered.length > 0 || parsed.length > 0,
+          searchable: check.searchable,
+          format,
+          totalFound: parsed.length,
+          items: filtered,
+          host: check.host,
+        };
+      }
+
+      async function runCustomSourceTest(rawName, rawUrl) {
+        const name = String(rawName || "").trim() || "Custom Source";
+        const url = String(rawUrl || "").trim();
+        const check = validatePublicSourceUrl(url);
+        el.customTestResult.hidden = false;
+        el.customTestResult.className = "test-result";
+        if (!check.ok) {
+          el.customTestResult.classList.add("is-err");
+          el.customTestResult.innerHTML = `<div class="test-result-head">Invalid URL</div><div class="test-meta">${esc(check.error)}</div>`;
+          return;
+        }
+        el.testCustomBtn.disabled = true;
+        el.customTestResult.innerHTML = `<div class="test-result-head">Testing ${esc(check.host)}...</div><div class="test-meta">Checking live browser access and extracting sample items.</div>`;
+        try {
+          const q = (el.topicInput.value || "").trim() || "solar";
+          const res = await fetchCustomSource({ name, url }, q, 4, new Set());
+          if (!res.totalFound) {
+            el.customTestResult.classList.add("is-warn");
+            el.customTestResult.innerHTML =
+              `<div class="test-result-head">Reachable, but 0 items matched "${esc(q)}"</div>` +
+              `<div class="test-meta">Format: ${esc(res.format)} &middot; Try a broader topic or double-check the API endpoint.</div>`;
+            return;
+          }
+          const first = res.items[0];
+          const statusTitle = res.searchable
+            ? "Usable &amp; Searchable"
+            : "Usable (Public Feed &mdash; Keyword Filtered)";
+          el.customTestResult.classList.add("is-ok");
+          el.customTestResult.innerHTML =
+            `<div class="test-result-head">${statusTitle}</div>` +
+            `<div class="test-meta">Format: <strong>${esc(res.format)}</strong> &middot; Found <strong>${res.totalFound}</strong> item${res.totalFound === 1 ? "" : "s"} for "${esc(q)}"</div>` +
+            (first ? `<div class="test-meta">Preview: <a class="cite-link" href="${esc(safeHref(first.url))}" target="_blank" rel="noopener">${esc(first.title)}</a></div>` : "");
+        } catch (err) {
+          el.customTestResult.classList.add("is-err");
+          const msg = err && err.name === "AbortError"
+            ? "Request timed out after 10s."
+            : "Blocked by CORS / Auth — pick an official public open API or CORS-enabled RSS feed.";
+          el.customTestResult.innerHTML =
+            `<div class="test-result-head">Source Test Failed</div>` +
+            `<div class="test-meta">${esc(err && err.message && !/failed to fetch/i.test(err.message) ? err.message : msg)}</div>`;
+        } finally {
+          el.testCustomBtn.disabled = false;
+        }
       }
 
       async function hubChat(sysPrompt, userPrompt, maxTokens = 240, temperature = 0.25) {
@@ -1254,88 +2090,93 @@
         if (!topic) { el.topicInput.focus(); return; }
         if (!state.hubOnline) { setNotice("Connect to your RAMDeck Hub first."); return; }
 
+        const preset = getActivePreset(state.domain);
         state.busy = true;
         setNotice("");
         el.activityLog.innerHTML = "";
-        setProgress(12, "Stage 1/4: Fetching primary sources...");
-        addLog(`Starting Living Encyclopedia build for "${topic}"...`);
+        setProgress(10, "Stage 1/4: Fetching open primary sources...");
+        addLog(`Starting Living Encyclopedia build for "${topic}" (${preset.label})...`);
         syncControls();
 
         try {
           const gathered = [];
-          if (el.srcPubmed.checked) {
+          const runStream = async (enabled, label, fn) => {
+            if (!enabled) return;
             try {
-              const pm = await fetchPubMed(topic, "relevance", 6);
-              gathered.push(...pm);
-              addLog(`PubMed: fetched ${pm.length} peer-reviewed studies`, "ok");
-            } catch { addLog("PubMed fetch skipped (network error)", "err"); }
+              const items = await fn();
+              gathered.push(...items);
+              if (items.length) addLog(`${label}: fetched ${items.length} record${items.length === 1 ? "" : "s"}`, "ok");
+            } catch {
+              addLog(`${label} skipped (network/CORS)`, "err");
+            }
+          };
+
+          await runStream(el.srcOpenalex.checked, "OpenAlex", () => fetchOpenAlex(topic, false, 4));
+          await runStream(el.srcGithub.checked, "GitHub", () => fetchGitHub(topic, false, 4));
+          await runStream(el.srcOpenlib.checked, "Open Library", () => fetchOpenLibrary(topic, 4));
+          await runStream(el.srcArtic.checked, "Art Institute", () => fetchArtInstitute(topic, 4));
+          await runStream(el.srcPubmed.checked, "PubMed", () => fetchPubMed(topic, "relevance", 6));
+          await runStream(el.srcCtgov.checked, "ClinicalTrials.gov", () => fetchClinicalTrials(topic, 4, false));
+          await runStream(el.srcWiki.checked, "Wikipedia", () => fetchWikipedia(topic));
+          await runStream(el.srcCrossref.checked, "CrossRef", () => fetchCrossRef(topic, 4));
+
+          for (const cs of state.customSources) {
+            if (cs.enabled === false) continue;
+            await runStream(true, cs.name, async () => {
+              const r = await fetchCustomSource(cs, topic, 3, new Set());
+              return r.items;
+            });
           }
-          if (el.srcCtgov.checked) {
-            try {
-              const ct = await fetchClinicalTrials(topic, 4, false);
-              gathered.push(...ct);
-              addLog(`ClinicalTrials.gov: fetched ${ct.length} trials`, "ok");
-            } catch { addLog("ClinicalTrials.gov fetch skipped", "err"); }
-          }
-          if (el.srcWiki.checked) {
-            try {
-              const wk = await fetchWikipedia(topic);
-              gathered.push(...wk);
-              if (wk.length) addLog(`Wikipedia: loaded lead summary`, "ok");
-            } catch { addLog("Wikipedia fetch skipped", "err"); }
-          }
-          if (el.srcCrossref.checked || gathered.length < 3) {
-            try {
-              const cr = await fetchCrossRef(topic, 4);
-              gathered.push(...cr);
-              addLog(`CrossRef: fetched ${cr.length} scholarly works`, "ok");
-            } catch { addLog("CrossRef fetch skipped", "err"); }
+
+          if (gathered.length < 3 && !el.srcOpenalex.checked) {
+            await runStream(true, "OpenAlex fallback", () => fetchOpenAlex(topic, false, 4));
           }
           if (!gathered.length) throw new Error("No open sources returned results for this topic.");
 
-          setProgress(38, "Stage 2/4: Extracting verified evidence...");
-          addLog(`Verified ${gathered.length} unique primary sources with citations.`, "ok");
+          setProgress(38, "Stage 2/4: Extracting verified citations...");
+          addLog(`Verified ${gathered.length} primary sources across selected streams.`, "ok");
 
-          const sysBase = "You are a concise scientific encyclopedia editor running offline. Cite exact bracketed IDs like [PMID:12345] or [NCT012345] from the provided sources only. Never invent citations. Start directly with bullet points — no chapter heading. No markdown bold or asterisks.";
-          const pmAndWiki = gathered.filter((s) => s.kind === "PubMed" || s.kind === "Wikipedia" || s.kind === "CrossRef");
-          const trialsOnly = gathered.filter((s) => s.citeId.startsWith("NCT"));
+          const sysBase = "You are a concise encyclopedia editor running offline. Cite exact bracketed IDs from the provided sources only (like [PMID:123], [NCT0123], [OA:W123], [GH:owner/repo], [ART:123], [OL:...], [DOI:...] or [CS:...]). Never invent citations. Start directly with bullet points — no chapter heading. No markdown bold or asterisks.";
+          const trialsOrProjects = gathered.filter((s) => s.citeId.startsWith("NCT") || s.citeId.startsWith("GH:") || s.citeId.startsWith("ART:") || s.citeId.startsWith("OL:"));
+          const primaryDocs = gathered.filter((s) => !s.citeId.startsWith("NCT"));
 
-          setProgress(54, "Stage 3/4: Compacting chapters (Foundations & Diagnostics)...");
+          setProgress(52, `Stage 3/4: Compacting ${preset.tabs.foundations}...`);
           const foundations = await hubChat(
             sysBase,
-            `Topic: ${topic}\nWrite Chapter 1 (Foundations & Core Mechanisms) in 4 tight bullet points using only these sources:\n${compactDigest(pmAndWiki.length ? pmAndWiki : gathered, 2100)}`,
+            `Topic: ${topic}\n${preset.prompts.foundations}\n${compactDigest(primaryDocs.length ? primaryDocs : gathered, 2100)}`,
             220
           );
-          addLog("Compacted Chapter 1: Foundations", "ok");
+          addLog(`Compacted ${preset.tabs.foundations}`, "ok");
 
-          setProgress(66, "Stage 3/4: Compacting Chapter 2 (Diagnostics)...");
+          setProgress(64, `Stage 3/4: Compacting ${preset.tabs.diagnostics}...`);
           const diagnostics = await hubChat(
             sysBase,
-            `Topic: ${topic}\nWrite Chapter 2 (Diagnostics, Subtypes & Workup) in 4 tight bullet points using only these sources:\n${compactDigest(pmAndWiki.length ? pmAndWiki : gathered, 2100)}`,
+            `Topic: ${topic}\n${preset.prompts.diagnostics}\n${compactDigest(primaryDocs.length ? primaryDocs : gathered, 2100)}`,
             220
           );
-          addLog("Compacted Chapter 2: Diagnostics", "ok");
+          addLog(`Compacted ${preset.tabs.diagnostics}`, "ok");
 
-          setProgress(76, "Stage 3/4: Compacting Chapter 3 (Trials & Therapies)...");
+          setProgress(75, `Stage 3/4: Compacting ${preset.tabs.trials}...`);
           const trials = await hubChat(
             sysBase,
-            `Topic: ${topic}\nWrite Chapter 3 (Clinical Trials & Treatments) in 4 tight bullet points using only these sources:\n${compactDigest(trialsOnly.length ? trialsOnly : gathered, 2100)}`,
+            `Topic: ${topic}\n${preset.prompts.trials}\n${compactDigest(trialsOrProjects.length ? trialsOrProjects : gathered, 2100)}`,
             220
           );
-          addLog("Compacted Chapter 3: Trials & Therapies", "ok");
+          addLog(`Compacted ${preset.tabs.trials}`, "ok");
 
-          setProgress(86, "Stage 3/4: Compacting Chapter 4 (Latest & Debates)...");
+          setProgress(86, `Stage 3/4: Compacting ${preset.tabs.latest}...`);
           const latest = await hubChat(
             sysBase,
-            `Topic: ${topic}\nWrite Chapter 4 (Current Debates & Open Questions) in 3 tight bullet points using only these sources:\n${compactDigest(gathered, 2100)}`,
+            `Topic: ${topic}\n${preset.prompts.latest}\n${compactDigest(gathered, 2100)}`,
             180
           );
-          addLog("Compacted Chapter 4: Latest & Debates", "ok");
+          addLog(`Compacted ${preset.tabs.latest}`, "ok");
 
           const overview = `Living reference compiled from ${gathered.length} open primary sources and stored in your home Knowledge Vault.\n\n${foundations.split(/\n+/).slice(0, 2).join("\n")}`;
 
           state.book = {
             topic,
+            domain: state.domain,
             slug: slugify(topic),
             builtAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
@@ -1346,6 +2187,7 @@
             qaTurns: [],
           };
           persistBook();
+          updateDomainUI(false);
           renderLedger();
           state.activeTab = "foundations";
           renderReader();
@@ -1353,17 +2195,17 @@
 
           setProgress(93, "Stage 4/4: Saving permanently to Hub Knowledge Vault...");
           const chPairs = [
-            ["foundations", "Chapter 1: Foundations", foundations],
-            ["diagnostics", "Chapter 2: Diagnostics", diagnostics],
-            ["trials", "Chapter 3: Trials & Therapies", trials],
-            ["latest", "Chapter 4: Latest & Debates", latest],
+            ["foundations", preset.headings.foundations, foundations],
+            ["diagnostics", preset.headings.diagnostics, diagnostics],
+            ["trials", preset.headings.trials, trials],
+            ["latest", preset.headings.latest, latest],
           ];
           let savedCount = 0;
           for (const [k, t, body] of chPairs) {
             const ok = await saveVaultNote(
               `living-enc-${state.book.slug}-${k}`,
               `Living Encyclopedia (${topic}) — ${t}`,
-              `Topic: ${topic}\nBuilt with: ${state.book.builtWithModel}\nSources: ${gathered.map((x) => x.citeId).join(", ")}\n\n${body}`
+              `Topic: ${topic}\nField: ${preset.label}\nBuilt with: ${state.book.builtWithModel}\nSources: ${gathered.map((x) => x.citeId).join(", ")}\n\n${body}`
             );
             if (ok) savedCount += 1;
           }
@@ -1386,33 +2228,33 @@
         state.busy = true;
         setNotice("");
         setProgress(20, "Delta check: Scanning newest publications...");
-        addLog(`Checking open APIs for updates beyond ${state.book.sources.length} ingested sources...`);
+        addLog(`Checking enabled sources for updates beyond ${state.book.sources.length} ingested items...`);
         syncControls();
 
         try {
           const seen = new Set(state.book.sources.map((s) => s.citeId));
           const newItems = [];
-          if (el.srcPubmed.checked) {
-            try {
-              const pm = await fetchPubMed(state.book.topic, "pub+date", 3, seen);
-              newItems.push(...pm);
-            } catch {}
-          }
-          if (el.srcCtgov.checked) {
-            try {
-              const ct = await fetchClinicalTrials(state.book.topic, 2, true, seen);
-              newItems.push(...ct);
-            } catch {}
-          }
-          if (!newItems.length && el.srcCrossref.checked) {
-            try {
-              const cr = await fetchCrossRef(state.book.topic, 2, seen);
-              newItems.push(...cr);
-            } catch {}
+          const tryDelta = async (enabled, fn) => {
+            if (!enabled) return;
+            try { newItems.push(...(await fn())); } catch {}
+          };
+
+          await tryDelta(el.srcOpenalex.checked, () => fetchOpenAlex(state.book.topic, true, 2, seen));
+          await tryDelta(el.srcGithub.checked, () => fetchGitHub(state.book.topic, true, 2, seen));
+          await tryDelta(el.srcPubmed.checked, () => fetchPubMed(state.book.topic, "pub+date", 3, seen));
+          await tryDelta(el.srcCtgov.checked, () => fetchClinicalTrials(state.book.topic, 2, true, seen));
+          if (!newItems.length) await tryDelta(el.srcCrossref.checked, () => fetchCrossRef(state.book.topic, 2, seen));
+
+          for (const cs of state.customSources) {
+            if (cs.enabled === false) continue;
+            await tryDelta(true, async () => {
+              const r = await fetchCustomSource(cs, state.book.topic, 2, seen);
+              return r.items;
+            });
           }
 
           if (!newItems.length) {
-            addLog("Up to date — zero unseen studies found.", "ok");
+            addLog("Up to date — zero unseen items found.", "ok");
             setProgress(100, "Up to date (0 new sources)");
             return;
           }
@@ -1421,7 +2263,7 @@
           setProgress(60, `Found ${newItems.length} new source(s) — compacting delta...`);
           addLog(`Discovered ${newItems.length} new citation(s): ${newItems.map((x) => x.citeId).join(", ")}`, "new");
 
-          const sys = "You are updating a living scientific encyclopedia. Summarize ONLY the newly arrived studies in 2-3 tight bullets citing exact bracketed [PMID:...] or [NCT...] IDs. No markdown asterisks.";
+          const sys = "You are updating a living encyclopedia. Summarize ONLY the newly arrived items in 2-3 tight bullets citing exact bracketed IDs provided. No markdown asterisks.";
           const deltaSummary = await hubChat(
             sys,
             `Topic: ${state.book.topic}\nNew sources:\n${compactDigest(newItems, 1800)}`,
@@ -1472,8 +2314,8 @@
         const deltaTxt = (state.book.deltaLog || []).slice(-2).map((d) => d.summary).join("\n");
         const compactCtx = [
           `Foundations:\n${String(ch.foundations || "").slice(0, 650)}`,
-          `Diagnostics:\n${String(ch.diagnostics || "").slice(0, 650)}`,
-          `Trials:\n${String(ch.trials || "").slice(0, 650)}`,
+          `Core:\n${String(ch.diagnostics || "").slice(0, 650)}`,
+          `Evidence:\n${String(ch.trials || "").slice(0, 650)}`,
           deltaTxt ? `Recent Updates:\n${deltaTxt.slice(0, 450)}` : "",
         ].filter(Boolean).join("\n\n");
 
@@ -1481,7 +2323,7 @@
         const t0 = performance.now();
         try {
           const ans = await hubChat(
-            "You are answering strictly from the user's compacted RAMDeck Living Encyclopedia. Give a crisp, accurate answer in 2 to 4 short sentences and preserve exact [PMID:...] or [NCT...] citations from the notes. Never use markdown bold or invent citations.",
+            "You are answering strictly from the user's compacted RAMDeck Living Encyclopedia. Give a crisp, accurate answer in 2 to 4 short sentences and preserve exact bracketed citations from the notes. Never use markdown bold or invent citations.",
             `Topic: ${state.book.topic}\n\nEncyclopedia Notes:\n${compactCtx}\n\nQuestion: ${q}`,
             220,
             0.2
@@ -1519,14 +2361,15 @@
       function exportMarkdown() {
         if (!state.book) return;
         const b = state.book;
+        const preset = getActivePreset(b.domain || state.domain);
         const md = [
           `# ${b.topic} — RAMDeck Living Encyclopedia`,
-          `Built: ${b.builtAt} | Built with: ${b.builtWithModel} | Sources: ${b.sources.length}`,
+          `Field: ${preset.label} | Built: ${b.builtAt} | Built with: ${b.builtWithModel} | Sources: ${b.sources.length}`,
           "",
-          "## 1. Foundations", b.chapters.foundations, "",
-          "## 2. Diagnostics", b.chapters.diagnostics, "",
-          "## 3. Trials & Therapies", b.chapters.trials, "",
-          "## 4. Latest & Debates", b.chapters.latest, "",
+          `## ${preset.headings.foundations}`, b.chapters.foundations, "",
+          `## ${preset.headings.diagnostics}`, b.chapters.diagnostics, "",
+          `## ${preset.headings.trials}`, b.chapters.trials, "",
+          `## ${preset.headings.latest}`, b.chapters.latest, "",
           "## Verified Sources",
           ...b.sources.map((s) => `- [${s.citeId}] ${s.title} (${s.url})`),
         ].join("\n");
@@ -1559,21 +2402,73 @@
         stopAudio();
         state.book = null;
         persistBook();
+        updateDomainUI(false);
         renderLedger();
         renderReader();
         renderQaFeed();
         setProgress(0, "Ready — pick a topic to build from scratch");
         syncControls();
       });
-      for (const c of el.topicChips) {
-        c.addEventListener("click", () => { el.topicInput.value = c.dataset.topic || ""; });
+
+      for (const d of el.domainBtns) {
+        d.addEventListener("click", () => {
+          state.domain = d.dataset.domain || "general";
+          updateDomainUI(true);
+          renderReader();
+        });
       }
+
       for (const t of el.tabBtns) {
-        t.addEventListener("click", () => { state.activeTab = t.dataset.tab; renderReader(); });
+        t.addEventListener("click", () => {
+          state.activeTab = t.dataset.tab;
+          renderReader();
+        });
       }
-      for (const q of el.qaChips) {
-        q.addEventListener("click", () => askExpert(q.dataset.q || ""));
+
+      for (const p of el.customPresetChips) {
+        p.addEventListener("click", () => {
+          el.customNameInput.value = p.dataset.name || "";
+          el.customUrlInput.value = p.dataset.url || "";
+          el.customTestResult.hidden = true;
+        });
       }
+
+      el.testCustomBtn.addEventListener("click", () => {
+        runCustomSourceTest(el.customNameInput.value, el.customUrlInput.value);
+      });
+
+      el.saveCustomBtn.addEventListener("click", () => {
+        const name = (el.customNameInput.value || "").trim();
+        const url = (el.customUrlInput.value || "").trim();
+        if (!name) { el.customNameInput.focus(); return; }
+        const check = validatePublicSourceUrl(url);
+        if (!check.ok) {
+          el.customTestResult.hidden = false;
+          el.customTestResult.className = "test-result is-err";
+          el.customTestResult.innerHTML = `<div class="test-result-head">Could not save source</div><div class="test-meta">${esc(check.error)}</div>`;
+          return;
+        }
+        const existing = state.customSources.find((x) => x.url === check.normalized);
+        if (existing) {
+          existing.name = name;
+          existing.enabled = true;
+        } else {
+          state.customSources.push({
+            id: `cs-${Date.now()}`,
+            name,
+            url: check.normalized,
+            enabled: true,
+          });
+        }
+        persistCustomSources();
+        renderCustomSourcesList();
+        syncControls();
+        el.customTestResult.hidden = false;
+        el.customTestResult.className = "test-result is-ok";
+        el.customTestResult.innerHTML = `<div class="test-result-head">Saved "${esc(name)}"</div><div class="test-meta">Included automatically in future builds and delta checks.</div>`;
+        addLog(`Saved custom public source: ${name}`, "ok");
+      });
+
       el.askForm.addEventListener("submit", (e) => {
         e.preventDefault();
         const q = (el.askInput.value || "").trim();
@@ -1582,8 +2477,11 @@
         askExpert(q);
       });
 
+      loadCustomSources();
       loadBook();
       if (state.book && state.book.topic) el.topicInput.value = state.book.topic;
+      updateDomainUI(!state.book);
+      renderCustomSourcesList();
       renderLedger();
       renderReader();
       renderQaFeed();
