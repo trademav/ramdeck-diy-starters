@@ -1,6 +1,6 @@
 # Ring Camera Local Snapshot Bridge (for Private Home Watch)
 
-Connect your existing **wired Ring cameras** directly to [Private Home Watch](../README.md) so your **RAMDeck** Hub can apply plain-English detection rules, name delivery carriers, combine Ring and local RTSP cameras in one dashboard, and answer questions like *"Did a USPS, UPS, FedEx, or Amazon truck come today?"* from your Knowledge Vault.
+Connect your existing **wired Ring cameras** directly to [Private Home Watch](../README.md) so your **RAMDeck** Hub can apply plain-English detection rules, name delivery carriers, combine Ring and local RTSP cameras in one dashboard, run **Real-Time** or **Batch When Idle** GPU-saving modes, inspect saved alerts with **Ask AI** follow-up questions and answer queries like *"Did a USPS, UPS, FedEx, or Amazon truck come today?"* from your Knowledge Vault.
 
 ## Honest Scope & Privacy Notes
 - **Ring cloud origin:** Ring hardware does not expose a local LAN RTSP stream. Snapshots still originate from Ring's cloud via your own Ring account login before **RAMDeck** analyzes them privately on your home hardware and stores alerts in your local Knowledge Vault. For 100% offline, zero-cloud monitoring, use native RTSP/ONVIF cameras in the parent `diy-private-watch` starter.
@@ -47,7 +47,8 @@ Open Private Home Watch (`http://127.0.0.1:8768` or `/vision/watch/` on your RAM
 - **Camera Name:** for example `Ring Garage` or `Ring Front`
 - **Source Type:** `HTTP Snapshot`
 - **Source URL:** `http://127.0.0.1:8769/snapshot/<camera_id>.jpg`
-- **Check Interval:** `10` seconds (recommended for wired Ring cams; `30` seconds for temporarily offline cams)
+- **Check Interval:** `5` seconds (recommended for wired Ring cams — pause temporarily offline cameras so they do not log repeated errors)
+- **AI Analysis Mode:** Choose **`Batch When Idle`** for Ring and secondary yard cameras (caches motion frames on disk at zero immediate GPU usage, collapses 20-second bursts to the peak-motion frame and drains automatically every 15 minutes when your Hub is idle — click **Analyze Now** or **Run Batch Now** anytime for immediate review). Keep priority NVR cameras like `Front Door` and `Driveway` on **`Real-Time`**.
 - **Auto-save to Knowledge Vault:** Enabled (so RAMDeck Chat and Voice can search past alerts)
 - **Sample plain-English rules (paste one per line):**
   ```text
@@ -60,12 +61,18 @@ Open Private Home Watch (`http://127.0.0.1:8768` or `/vision/watch/` on your RAM
 
 Adding the carrier names inside your rules prompts the vision model to identify the delivery carrier rather than logging only *"a vehicle"*.
 
+### Follow-Up Inspection & Per-Rule Cooldown
+- **Ask AI about any saved alert:** Open any alert photo or recorded clip in **Event Timeline** and use **Ask AI about this alert** to ask follow-up questions (for example clothing colors, headwear, carried items, vehicle details or readable logos) and optionally click **Save Answer to KB** so Chat remembers what you found.
+- **Per-rule cooldown:** Cooldowns are tracked per rule on each camera rather than blocking the whole camera. A vehicle pulling into view will not suppress a separate person alert stepping out seconds later.
+
 ## Optional Environment Variables
 | Variable | Default | Purpose |
 |---|---|---|
 | `RING_BRIDGE_HOST` | `127.0.0.1` | Bind interface (keep on `127.0.0.1` when Watch runs on the same machine) |
 | `RING_BRIDGE_PORT` | `8769` | Local HTTP port for `/health`, `/cameras`, and `/snapshot/<id>.jpg` |
-| `RING_BRIDGE_CACHE_MS` | `8000` | In-memory per-camera snapshot cache TTL in milliseconds |
+| `RING_BRIDGE_CACHE_MS` | `4000` | In-memory per-camera snapshot cache TTL in milliseconds |
+| `RING_BRIDGE_SNAP_TIMEOUT_MS` | `9000` | Hard timeout per Ring snapshot so one slow camera cannot stall other cameras |
+| `RING_BRIDGE_STALE_FALLBACK_MS` | `30000` | Serves a recent cached frame on non-forced polls if Ring briefly times out |
 | `RING_BRIDGE_TOKEN_PATH` | `./token.json` | Custom path for the Ring refresh token file |
 
 ## Optional 24/7 Background Service Breadcrumbs
