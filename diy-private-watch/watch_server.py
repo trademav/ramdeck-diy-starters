@@ -3094,6 +3094,7 @@ WEB_HTML = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RAMDeck Private Watch</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23080d16'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%2310b981'/%3E%3C/svg%3E">
 <style>
 :root {
   color-scheme: dark;
@@ -3279,6 +3280,18 @@ label.check-inline input { width: auto; }
 }
 .cam-media { position: relative; cursor: pointer; background: #050910; aspect-ratio: 16 / 9; }
 .cam-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cam-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 16px;
+  font-size: 13px;
+  color: var(--muted);
+  background: #070c16;
+}
 .cam-title-row {
   display: flex;
   justify-content: space-between;
@@ -3699,7 +3712,7 @@ label.check-inline input { width: auto; }
           <h2>Vision AI Model</h2>
           <div class="sub-muted">Live camera viewing always works. A vision model powers smart rule alerts, Ask Your Cameras, and summaries.</div>
         </div>
-        <a class="btn-link mini" href="/dashboard/" target="_blank" rel="noopener noreferrer">Open Hub Dashboard ↗</a>
+        <a id="openHubDashLink" class="btn-link mini" href="/dashboard/" target="_blank" rel="noopener noreferrer">Open Hub Dashboard ↗</a>
       </div>
       <div id="activeModelSummary" style="font-size:13.5px;margin-bottom:8px;">Checking model...</div>
       <table class="cap-table">
@@ -3970,8 +3983,8 @@ label.check-inline input { width: auto; }
       <h3 id="evModalTitle">Event Clip</h3>
       <button id="evModalCloseBtn" class="mini" type="button">Close</button>
     </div>
-    <video id="evModalVideo" controls autoplay muted playsinline style="width:100%;aspect-ratio:16/9;min-height:180px;max-height:62vh;object-fit:contain;border-radius:10px;background:#000;display:none;"></video>
-    <img id="evModalImg" style="width:100%;max-height:62vh;object-fit:contain;border-radius:10px;background:#000;display:none;" alt="Event snapshot">
+    <video id="evModalVideo" controls autoplay muted playsinline style="width:100%;aspect-ratio:16/9;min-height:160px;max-height:42vh;object-fit:contain;border-radius:10px;background:#000;display:none;"></video>
+    <img id="evModalImg" style="width:100%;max-height:42vh;object-fit:contain;border-radius:10px;background:#000;display:none;" alt="Event snapshot">
     <div id="evModalRules" class="event-alert" style="margin-top:10px;display:none;"></div>
     <div id="evModalSummary" class="answer-text" style="margin-top:8px;"></div>
     <div id="evModalNote" class="sub-muted" style="margin-top:6px;"></div>
@@ -3990,9 +4003,9 @@ label.check-inline input { width: auto; }
         <button type="button" class="chip-btn ev-ask-chip" data-q="What are they carrying or holding, and is there a package?">What are they carrying?</button>
         <button type="button" class="chip-btn ev-ask-chip" data-q="Describe any vehicle color, type, and readable logos or text.">Vehicle &amp; logos</button>
       </div>
-      <div class="row" style="gap:8px;">
-        <input id="evModalAskInput" type="text" placeholder="Ask a follow-up question about this photo or clip..." style="flex:1;min-width:200px;">
-        <button id="evModalAskBtn" class="mini primary" type="button">Ask AI</button>
+      <div class="row" style="gap:8px;align-items:center;">
+        <input id="evModalAskInput" type="text" placeholder="Ask a follow-up question about this photo or clip..." style="flex:1;min-width:200px;height:36px;">
+        <button id="evModalAskBtn" class="mini primary" type="button" style="height:36px;padding:0 16px;">Ask AI</button>
       </div>
       <div id="evModalAskFeedback" class="note" style="margin-top:6px;"></div>
       <div id="evModalAskBox" class="answer-box" style="margin-top:8px;">
@@ -4106,6 +4119,7 @@ label.check-inline input { width: auto; }
   const batchIntervalSelect = document.getElementById("batchIntervalSelect");
   const storageFeedback = document.getElementById("storageFeedback");
   const activeModelSummary = document.getElementById("activeModelSummary");
+  const openHubDashLink = document.getElementById("openHubDashLink");
   const recommendedModelsList = document.getElementById("recommendedModelsList");
   const modelFeedback = document.getElementById("modelFeedback");
 
@@ -4322,12 +4336,16 @@ label.check-inline input { width: auto; }
     try {
       const data = await (await fetch(apiBase + "api/health", { cache: "no-store" })).json();
       healthState = data;
+      if (data.dashboard_url && openHubDashLink && window.location.pathname.indexOf("/vision/watch") !== 0) {
+        openHubDashLink.href = data.dashboard_url;
+      }
       if (data.hub_vlm_ok) {
         const mLabel = data.model_id || "Vision Model";
+        const shortLabel = String(mLabel).replace(/\\.gguf$/i, "").replace(/-\\d{5}-of-\\d{5}$/i, "");
         statusLabel.className = "status-label ok";
-        statusText.textContent = "Vision AI Ready · " + mLabel;
+        statusText.textContent = "Vision AI Ready · " + shortLabel;
         statusLabel.title = "Active vision model: " + mLabel;
-        askModelHint.textContent = "Model: " + mLabel;
+        askModelHint.textContent = "Model: " + shortLabel;
         aiBanner.classList.remove("show");
         activeModelSummary.textContent = "Active model: " + mLabel + " (ready for live rules, Ask Your Cameras, and briefings).";
       } else {
@@ -4397,10 +4415,26 @@ label.check-inline input { width: auto; }
 
       const media = document.createElement("div");
       media.className = "cam-media";
-      const img = document.createElement("img");
-      img.alt = c.name + " live feed";
-      img.src = apiBase + "api/cameras/" + c.id + "/snapshot?t=" + stamp;
-      media.appendChild(img);
+      let img = null;
+      if (!c.enabled) {
+        const ph = document.createElement("div");
+        ph.className = "cam-placeholder";
+        ph.textContent = "Camera paused — click Edit Rules to resume.";
+        media.appendChild(ph);
+      } else {
+        img = document.createElement("img");
+        img.alt = c.name + " live feed";
+        img.dataset.camId = c.id;
+        img.onerror = () => {
+          const ph = document.createElement("div");
+          ph.className = "cam-placeholder";
+          ph.textContent = "Camera offline or unreachable — click Refresh to retry.";
+          media.innerHTML = "";
+          media.appendChild(ph);
+        };
+        img.src = apiBase + "api/cameras/" + c.id + "/snapshot?t=" + stamp;
+        media.appendChild(img);
+      }
 
       media.addEventListener("click", () => openLightbox(c));
 
@@ -4448,7 +4482,11 @@ label.check-inline input { width: auto; }
         checkBtn.textContent = "...";
         try {
           const res = await (await fetch(apiBase + "api/cameras/" + c.id + "/check", { method: "POST" })).json();
-          img.src = apiBase + "api/cameras/" + c.id + "/snapshot?t=" + Date.now();
+          if (img && img.isConnected) {
+            img.src = apiBase + "api/cameras/" + c.id + "/snapshot?t=" + Date.now();
+          } else {
+            renderLiveGrid();
+          }
           setNote(liveFeedback, res.ai_paused ? c.name + ": snapshot saved (AI rules paused)." : (res.ok ? c.name + ": " + ((res.event && res.event.summary) || "Checked.") : (res.error || "Check failed.")), !res.ok);
           refreshEvents();
         } finally {
@@ -5145,10 +5183,7 @@ label.check-inline input { width: auto; }
   });
 
   refreshAllLiveBtn.addEventListener("click", () => {
-    const stamp = Date.now();
-    liveGrid.querySelectorAll("img").forEach((img, i) => {
-      if (cams[i]) img.src = apiBase + "api/cameras/" + cams[i].id + "/snapshot?t=" + stamp;
-    });
+    renderLiveGrid();
   });
   autoRefreshToggle.addEventListener("change", () => {
     if (autoRefreshTimer) { window.clearInterval(autoRefreshTimer); autoRefreshTimer = null; }
@@ -5742,17 +5777,23 @@ def make_handler(engine: WatchEngine):
             if path in {"/", "/index.html"}:
                 self._send_html(200, WEB_HTML)
                 return
+            if path == "/favicon.ico":
+                self.send_response(204)
+                self.end_headers()
+                return
             if path == "/api/health":
                 auth_header = str(self.headers.get("Authorization") or "")
                 vlm_ok, model_id, ai_reason = probe_vlm_endpoint(engine.hub_url, engine.control_hub_url)
                 kb_ok = probe_kb_available(engine.control_hub_url, auth_header=auth_header)
                 recs = probe_vision_recommendations(engine.control_hub_url, auth_header=auth_header)
+                dash_url = f"{engine.control_hub_url.rstrip('/')}/dashboard/" if engine.control_hub_url else "/dashboard/"
                 self._send_json(200, {
                     "ok": True,
                     "service": "ramdeck_private_watch",
                     "hub_vlm_ok": vlm_ok,
                     "ai_reason": ai_reason,
                     "model_id": model_id,
+                    "dashboard_url": dash_url,
                     "recommended_vision_models": recs,
                     "storage": engine.store.storage_stats(),
                     "ffmpeg_ok": bool(shutil.which("ffmpeg") and shutil.which("ffprobe")),
