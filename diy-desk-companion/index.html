@@ -229,7 +229,7 @@
 
     .eyes-stage {
       width: 100%;
-      height: 112px;
+      height: 122px;
       border-radius: 16px;
       background: #020617;
       border: 1px solid rgba(56, 189, 248, 0.28);
@@ -280,6 +280,9 @@
       overflow: hidden;
       background: #020617;
       border: 1px solid rgba(56, 189, 248, 0.34);
+    }
+    .cam-frame.is-wide {
+      aspect-ratio: 16 / 9;
     }
 
     .cam-frame img,
@@ -634,9 +637,9 @@
     </header>
 
     <main class="workspace">
-      <section class="panel" aria-label="Companion eyes and camera">
+      <section class="panel" aria-label="Companion presence and camera">
         <div class="panel-head">
-          <span class="panel-title">Eyes &amp; Pan Head</span>
+          <span id="panelPresenceTitle" class="panel-title">Companion Presence</span>
           <span id="modelMeta" class="panel-meta">Checking model...</span>
         </div>
 
@@ -645,23 +648,23 @@
             <div class="eye"></div>
             <div class="eye"></div>
           </div>
-          <div id="eyesCaption" class="eyes-caption">Ready on desk</div>
+          <div id="eyesCaption" class="eyes-caption">Here on your desk</div>
         </div>
 
-        <div class="cam-frame">
+        <div id="camFrame" class="cam-frame is-wide">
           <img id="camFeed" alt="Desk companion camera view" />
           <video id="webcamVideo" autoplay playsinline muted hidden></video>
           <div class="cam-hud">
-            <span id="panHud" class="hud-tag">Pan 90°</span>
-            <span id="deskHud" class="hud-tag">Wheels Locked</span>
+            <span id="panHud" class="hud-tag" hidden>Pan 90°</span>
+            <span id="deskHud" class="hud-tag">Sample Desk View</span>
           </div>
         </div>
 
         <div class="btn-row">
-          <button id="panLeftBtn" class="btn btn-sm" type="button">Look Left</button>
-          <button id="panCenterBtn" class="btn btn-sm" type="button">Center</button>
-          <button id="panRightBtn" class="btn btn-sm" type="button">Look Right</button>
-          <button id="scanTrackBtn" class="btn btn-primary btn-sm" type="button">Scan &amp; Track</button>
+          <button id="panLeftBtn" class="btn btn-sm" type="button" hidden>Look Left</button>
+          <button id="panCenterBtn" class="btn btn-sm" type="button" hidden>Center</button>
+          <button id="panRightBtn" class="btn btn-sm" type="button" hidden>Look Right</button>
+          <button id="scanTrackBtn" class="btn btn-primary btn-sm" type="button" hidden>Scan &amp; Track</button>
           <button id="webcamBtn" class="btn btn-sm" type="button">Use Webcam</button>
         </div>
 
@@ -669,13 +672,13 @@
 
         <div>
           <div class="panel-head" style="margin-bottom:8px;">
-            <span class="panel-title">Desk Actions</span>
+            <span class="panel-title">Companion Actions</span>
           </div>
           <div class="quick-grid">
-            <button class="quick-btn" type="button" data-prompt="Greet me warmly based on who is speaking and briefly mention what you see in front of you.">Look &amp; Greet Me</button>
-            <button class="quick-btn" type="button" data-prompt="What is the main object directly in front of you? Answer briefly.">What Am I Holding?</button>
-            <button class="quick-btn" type="button" data-prompt="Describe what is actually in front of you right now in two short sentences.">Check My Desk</button>
-            <button class="quick-btn" type="button" data-prompt="What is the most recent relevant note saved in my Knowledge Vault?">Recall Last Note</button>
+            <button class="quick-btn" type="button" data-prompt="Greet me warmly like a personal desk companion who knows me, and ask what I want to focus on today.">Morning Check-In</button>
+            <button class="quick-btn" type="button" data-prompt="I prefer quiet deep-work blocks before 10 AM and this weekend I am building a cedar bookshelf. Acknowledge warmly and keep this in mind.">Remember My Project</button>
+            <button class="quick-btn" type="button" data-prompt="Based on what you remember about me in my Knowledge Vault, what weekend project am I building and when do I prefer quiet focus time?">Pick Up Where We Left Off</button>
+            <button class="quick-btn" type="button" data-prompt="Look briefly at my desk view and give me one warm, practical encouragement for my work session.">Glance at My Desk</button>
           </div>
         </div>
       </section>
@@ -750,6 +753,8 @@
         speakerMeta: document.getElementById("speakerMeta"),
         vaultMeta: document.getElementById("vaultMeta"),
         modelMeta: document.getElementById("modelMeta"),
+        panelPresenceTitle: document.getElementById("panelPresenceTitle"),
+        camFrame: document.getElementById("camFrame"),
         eyesStage: document.getElementById("eyesStage"),
         eyesRow: document.getElementById("eyesRow"),
         eyesCaption: document.getElementById("eyesCaption"),
@@ -801,6 +806,8 @@
         webcamActive: false,
         webcamStream: null,
         lastSpeaker: "",
+        lastMood: "",
+        lastCaption: "Here on your desk",
         busy: false,
         recording: false,
         currentAudio: null,
@@ -862,11 +869,25 @@
 
       function syncUi() {
         const ready = state.hubOnline && state.visionSupported;
+        const isElegoo = state.driverName === "elegoo" && !state.webcamActive;
+        el.panelPresenceTitle.textContent = isElegoo ? "Eyes & Pan Head" : "Companion Presence";
+        el.camFrame.classList.toggle("is-wide", !isElegoo);
+        el.panHud.hidden = !isElegoo;
+        el.panLeftBtn.hidden = !isElegoo;
+        el.panCenterBtn.hidden = !isElegoo;
+        el.panRightBtn.hidden = !isElegoo;
+        el.scanTrackBtn.hidden = !isElegoo;
         el.panHud.textContent = `Pan ${state.panDeg}°`;
-        el.deskHud.textContent = state.sonarCm !== null ? `${Math.round(state.sonarCm)} cm · Wheels Locked` : "Wheels Locked";
+        if (state.webcamActive) {
+          el.deskHud.textContent = "Live Webcam";
+        } else if (isElegoo) {
+          el.deskHud.textContent = state.sonarCm !== null ? `${Math.round(state.sonarCm)} cm · Wheels Locked` : "Wheels Locked";
+        } else {
+          el.deskHud.textContent = "Sample Desk View";
+        }
         setEyesMood(
-          state.recording ? "listening" : (state.busy ? "thinking" : (state.lastSpeaker ? "happy" : "")),
-          state.recording ? "Listening..." : (state.busy ? "Thinking..." : (state.lastSpeaker ? `Recognized ${state.lastSpeaker}` : "Ready on desk"))
+          state.recording ? "listening" : (state.busy ? "thinking" : (state.lastMood || (state.lastSpeaker ? "happy" : ""))),
+          state.recording ? "Listening..." : (state.busy ? "Thinking..." : (state.lastSpeaker ? `Good to see you, ${state.lastSpeaker}` : state.lastCaption))
         );
 
         el.voiceIdToggleBtn.setAttribute("aria-pressed", String(state.useVoiceId));
@@ -1203,6 +1224,9 @@
           });
           if (!r.ok) throw new Error();
           btn.textContent = "Saved";
+          state.lastMood = "happy";
+          state.lastCaption = "Remembered in Vault";
+          syncUi();
           refreshStatus(false);
         } catch {
           btn.disabled = false;
@@ -1287,22 +1311,27 @@
         }
         stopAudio();
         setNotice("");
-        const wantsMemory = /\b(note|notes|vault|remember|recall|last time|saved|earlier|yesterday)\b/i.test(question);
-        const attachImage = state.visionSupported && !wantsMemory;
+        const isRecallQuery = /\b(vault|recall|last note|last time|where we left off|what .* remember|saved|earlier|yesterday|what weekend project)\b/i.test(question);
+        const wantsVision = /\b(desk|look|see|holding|in front of you|workspace|glance|visible)\b/i.test(question);
+        const attachImage = state.visionSupported && wantsVision && !isRecallQuery;
         const frameUrl = attachImage ? await captureCurrentFrameDataUrl() : "";
-        const useKbNow = state.useVault && (!frameUrl || wantsMemory);
+        const useKbNow = state.useVault && isRecallQuery;
         const speakerNote = speakerName ? ` The recognized speaker is ${speakerName}.` : "";
         const sysPrompt = useKbNow
-          ? `You are RAMDeck Desk Companion.${speakerNote} Answer in 1 to 2 brief spoken sentences using Knowledge Vault context. No markdown.`
-          : `You are RAMDeck Desk Companion, a warm, concise desktop AI running privately on the user's home network.${speakerNote} ` +
-            "Reply in 1 to 2 crisp spoken sentences describing only what is clearly visible in the camera frame. " +
-            "Avoid markdown, bullet points, asterisks or URLs.";
+          ? `You are RAMDeck Desk Companion, a warm personal AI buddy.${speakerNote} Answer in 1 to 2 brief, friendly spoken sentences using Knowledge Vault context. No markdown.`
+          : frameUrl
+            ? `You are RAMDeck Desk Companion, a warm personal AI buddy sitting beside the user's monitor.${speakerNote} ` +
+              "Reply in 1 to 2 crisp, encouraging spoken sentences grounded in what is visible in the desk view. No markdown, bullets or URLs."
+            : `You are RAMDeck Desk Companion, a warm personal AI buddy sitting beside the user's monitor.${speakerNote} ` +
+              "Reply in 1 to 2 brief, warm, human spoken sentences as a companion who remembers their routines and projects. No markdown, bullets or URLs.";
         const priorHistory = useKbNow ? [] : state.history.slice(-4);
         const userContent = frameUrl
           ? [{ type: "text", text: question }, { type: "image_url", image_url: { url: frameUrl } }]
           : question;
 
         state.busy = true;
+        state.lastMood = "";
+        state.lastCaption = "Thinking...";
         el.meterLabel.textContent = "Thinking on your home Hub...";
         syncUi();
         const t0 = performance.now();
@@ -1343,6 +1372,8 @@
           state.turns.push(turn);
           renderTurn(turn);
           el.meterLabel.textContent = `Answered in ${(elapsedMs / 1000).toFixed(1)}s`;
+          state.lastMood = "happy";
+          state.lastCaption = isRecallQuery ? "Picked up from Vault" : (frameUrl ? "Right here with you" : "Got it — happy to help");
           state.busy = false;
           syncUi();
           if (state.speakReplies) await speakTurn(turn);
@@ -1405,6 +1436,8 @@
         state.turns = [];
         state.history = [];
         state.lastSpeaker = "";
+        state.lastMood = "";
+        state.lastCaption = "Here on your desk";
         el.feed.querySelectorAll(".turn-card").forEach((c) => c.remove());
         el.feedEmpty.hidden = false;
         syncUi();

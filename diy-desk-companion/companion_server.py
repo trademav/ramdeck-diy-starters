@@ -80,9 +80,10 @@ class BaseDeskDriver:
 class SimDeskDriver(BaseDeskDriver):
     driver_name = "sim"
 
-    def __init__(self) -> None:
+    def __init__(self, sample_image: str = "") -> None:
         self._pan_deg = 90
         self._lock = threading.Lock()
+        self._sample_image = Path(sample_image).expanduser() if sample_image else None
 
     def _sonar_for_angle(self, deg: int) -> float:
         if deg >= 120:
@@ -150,6 +151,9 @@ class SimDeskDriver(BaseDeskDriver):
         return buf.getvalue()
 
     def get_frame(self) -> tuple[bytes | None, str]:
+        if self._sample_image and self._sample_image.is_file():
+            ctype = mimetypes.guess_type(self._sample_image.name)[0] or "image/jpeg"
+            return self._sample_image.read_bytes(), ctype
         with self._lock:
             deg = self._pan_deg
         try:
@@ -658,12 +662,12 @@ def make_handler(app_state: CompanionState):
     return CompanionHandler
 
 
-def build_driver(name: str, elegoo_host: str) -> BaseDeskDriver:
+def build_driver(name: str, elegoo_host: str, sample_image: str = "") -> BaseDeskDriver:
     if name == "elegoo":
         return ElegooDeskDriver(host=elegoo_host)
     if name == "webcam":
         return WebcamDeskDriver()
-    return SimDeskDriver()
+    return SimDeskDriver(sample_image=sample_image)
 
 
 def main() -> int:
@@ -672,11 +676,12 @@ def main() -> int:
     ap.add_argument("--port", type=int, default=8776)
     ap.add_argument("--driver", choices=["sim", "webcam", "elegoo"], default="sim")
     ap.add_argument("--elegoo-host", default="ramdeck-rover.local")
+    ap.add_argument("--sample-image", default="", help="Optional local JPEG/PNG displayed in sim Desk Mode")
     ap.add_argument("--hub", default="http://ramdeck.local:8420")
     ap.add_argument("--api-key", default="")
     args = ap.parse_args()
 
-    driver = build_driver(args.driver, args.elegoo_host)
+    driver = build_driver(args.driver, args.elegoo_host, sample_image=args.sample_image)
     driver.start()
     app_state = CompanionState(driver=driver, hub_url=args.hub, api_key=args.api_key)
     srv = ThreadingHTTPServer((args.host, args.port), make_handler(app_state))
