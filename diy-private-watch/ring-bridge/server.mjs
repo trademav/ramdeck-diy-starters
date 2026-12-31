@@ -11,6 +11,8 @@ const TOKEN_PATH = process.env.RING_BRIDGE_TOKEN_PATH
 const HOST = process.env.RING_BRIDGE_HOST || '127.0.0.1';
 const PORT = Number(process.env.RING_BRIDGE_PORT || 8769);
 const CACHE_TTL_MS = Number(process.env.RING_BRIDGE_CACHE_MS || 8000);
+const SNAP_TIMEOUT_MS = Number(process.env.RING_BRIDGE_SNAP_TIMEOUT_MS || 9000);
+const STALE_FALLBACK_MS = Number(process.env.RING_BRIDGE_STALE_FALLBACK_MS || 30000);
 
 let ringApi = null;
 let lastTokenRaw = '';
@@ -51,16 +53,34 @@ async function fetchFreshSnapshot(camId, cam, force = false) {
     return inFlightSnaps.get(camId);
   }
   const p = (async () => {
-    const buf = await cam.getSnapshot();
-    if (!buf || !buf.length) {
-      throw new Error('Ring returned an empty snapshot.');
+    let timer = null;
+    const timeoutPromise = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        const err = new Error(`Ring snapshot timed out after ${SNAP_TIMEOUT_MS}ms`);
+        err.code = 'SNAPSHOT_TIMEOUT';
+        reject(err);
+      }, SNAP_TIMEOUT_MS);
+    });
+    try {
+      const buf = await Promise.race([cam.getSnapshot(), timeoutPromise]);
+      if (!buf || !buf.length) {
+        throw new Error('Ring returned an empty snapshot.');
+      }
+      snapshotCache.set(camId, { buf, ts: Date.now() });
+      return buf;
+    } finally {
+      if (timer) clearTimeout(timer);
     }
-    snapshotCache.set(camId, { buf, ts: Date.now() });
-    return buf;
   })();
   inFlightSnaps.set(camId, p);
   try {
     return await p;
+  } catch (err) {
+    if (!force && cached && Date.now() - cached.ts < STALE_FALLBACK_MS) {
+      console.warn(`[ring-bridge] Serving recent cached snapshot for ${cam.name} after error: ${err?.message || err}`);
+      return cached.buf;
+    }
+    throw err;
   } finally {
     inFlightSnaps.delete(camId);
   }
@@ -213,8 +233,9 @@ const server = http.createServer(async (req, res) => {
       });
       res.end(jpeg);
     } catch (err) {
+      const status = err?.code === 'SNAPSHOT_TIMEOUT' ? 504 : 502;
       console.warn(`[ring-bridge] Snapshot error for ${cam.name}:`, err?.message || err);
-      sendJson(res, 502, { ok: false, error: String(err?.message || err) });
+      sendJson(res, status, { ok: false, error: String(err?.message || err) });
     }
     return;
   }

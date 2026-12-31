@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import concurrent.futures
 from datetime import datetime, timezone
 from email import policy
 from email.parser import BytesParser
@@ -18,6 +19,7 @@ import json
 import math
 import os
 from pathlib import Path
+import queue
 import re
 import shutil
 import socket
@@ -511,6 +513,7 @@ def evaluate_frame_rules(
     sys_prompt = (
         "You are RAMDeck Private Watch running on private home hardware. "
         "Inspect the camera frame strictly against the user's watch rules. "
+        "When describing a vehicle, include its color and body type (for example blue sedan, white SUV, dark pickup, USPS mail truck, or UPS/FedEx/Amazon van) whenever clearly visible. "
         "Respond with JSON only using keys: matched_rules (array of exact matching rule strings), "
         "severity ('alert' if any rule matched else 'info'), and summary (one short plain-English sentence)."
     )
@@ -1647,6 +1650,7 @@ class WatchStore:
         summary: str,
         latency_ms: int,
         thumb_bytes: bytes | None = None,
+        created_at: str | None = None,
     ) -> dict[str, Any]:
         ev_id = uuid.uuid4().hex[:12]
         thumb_file = ""
@@ -1657,7 +1661,7 @@ class WatchStore:
                 (self.thumbs_dir / thumb_file).write_bytes(norm_thumb)
             except Exception:
                 thumb_file = ""
-        created_at = _utc_now_iso()
+        event_ts = str(created_at or "").strip() or _utc_now_iso()
         with self._lock, self._connect() as conn:
             conn.execute(
                 """
@@ -1667,7 +1671,7 @@ class WatchStore:
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
                 """,
                 (
-                    ev_id, camera_id, camera_name, created_at, float(motion_score),
+                    ev_id, camera_id, camera_name, event_ts, float(motion_score),
                     json.dumps(matched_rules), severity, summary, int(latency_ms), thumb_file,
                 ),
             )
@@ -1882,10 +1886,15 @@ class WatchEngine:
         self._clip_cursors: dict[str, int] = {}
         self._last_alert_ts: dict[str, float] = {}
         self._recording_cams: set[str] = set()
+        self._capture_in_flight: set[str] = set()
+        self._vlm_queue: queue.Queue[dict[str, Any]] = queue.Queue(maxsize=24)
+        self._queued_by_cam: dict[str, int] = {}
         self._ring_manager = RtspRingManager(store.ring_dir)
         self._state_lock = threading.Lock()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+        self._vlm_thread: threading.Thread | None = None
+        self._capture_pool = concurrent.futures.ThreadPoolExecutor(max_workers=6, thread_name_prefix="watch-cap")
 
     def get_live_snapshot(self, cam_id: str, max_age_sec: float = 2.0) -> bytes:
         cam = self.store.get_camera(cam_id)
@@ -1958,6 +1967,223 @@ class WatchEngine:
 
         threading.Thread(target=_worker, daemon=True).start()
 
+    def _capture_and_enqueue(self, cam_id: str) -> None:
+        try:
+            cam = self.store.get_camera(cam_id)
+            if not cam or not cam.get("enabled"):
+                return
+            with self._state_lock:
+                cursor = self._clip_cursors.get(cam_id, 0)
+                prev_bytes = self._prev_frames.get(cam_id)
+            audio_db_holder: list[float | None] = [None]
+            audio_thread: threading.Thread | None = None
+            if cam.get("audio_alerts_enabled") and cam["source_type"] in {"rtsp", "webcam"}:
+                src_type_for_audio = cam["source_type"]
+                src_url_for_audio = cam["source_url"]
+                audio_dur = min(4.5, max(2.0, float(cam.get("interval_sec") or DEFAULT_INTERVAL_SEC) - 0.5))
+
+                def _sample_audio() -> None:
+                    try:
+                        audio_db_holder[0] = sample_rtsp_audio_db(src_type_for_audio, src_url_for_audio, duration_sec=audio_dur)
+                    except Exception:
+                        audio_db_holder[0] = None
+
+                audio_thread = threading.Thread(target=_sample_audio, daemon=True)
+                audio_thread.start()
+
+            try:
+                frame_bytes, next_cursor = grab_frame_from_source(cam["source_type"], cam["source_url"], clip_cursor=cursor)
+            except Exception as exc:
+                if audio_thread is not None:
+                    audio_thread.join(timeout=8.5)
+                self.store.record_camera_status(cam_id, 0.0, last_error=str(exc), last_audio_db=audio_db_holder[0])
+                return
+
+            captured_at = _utc_now_iso()
+            captured_ts = time.time()
+            if audio_thread is not None:
+                audio_thread.join(timeout=8.5)
+            audio_db: float | None = audio_db_holder[0]
+
+            motion = compute_motion_score(prev_bytes, frame_bytes)
+            with self._state_lock:
+                self._prev_frames[cam_id] = frame_bytes
+                self._snapshot_cache[cam_id] = (time.monotonic(), frame_bytes)
+                self._clip_cursors[cam_id] = next_cursor
+
+            audio_threshold = float(cam.get("audio_threshold_db", DEFAULT_AUDIO_THRESHOLD_DB))
+            audio_triggered = audio_db is not None and audio_db >= audio_threshold
+
+            if motion < float(cam["motion_threshold"]) and not audio_triggered:
+                self.store.record_camera_status(cam_id, motion, last_error="", last_audio_db=audio_db)
+                return
+
+            job = {
+                "cam_id": cam_id,
+                "frame_bytes": frame_bytes,
+                "motion": motion,
+                "audio_db": audio_db,
+                "audio_triggered": audio_triggered,
+                "captured_at": captured_at,
+                "captured_ts": captured_ts,
+            }
+            with self._state_lock:
+                pending = self._queued_by_cam.get(cam_id, 0)
+                if pending >= 2:
+                    self.store.record_camera_status(cam_id, motion, last_error="", last_audio_db=audio_db)
+                    return
+                try:
+                    self._vlm_queue.put_nowait(job)
+                    self._queued_by_cam[cam_id] = pending + 1
+                except queue.Full:
+                    self.store.record_camera_status(cam_id, motion, last_error="", last_audio_db=audio_db)
+                    return
+        finally:
+            with self._state_lock:
+                self._capture_in_flight.discard(cam_id)
+
+    def _process_vlm_job(self, job: dict[str, Any]) -> dict[str, Any]:
+        cam_id = str(job["cam_id"])
+        cam = self.store.get_camera(cam_id)
+        if not cam or not cam.get("enabled"):
+            return {"ok": False, "skipped": True}
+        frame_bytes: bytes = job["frame_bytes"]
+        motion: float = float(job["motion"])
+        audio_db: float | None = job.get("audio_db")
+        audio_triggered: bool = bool(job.get("audio_triggered"))
+        captured_at: str = str(job.get("captured_at") or _utc_now_iso())
+        captured_ts: float = float(job.get("captured_ts") or time.time())
+
+        try:
+            verdict = evaluate_frame_rules(self.hub_url, frame_bytes, cam["rules"], camera_name=cam["name"])
+        except Exception as exc:
+            self.store.record_camera_status(cam_id, motion, last_error="", last_audio_db=audio_db)
+            if audio_triggered and audio_db is not None:
+                audio_rule = f"Loud sound detected ({audio_db:.1f} dBFS)"
+                ev = self.store.add_event(
+                    camera_id=cam_id,
+                    camera_name=cam["name"],
+                    motion_score=motion,
+                    matched_rules=[audio_rule],
+                    severity="alert",
+                    summary=f"Sound spike detected at {audio_db:.1f} dBFS (visual AI paused).",
+                    latency_ms=0,
+                    thumb_bytes=frame_bytes,
+                    created_at=captured_at,
+                )
+                with self._state_lock:
+                    self._last_alert_ts[cam_id] = captured_ts
+                self._capture_alert_clip_async(
+                    ev["id"],
+                    cam["source_type"],
+                    cam["source_url"],
+                    duration_sec=self.store.get_settings()["clip_duration_sec"],
+                    cam_id=cam_id,
+                    include_audio=bool(cam.get("audio_alerts_enabled")),
+                )
+                if cam.get("auto_save_kb"):
+                    self._auto_save_kb_async(ev["id"])
+                self._fire_webhook(cam.get("webhook_url", ""), ev, thumb_bytes=frame_bytes)
+                return {
+                    "ok": True,
+                    "checked_vlm": False,
+                    "ai_paused": True,
+                    "ai_reason": scrub_credentials_in_text(str(exc)),
+                    "motion_score": motion,
+                    "audio_db": audio_db,
+                    "event": ev,
+                }
+            paused_msg = (
+                "Motion detected (AI rules paused — no vision model active)."
+                if motion >= float(cam["motion_threshold"])
+                else "Live snapshot captured (AI rules paused — no vision model active)."
+            )
+            ev = self.store.add_event(
+                camera_id=cam_id,
+                camera_name=cam["name"],
+                motion_score=motion,
+                matched_rules=[],
+                severity="info",
+                summary=paused_msg,
+                latency_ms=0,
+                thumb_bytes=frame_bytes,
+                created_at=captured_at,
+            )
+            return {
+                "ok": True,
+                "checked_vlm": False,
+                "ai_paused": True,
+                "ai_reason": scrub_credentials_in_text(str(exc)),
+                "motion_score": motion,
+                "audio_db": audio_db,
+                "event": ev,
+            }
+
+        if audio_triggered and audio_db is not None:
+            audio_rule = f"Loud sound detected ({audio_db:.1f} dBFS)"
+            matched = list(verdict.get("matched_rules") or [])
+            if audio_rule not in matched:
+                matched.append(audio_rule)
+            verdict["matched_rules"] = matched
+            verdict["severity"] = "alert"
+            verdict["summary"] = f"Sound spike ({audio_db:.1f} dBFS). {verdict.get('summary') or ''}".strip()
+
+        self.store.record_camera_status(cam_id, motion, last_error="", last_audio_db=audio_db)
+        with self._state_lock:
+            last_alert = self._last_alert_ts.get(cam_id, 0.0)
+        if verdict["severity"] == "alert" and (captured_ts - last_alert) < float(cam["cooldown_sec"]):
+            return {"ok": True, "checked_vlm": True, "motion_score": motion, "audio_db": audio_db, "suppressed_cooldown": True, "verdict": verdict}
+
+        ev = self.store.add_event(
+            camera_id=cam_id,
+            camera_name=cam["name"],
+            motion_score=motion,
+            matched_rules=verdict["matched_rules"],
+            severity=verdict["severity"],
+            summary=verdict["summary"],
+            latency_ms=verdict["latency_ms"],
+            thumb_bytes=frame_bytes,
+            created_at=captured_at,
+        )
+        if verdict["severity"] == "alert":
+            with self._state_lock:
+                self._last_alert_ts[cam_id] = captured_ts
+            self._capture_alert_clip_async(
+                ev["id"],
+                cam["source_type"],
+                cam["source_url"],
+                duration_sec=self.store.get_settings()["clip_duration_sec"],
+                cam_id=cam_id,
+                include_audio=bool(cam.get("audio_alerts_enabled")),
+            )
+            if cam.get("auto_save_kb"):
+                self._auto_save_kb_async(ev["id"])
+            self._fire_webhook(cam.get("webhook_url", ""), ev, thumb_bytes=frame_bytes)
+        return {"ok": True, "checked_vlm": True, "motion_score": motion, "audio_db": audio_db, "event": ev}
+
+    def _vlm_worker_loop(self) -> None:
+        while not self._stop.is_set():
+            try:
+                job = self._vlm_queue.get(timeout=0.5)
+            except queue.Empty:
+                continue
+            cam_id = str(job.get("cam_id") or "")
+            try:
+                self._process_vlm_job(job)
+            except Exception:
+                pass
+            finally:
+                with self._state_lock:
+                    rem = self._queued_by_cam.get(cam_id, 0) - 1
+                    if rem <= 0:
+                        self._queued_by_cam.pop(cam_id, None)
+                    else:
+                        self._queued_by_cam[cam_id] = rem
+                try:
+                    self._vlm_queue.task_done()
+                except Exception:
+                    pass
+
     def start_poller(self) -> None:
         if self._thread is not None:
             return
@@ -1979,23 +2205,33 @@ class WatchEngine:
                         break
                     if not cam.get("enabled"):
                         continue
+                    cam_id = cam["id"]
                     with self._state_lock:
-                        if cam["id"] in self._recording_cams:
+                        if cam_id in self._recording_cams or cam_id in self._capture_in_flight:
                             continue
                     if (now - float(cam.get("last_check_ts") or 0)) < float(cam.get("interval_sec") or DEFAULT_INTERVAL_SEC):
                         continue
+                    with self._state_lock:
+                        self._capture_in_flight.add(cam_id)
                     try:
-                        self.check_camera(cam["id"], force=False)
-                    except Exception:
-                        pass
+                        self._capture_pool.submit(self._capture_and_enqueue, cam_id)
+                    except RuntimeError:
+                        with self._state_lock:
+                            self._capture_in_flight.discard(cam_id)
                 time.sleep(1.0)
 
+        self._vlm_thread = threading.Thread(target=self._vlm_worker_loop, daemon=True)
+        self._vlm_thread.start()
         self._thread = threading.Thread(target=_loop, daemon=True)
         self._thread.start()
 
     def stop_poller(self) -> None:
         self._stop.set()
         self._ring_manager.stop_all()
+        try:
+            self._capture_pool.shutdown(wait=False, cancel_futures=True)
+        except Exception:
+            pass
 
     def _fire_webhook(self, url: str, event: dict[str, Any], thumb_bytes: bytes | None = None) -> None:
         if not url:
