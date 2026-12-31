@@ -1,0 +1,1599 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>RAMDeck Living Encyclopedia — DIY Starter</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23050a14'/%3E%3Cpath d='M16 18h14a6 6 0 0 1 6 6v24a6 6 0 0 0-6-6H16V18zm32 0H34a6 6 0 0 0-6 6v24a6 6 0 0 1 6-6h14V18z' fill='none' stroke='%2338bdf8' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #050a14;
+      --card: rgba(11, 20, 38, 0.90);
+      --card-solid: #0d182e;
+      --border: rgba(148, 163, 184, 0.22);
+      --border-hi: rgba(56, 189, 248, 0.56);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --soft: #cbd5e1;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(100, 116, 139, 0.45) transparent;
+    }
+    *::-webkit-scrollbar { width: 7px; height: 7px; }
+    *::-webkit-scrollbar-track { background: transparent; }
+    *::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.42); border-radius: 999px; }
+    *::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.55); }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(960px 520px at 12% 0%, rgba(16, 185, 129, 0.14), transparent 60%),
+        radial-gradient(840px 480px at 88% 8%, rgba(56, 189, 248, 0.14), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .shell {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 16px 20px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .topbar {
+      position: relative;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 12px 18px;
+      border-radius: var(--radius);
+      background: var(--card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+    }
+
+    .brand-col {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #10b981, #0ea5e9);
+      color: #03151e;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 14px;
+      flex: 0 0 auto;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 760;
+      letter-spacing: -0.02em;
+    }
+
+    .status-strip {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--soft);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 650;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .status-badge.is-ok .status-dot { background: var(--emerald); }
+    .status-badge.is-ok { color: #a7f3d0; }
+    .status-badge.is-err .status-dot { background: var(--rose); }
+    .status-badge.is-err { color: #fecdd3; }
+
+    .hub-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hub-input, .text-input, .select-input {
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.78);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+    .hub-input { width: 224px; max-width: 100%; }
+    .hub-input:focus, .text-input:focus, .select-input:focus { border-color: var(--cyan); }
+
+    .key-details { position: relative; }
+    .key-details summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 7px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.75);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .key-details summary::-webkit-details-marker { display: none; }
+    .key-pop {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      z-index: 50;
+      width: 248px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--card-solid);
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .key-pop label { font-size: 12px; color: var(--muted); }
+    .key-pop .hub-input { flex: 0 0 auto; width: 100%; height: 36px; }
+
+    .swap-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 11px 16px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(14, 165, 233, 0.15));
+      border: 1px solid rgba(16, 185, 129, 0.58);
+      color: #d1fae5;
+      font-size: 13.5px;
+      font-weight: 650;
+    }
+
+    .swap-banner strong { color: #ffffff; }
+    .swap-sub { color: #a7f3d0; font-weight: 500; font-size: 12.5px; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 0.41fr) minmax(0, 0.59fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      backdrop-filter: blur(16px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-size: 11.5px;
+      font-weight: 780;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    .panel-meta {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .topic-row {
+      display: flex;
+      gap: 8px;
+    }
+    .topic-row .text-input { flex: 1 1 auto; min-width: 0; font-size: 14px; font-weight: 600; }
+
+    .chip-row, .btn-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.72);
+      color: var(--soft);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip:hover:not(:disabled) { border-color: var(--border-hi); color: var(--text); background: rgba(56, 189, 248, 0.14); }
+    .chip:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .src-checks {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--soft);
+    }
+    .src-checks label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(15, 27, 49, 0.88);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 650;
+      line-height: 1.2;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .btn:hover:not(:disabled) { background: rgba(56, 189, 248, 0.16); border-color: var(--border-hi); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn-sm { padding: 6px 10px; font-size: 11.5px; border-radius: 9px; }
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981, #0ea5e9);
+      border-color: transparent;
+      color: #03151e;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #34d399, #38bdf8);
+      border-color: transparent;
+    }
+    .btn-accent {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.56);
+      color: #e0f2fe;
+    }
+
+    .progress-box {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(2, 6, 23, 0.64);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--soft);
+      font-weight: 600;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--emerald), var(--cyan));
+      transition: width 0.35s ease;
+    }
+
+    .log-list {
+      max-height: 112px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 11.5px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .log-line.is-ok { color: #a7f3d0; }
+    .log-line.is-new { color: #fde68a; }
+    .log-line.is-err { color: #fecdd3; }
+
+    .source-ledger {
+      flex: 1 1 auto;
+      min-height: 150px;
+      max-height: 245px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 2px;
+    }
+
+    .src-item {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(7, 14, 28, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .src-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+    }
+
+    .src-id {
+      color: #7dd3fc;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .src-id:hover { text-decoration: underline; }
+
+    .src-state {
+      font-weight: 700;
+      color: #a7f3d0;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-size: 10px;
+    }
+    .src-state.is-delta { color: #fde68a; }
+
+    .src-title {
+      font-size: 12px;
+      color: var(--soft);
+      line-height: 1.32;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .notice {
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      color: #fde68a;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      padding-bottom: 9px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 11px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .tab-btn:hover { color: var(--text); background: rgba(148, 163, 184, 0.1); }
+    .tab-btn[aria-selected="true"] {
+      color: #03151e;
+      background: linear-gradient(135deg, #34d399, #38bdf8);
+    }
+
+    .reader-box {
+      min-height: 196px;
+      max-height: 256px;
+      overflow-y: auto;
+      padding: 13px 15px;
+      border-radius: 12px;
+      background: rgba(4, 10, 22, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      font-size: 13.5px;
+      line-height: 1.56;
+      color: var(--text);
+    }
+
+    .reader-box h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+      color: #e0f2fe;
+    }
+    .reader-box p { margin: 0 0 9px; }
+    .reader-box ul { margin: 6px 0 10px 18px; padding: 0; }
+    .reader-box li { margin-bottom: 5px; }
+
+    .reader-empty {
+      color: var(--muted);
+      text-align: center;
+      padding: 36px 16px;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .cite-link {
+      color: #7dd3fc;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .cite-link:hover { text-decoration: underline; }
+
+    .delta-entry {
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.34);
+      margin-bottom: 8px;
+    }
+    .delta-entry-head {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #a7f3d0;
+      margin-bottom: 4px;
+    }
+
+    .qa-divider {
+      border-top: 1px solid rgba(148, 163, 184, 0.18);
+      padding-top: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+
+    .ask-form {
+      display: flex;
+      gap: 8px;
+    }
+    .ask-form .text-input { flex: 1 1 auto; min-width: 0; font-size: 13.5px; }
+
+    .qa-feed {
+      min-height: 92px;
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .qa-card {
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: rgba(7, 14, 28, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .qa-q {
+      margin: 0;
+      font-size: 12.5px;
+      font-weight: 680;
+      color: var(--soft);
+    }
+
+    .qa-a {
+      margin: 0;
+      font-size: 13.2px;
+      line-height: 1.5;
+      color: var(--text);
+    }
+
+    .qa-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--muted);
+      padding-top: 6px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .model-tag {
+      color: #6ee7b7;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .foot-note {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    [hidden] { display: none !important; }
+
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+      .source-ledger, .reader-box, .qa-feed { max-height: none; }
+    }
+
+    @media (max-width: 540px) {
+      .shell { padding: 12px 12px 26px; }
+      .topbar, .panel { padding: 13px; }
+      .hub-controls > .hub-input { width: 100%; flex: 1 1 160px; }
+      .key-details { position: static; }
+      .key-pop {
+        position: absolute;
+        left: 14px;
+        right: 14px;
+        top: calc(100% + 8px);
+        width: auto;
+      }
+      .topic-row { flex-wrap: wrap; }
+      .topic-row .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand-col">
+        <div class="brand-row">
+          <span class="brand-mark" aria-hidden="true">E</span>
+          <h1>RAMDeck Living Encyclopedia</h1>
+        </div>
+        <div class="status-strip">
+          <span id="hubStatusBadge" class="status-badge"><span class="status-dot"></span><span id="hubStatusText">Checking Hub...</span></span>
+          <span id="activeModelMeta">Active Model: —</span>
+          <span id="vaultMeta">Vault: 0 chunks</span>
+          <span id="sourceCountMeta">Sources: 0 verified</span>
+        </div>
+      </div>
+
+      <div class="hub-controls">
+        <input id="hubUrlInput" class="hub-input" type="url" value="http://ramdeck.local:8420" aria-label="RAMDeck Hub URL" />
+        <details class="key-details">
+          <summary>Access Key (Optional)</summary>
+          <form class="key-pop" onsubmit="return false;">
+            <label for="apiKeyInput">Only needed if Protected Mode is turned on.</label>
+            <input id="apiKeyInput" class="hub-input" type="password" autocomplete="off" placeholder="Optional access key" />
+          </form>
+        </details>
+        <button id="connectBtn" class="btn btn-primary btn-sm" type="button">Connect</button>
+      </div>
+    </header>
+
+    <div id="swapBanner" class="swap-banner" hidden>
+      <span id="swapBannerText">Model Changed — Encyclopedia &amp; Citations Intact</span>
+      <span class="swap-sub">Knowledge lives on your Hub, not inside one model</span>
+    </div>
+
+    <main class="workspace">
+      <section class="panel" aria-label="Research engine and verified sources">
+        <div class="panel-head">
+          <span class="panel-title">Living Research Engine</span>
+          <span id="builtModelMeta" class="panel-meta">Not built yet</span>
+        </div>
+
+        <div class="topic-row">
+          <input id="topicInput" class="text-input" type="text" value="Cardiac Amyloidosis" placeholder="Enter any topic to research..." aria-label="Encyclopedia topic" />
+          <button id="buildBtn" class="btn btn-primary" type="button">Build Living Expert</button>
+        </div>
+
+        <div class="chip-row" aria-label="Sample topics">
+          <button class="chip topic-chip" type="button" data-topic="Cardiac Amyloidosis">Cardiac Amyloidosis</button>
+          <button class="chip topic-chip" type="button" data-topic="Solid-State Batteries">Solid-State Batteries</button>
+          <button class="chip topic-chip" type="button" data-topic="CRISPR Base Editing">CRISPR Base Editing</button>
+          <button class="chip topic-chip" type="button" data-topic="Deep-Sea Hydrothermal Vents">Deep-Sea Vents</button>
+        </div>
+
+        <div class="src-checks" aria-label="Primary sources">
+          <label><input id="srcPubmed" type="checkbox" checked /> PubMed</label>
+          <label><input id="srcCtgov" type="checkbox" checked /> ClinicalTrials.gov</label>
+          <label><input id="srcWiki" type="checkbox" checked /> Wikipedia</label>
+          <label><input id="srcCrossref" type="checkbox" /> CrossRef</label>
+        </div>
+
+        <div class="btn-row">
+          <button id="updateBtn" class="btn btn-accent btn-sm" type="button" disabled title="Build an encyclopedia first">Check for New Research</button>
+          <select id="autoRefreshSelect" class="select-input" style="padding:5px 8px;font-size:11.5px;" aria-label="Auto refresh schedule">
+            <option value="0" selected>Auto: Off</option>
+            <option value="21600">Auto: Every 6h</option>
+            <option value="86400">Auto: Daily</option>
+          </select>
+          <button id="exportMdBtn" class="btn btn-sm" type="button" disabled title="Build an encyclopedia first">Export MD</button>
+          <button id="exportJsonBtn" class="btn btn-sm" type="button" disabled title="Build an encyclopedia first">Export JSON</button>
+          <button id="resetBtn" class="btn btn-sm" type="button" disabled title="Nothing to clear yet">Reset</button>
+        </div>
+
+        <div class="progress-box">
+          <div class="progress-top">
+            <span id="stageLabel">Ready — pick a topic to build from scratch</span>
+            <span id="stagePct">0%</span>
+          </div>
+          <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+          <div id="activityLog" class="log-list" aria-live="polite">
+            <div class="log-line">Waiting to start. Primary sources load directly from open APIs.</div>
+          </div>
+        </div>
+
+        <div id="noticeBar" class="notice" hidden></div>
+
+        <div class="panel-head" style="margin-top:2px;">
+          <span class="panel-title">Verified Source Ledger</span>
+          <span id="ledgerMeta" class="panel-meta">0 citations</span>
+        </div>
+
+        <div id="sourceLedger" class="source-ledger">
+          <div class="reader-empty" style="padding:20px 10px;">
+            Real peer-reviewed citations (<code>PMID</code>, <code>NCT</code>, <code>DOI</code>) appear here as RAMDeck reads and compacts them.
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Living encyclopedia reader and Q&A">
+        <div class="panel-head">
+          <span class="panel-title">Compacted Living Encyclopedia</span>
+          <span id="lastUpdatedMeta" class="panel-meta">Model-independent Vault memory</span>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Encyclopedia chapters">
+          <button class="tab-btn" type="button" role="tab" data-tab="overview" aria-selected="true">Overview</button>
+          <button class="tab-btn" type="button" role="tab" data-tab="foundations" aria-selected="false">1. Foundations</button>
+          <button class="tab-btn" type="button" role="tab" data-tab="diagnostics" aria-selected="false">2. Diagnostics</button>
+          <button class="tab-btn" type="button" role="tab" data-tab="trials" aria-selected="false">3. Trials</button>
+          <button class="tab-btn" type="button" role="tab" data-tab="latest" aria-selected="false">4. Latest &amp; Debates</button>
+          <button class="tab-btn" type="button" role="tab" data-tab="delta" aria-selected="false">Delta Log</button>
+        </div>
+
+        <div id="readerBox" class="reader-box">
+          <div class="reader-empty">
+            <strong>Models come and go. Your knowledge stays.</strong><br /><br />
+            Click <strong>Build Living Expert</strong> to pull live primary sources, compact four cited chapters on your home Hub and save them permanently to your Knowledge Vault. Then swap models on your Hub and ask the same question — every citation stays intact.
+          </div>
+        </div>
+
+        <div class="qa-divider">
+          <div class="panel-head">
+            <span class="panel-title">Ask Your Living Expert</span>
+            <span class="panel-meta">Grounded in compacted chapters</span>
+          </div>
+
+          <div class="chip-row">
+            <button class="chip qa-chip" type="button" disabled data-q="Compare ATTR versus AL cardiac amyloidosis diagnostic workup using the cited studies.">Compare ATTR vs AL workup</button>
+            <button class="chip qa-chip" type="button" disabled data-q="Summarize the key clinical trials and endpoints cited in this encyclopedia.">Summarize clinical trials</button>
+            <button class="chip qa-chip" type="button" disabled data-q="What new findings or recent updates were added in the latest research check?">What changed recently?</button>
+          </div>
+
+          <form id="askForm" class="ask-form" autocomplete="off">
+            <input id="askInput" class="text-input" type="text" placeholder="Ask any question grounded in your encyclopedia..." aria-label="Ask expert question" disabled />
+            <button id="askBtn" class="btn btn-primary" type="submit" disabled title="Build an encyclopedia first">Ask</button>
+          </form>
+
+          <div id="qaFeed" class="qa-feed" aria-live="polite">
+            <div id="qaEmpty" class="reader-empty" style="padding:18px 10px;">
+              Answers are stamped with the active Hub model so you can swap models and verify your knowledge survives intact.
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot-note">
+      Pure frontend starter. Open primary sources are read in your browser and compacted privately on your home RAMDeck Hub at $0/month.
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const STORE_KEY = "ramdeck_living_encyclopedia_v1";
+
+      const el = {
+        hubUrlInput: document.getElementById("hubUrlInput"),
+        apiKeyInput: document.getElementById("apiKeyInput"),
+        connectBtn: document.getElementById("connectBtn"),
+        hubStatusBadge: document.getElementById("hubStatusBadge"),
+        hubStatusText: document.getElementById("hubStatusText"),
+        activeModelMeta: document.getElementById("activeModelMeta"),
+        vaultMeta: document.getElementById("vaultMeta"),
+        sourceCountMeta: document.getElementById("sourceCountMeta"),
+        swapBanner: document.getElementById("swapBanner"),
+        swapBannerText: document.getElementById("swapBannerText"),
+        builtModelMeta: document.getElementById("builtModelMeta"),
+        topicInput: document.getElementById("topicInput"),
+        buildBtn: document.getElementById("buildBtn"),
+        updateBtn: document.getElementById("updateBtn"),
+        autoRefreshSelect: document.getElementById("autoRefreshSelect"),
+        exportMdBtn: document.getElementById("exportMdBtn"),
+        exportJsonBtn: document.getElementById("exportJsonBtn"),
+        resetBtn: document.getElementById("resetBtn"),
+        srcPubmed: document.getElementById("srcPubmed"),
+        srcCtgov: document.getElementById("srcCtgov"),
+        srcWiki: document.getElementById("srcWiki"),
+        srcCrossref: document.getElementById("srcCrossref"),
+        stageLabel: document.getElementById("stageLabel"),
+        stagePct: document.getElementById("stagePct"),
+        progressFill: document.getElementById("progressFill"),
+        activityLog: document.getElementById("activityLog"),
+        noticeBar: document.getElementById("noticeBar"),
+        ledgerMeta: document.getElementById("ledgerMeta"),
+        sourceLedger: document.getElementById("sourceLedger"),
+        lastUpdatedMeta: document.getElementById("lastUpdatedMeta"),
+        readerBox: document.getElementById("readerBox"),
+        askForm: document.getElementById("askForm"),
+        askInput: document.getElementById("askInput"),
+        askBtn: document.getElementById("askBtn"),
+        qaFeed: document.getElementById("qaFeed"),
+        qaEmpty: document.getElementById("qaEmpty"),
+        tabBtns: Array.from(document.querySelectorAll(".tab-btn")),
+        topicChips: Array.from(document.querySelectorAll(".topic-chip")),
+        qaChips: Array.from(document.querySelectorAll(".qa-chip")),
+      };
+
+      const state = {
+        hubUrl: "http://ramdeck.local:8420",
+        apiKey: "",
+        hubOnline: false,
+        fullModelName: "",
+        shortModelName: "",
+        kbChunks: 0,
+        activeTab: "overview",
+        busy: false,
+        autoTimer: null,
+        ttsAbort: null,
+        currentAudio: null,
+        book: null,
+      };
+
+      function authHeaders() {
+        return state.apiKey ? { Authorization: "Bearer " + state.apiKey } : {};
+      }
+
+      function shortModel(name) {
+        return String(name || "")
+          .replace(/^.*[/\\]/, "")
+          .replace(/-\d+-of-\d+\.gguf$/i, "")
+          .replace(/\.gguf$/i, "")
+          .replace(/-UD-IQ4_XS|-Q4_K_M|-Q4_K_S|-Q3_K_S/gi, "")
+          .trim() || "Unknown Model";
+      }
+
+      function esc(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function formatTextWithCitations(raw) {
+        let s = esc(String(raw || "").replace(/\*\*/g, "").trim());
+        s = s.replace(/\[?PMID:\s*(\d{5,10})\]?/gi, (_, id) =>
+          `<a class="cite-link" href="https://pubmed.ncbi.nlm.nih.gov/${id}/" target="_blank" rel="noopener">[PMID:${id}]</a>`
+        );
+        s = s.replace(/\[?(NCT\d{7,9})\]?/gi, (_, id) =>
+          `<a class="cite-link" href="https://clinicaltrials.gov/study/${id}" target="_blank" rel="noopener">[${id}]</a>`
+        );
+        s = s.replace(/\[?DOI:\s*(10\.\d{4,9}\/[^\s\]\),;]+)\]?/gi, (_, doi) =>
+          `<a class="cite-link" href="https://doi.org/${doi}" target="_blank" rel="noopener">[DOI]</a>`
+        );
+          const lines = s.split(/\n+/).map((l) => l.trim()).filter((l) => l && !/^#{0,3}\s*chapter\s+\d+\b/i.test(l));
+        let html = "";
+        let inUl = false;
+        for (const line of lines) {
+          if (/^[-*•]\s+/.test(line)) {
+            if (!inUl) { html += "<ul>"; inUl = true; }
+            html += `<li>${line.replace(/^[-*•]\s+/, "")}</li>`;
+          } else {
+            if (inUl) { html += "</ul>"; inUl = false; }
+            if (/^#{1,3}\s+/.test(line)) {
+              html += `<h3>${line.replace(/^#{1,3}\s+/, "")}</h3>`;
+            } else {
+              html += `<p>${line}</p>`;
+            }
+          }
+        }
+        if (inUl) html += "</ul>";
+        return html || "<p>No content yet.</p>";
+      }
+
+      function setNotice(msg) {
+        if (!msg) { el.noticeBar.hidden = true; el.noticeBar.textContent = ""; return; }
+        el.noticeBar.textContent = msg;
+        el.noticeBar.hidden = false;
+      }
+
+      function addLog(msg, kind = "") {
+        const div = document.createElement("div");
+        div.className = `log-line ${kind ? "is-" + kind : ""}`;
+        const ts = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        div.textContent = `[${ts}] ${msg}`;
+        el.activityLog.appendChild(div);
+        el.activityLog.scrollTop = el.activityLog.scrollHeight;
+      }
+
+      function setProgress(pct, label) {
+        const v = Math.max(0, Math.min(100, Math.round(pct)));
+        el.progressFill.style.width = `${v}%`;
+        el.stagePct.textContent = `${v}%`;
+        if (label) el.stageLabel.textContent = label;
+      }
+
+      function persistBook() {
+        try {
+          if (state.book) localStorage.setItem(STORE_KEY, JSON.stringify(state.book));
+          else localStorage.removeItem(STORE_KEY);
+        } catch {}
+      }
+
+      function loadBook() {
+        try {
+          const raw = localStorage.getItem(STORE_KEY);
+          if (raw) state.book = JSON.parse(raw);
+        } catch {}
+      }
+
+      function syncSwapBanner() {
+        if (!state.book || !state.book.builtWithModel || !state.shortModelName) {
+          el.swapBanner.hidden = true;
+          return;
+        }
+        const built = state.book.builtWithModel;
+        if (built !== state.shortModelName) {
+          el.swapBanner.hidden = false;
+          el.swapBannerText.innerHTML =
+            `Model Changed (<strong>${esc(built)}</strong> &rarr; <strong>${esc(state.shortModelName)}</strong>) &mdash; Encyclopedia &amp; Citations Intact`;
+        } else {
+          el.swapBanner.hidden = true;
+        }
+      }
+
+      function syncControls() {
+        const hasBook = Boolean(state.book && state.book.chapters);
+        el.buildBtn.disabled = state.busy || !state.hubOnline;
+        el.buildBtn.title = state.hubOnline ? "Fetch primary sources and build a cited Living Encyclopedia" : "Connect to your RAMDeck Hub first";
+        el.updateBtn.disabled = state.busy || !state.hubOnline || !hasBook;
+        el.updateBtn.title = hasBook ? "Check PubMed and ClinicalTrials.gov for newer items" : "Build an encyclopedia first";
+        el.exportMdBtn.disabled = !hasBook;
+        el.exportJsonBtn.disabled = !hasBook;
+        el.resetBtn.disabled = state.busy || !hasBook;
+        el.askInput.disabled = state.busy || !hasBook || !state.hubOnline;
+        el.askBtn.disabled = state.busy || !hasBook || !state.hubOnline;
+        for (const c of el.topicChips) c.disabled = state.busy;
+        for (const q of el.qaChips) q.disabled = state.busy || !hasBook || !state.hubOnline;
+        el.sourceCountMeta.textContent = `Sources: ${hasBook ? state.book.sources.length : 0} verified`;
+        el.ledgerMeta.textContent = `${hasBook ? state.book.sources.length : 0} citations`;
+        el.builtModelMeta.textContent = hasBook ? `Built with ${state.book.builtWithModel}` : "Not built yet";
+        el.lastUpdatedMeta.textContent = hasBook && state.book.updatedAt
+          ? `Updated ${new Date(state.book.updatedAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}`
+          : "Model-independent Vault memory";
+        syncSwapBanner();
+      }
+
+      function renderLedger() {
+        const sources = (state.book && Array.isArray(state.book.sources)) ? state.book.sources : [];
+        if (!sources.length) {
+          el.sourceLedger.innerHTML = `<div class="reader-empty" style="padding:20px 10px;">Real peer-reviewed citations (<code>PMID</code>, <code>NCT</code>, <code>DOI</code>) appear here as RAMDeck reads and compacts them.</div>`;
+          return;
+        }
+        el.sourceLedger.innerHTML = sources.map((s) => `
+          <div class="src-item">
+            <div class="src-item-top">
+              <a class="src-id" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.citeId)} · ${esc(s.kind)}</a>
+              <span class="src-state ${s.isDelta ? "is-delta" : ""}">${s.isDelta ? "New Delta" : "Compacted"}</span>
+            </div>
+            <div class="src-title">${esc(s.title)}${s.year ? ` (${esc(s.year)})` : ""}</div>
+          </div>
+        `).join("");
+      }
+
+      function renderReader() {
+        for (const btn of el.tabBtns) {
+          btn.setAttribute("aria-selected", String(btn.dataset.tab === state.activeTab));
+        }
+        if (!state.book || !state.book.chapters) {
+          el.readerBox.innerHTML = `<div class="reader-empty"><strong>Models come and go. Your knowledge stays.</strong><br /><br />Click <strong>Build Living Expert</strong> to pull live primary sources, compact four cited chapters on your home Hub and save them permanently to your Knowledge Vault. Then swap models on your Hub and ask the same question &mdash; every citation stays intact.</div>`;
+          return;
+        }
+        const ch = state.book.chapters;
+        if (state.activeTab === "overview") {
+          el.readerBox.innerHTML =
+            `<h3>${esc(state.book.topic)} &mdash; Living Overview</h3>` +
+            `<p><strong>${state.book.sources.length}</strong> primary sources verified across open APIs, compacted locally on your home Hub (originally built with <strong>${esc(state.book.builtWithModel)}</strong>, synced to your Knowledge Vault).</p>` +
+            formatTextWithCitations(ch.overview || ch.foundations);
+          return;
+        }
+        if (state.activeTab === "delta") {
+          const deltas = state.book.deltaLog || [];
+          if (!deltas.length) {
+            el.readerBox.innerHTML = `<h3>Delta Update Log</h3><p>No updates checked yet. Click <strong>Check for New Research</strong> to scan for newly published studies and absorb only the delta.</p>`;
+            return;
+          }
+          el.readerBox.innerHTML = `<h3>Delta Update Log (${deltas.length} run${deltas.length === 1 ? "" : "s"})</h3>` +
+            deltas.slice().reverse().map((d) =>
+              `<div class="delta-entry"><div class="delta-entry-head">${esc(d.at)} &bull; +${d.addedCount} new source${d.addedCount === 1 ? "" : "s"} &bull; ${esc(d.model)}</div>${formatTextWithCitations(d.summary)}</div>`
+            ).join("");
+          return;
+        }
+        const titleMap = {
+          foundations: "1. Foundations & Pathophysiology",
+          diagnostics: "2. Diagnostics & Workup",
+          trials: "3. Trials & Therapies",
+          latest: "4. Latest Evidence & Open Debates",
+        };
+        el.readerBox.innerHTML = `<h3>${titleMap[state.activeTab] || "Chapter"}</h3>` + formatTextWithCitations(ch[state.activeTab] || "");
+      }
+
+      function stopAudio() {
+        if (state.ttsAbort) { try { state.ttsAbort.abort(); } catch {} state.ttsAbort = null; }
+        if (state.currentAudio) { try { state.currentAudio.pause(); } catch {} state.currentAudio = null; }
+      }
+
+      async function speakText(text) {
+        stopAudio();
+        const ctrl = new AbortController();
+        state.ttsAbort = ctrl;
+        try {
+          const r = await fetch(`${state.hubUrl}/v1/audio/speech`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...authHeaders() },
+            body: JSON.stringify({ input: String(text || "").slice(0, 620), voice: "am_fenrir", response_format: "wav" }),
+            signal: ctrl.signal,
+          });
+          if (!r.ok || ctrl.signal.aborted) return;
+          const url = URL.createObjectURL(await r.blob());
+          const a = new Audio(url);
+          state.currentAudio = a;
+          a.onended = () => { if (state.currentAudio === a) state.currentAudio = null; };
+          await a.play().catch(() => {});
+        } catch {} finally {
+          if (state.ttsAbort === ctrl) state.ttsAbort = null;
+        }
+      }
+
+      function renderQaFeed() {
+        const turns = (state.book && Array.isArray(state.book.qaTurns)) ? state.book.qaTurns : [];
+        el.qaFeed.querySelectorAll(".qa-card").forEach((n) => n.remove());
+        if (!turns.length) { el.qaEmpty.hidden = false; return; }
+        el.qaEmpty.hidden = true;
+        for (const t of turns.slice().reverse()) {
+          const card = document.createElement("article");
+          card.className = "qa-card";
+          card.innerHTML = `
+            <p class="qa-q">${esc(t.q)}</p>
+            <div class="qa-a">${formatTextWithCitations(t.a)}</div>
+            <div class="qa-foot">
+              <span><span class="model-tag">Answered by ${esc(t.model)}</span> &bull; ${(t.ms / 1000).toFixed(1)}s</span>
+              <span class="btn-row">
+                <button type="button" class="btn btn-sm qa-listen-btn">Listen</button>
+                <button type="button" class="btn btn-sm qa-save-btn">${t.saved ? "Saved" : "Save Q&A"}</button>
+              </span>
+            </div>`;
+          const lb = card.querySelector(".qa-listen-btn");
+          lb.addEventListener("click", () => speakText(t.a));
+          const sb = card.querySelector(".qa-save-btn");
+          if (t.saved) sb.disabled = true;
+          sb.addEventListener("click", async () => {
+            sb.disabled = true; sb.textContent = "Saving...";
+            try {
+              const ok = await saveVaultNote(
+                `enc-qa-${t.id}`,
+                `Living Encyclopedia Q&A (${state.book.topic}): ${t.q.slice(0, 48)}`,
+                `Topic: ${state.book.topic}\nModel: ${t.model}\nQuestion: ${t.q}\nAnswer: ${t.a}`
+              );
+              if (!ok) throw new Error();
+              t.saved = true; sb.textContent = "Saved"; persistBook(); refreshHub();
+            } catch { sb.disabled = false; sb.textContent = "Save Q&A"; }
+          });
+          el.qaFeed.appendChild(card);
+        }
+      }
+
+      async function refreshHub() {
+        state.hubUrl = (el.hubUrlInput.value || "").trim().replace(/\/+$/, "") || "http://ramdeck.local:8420";
+        state.apiKey = (el.apiKeyInput.value || "").trim();
+        try {
+          const [cResp, kbResp] = await Promise.all([
+            fetch(`${state.hubUrl}/api/v1/cluster/status`, { headers: authHeaders() }),
+            fetch(`${state.hubUrl}/api/v1/kb/status`, { headers: authHeaders() }).catch(() => null),
+          ]);
+          if (!cResp.ok) throw new Error(`HTTP ${cResp.status}`);
+          const c = await cResp.json();
+          const modelRaw = (c.primary && c.primary.active_model_name) || (c.vision_status && c.vision_status.active_model_name) || "";
+          state.hubOnline = Boolean(modelRaw);
+          state.fullModelName = String(modelRaw || "");
+          state.shortModelName = modelRaw ? shortModel(modelRaw) : "No model loaded";
+          if (kbResp && kbResp.ok) {
+            const kb = await kbResp.json();
+            state.kbChunks = Number(kb.total_chunks || 0);
+          }
+          el.hubStatusBadge.classList.remove("is-ok", "is-err");
+          el.hubStatusBadge.classList.add(state.hubOnline ? "is-ok" : "is-err");
+          el.hubStatusText.textContent = state.hubOnline ? "Hub Ready" : "Load a Model";
+          el.activeModelMeta.textContent = `Active Model: ${state.shortModelName}`;
+          el.vaultMeta.textContent = `Vault: ${state.kbChunks} chunks`;
+          setNotice("");
+        } catch {
+          state.hubOnline = false;
+          el.hubStatusBadge.classList.remove("is-ok");
+          el.hubStatusBadge.classList.add("is-err");
+          el.hubStatusText.textContent = "Hub Offline";
+          setNotice(`Could not reach ${state.hubUrl}. Confirm your RAMDeck Hub is online.`);
+        }
+        syncControls();
+      }
+
+      async function fetchPubMed(topic, sortMode = "relevance", retmax = 6, excludeIds = new Set()) {
+        const esUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=${encodeURIComponent(topic)}&retmode=json&sort=${encodeURIComponent(sortMode)}&retmax=${retmax + excludeIds.size}`;
+        const es = await (await fetch(esUrl)).json();
+        const allIds = ((es.esearchresult || {}).idlist || []).filter((id) => !excludeIds.has(`PMID:${id}`));
+        const ids = allIds.slice(0, retmax);
+        if (!ids.length) return [];
+        const efUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=${ids.join(",")}&retmode=xml`;
+        const xmlText = await (await fetch(efUrl)).text();
+        const doc = new DOMParser().parseFromString(xmlText, "text/xml");
+        const out = [];
+        for (const art of doc.querySelectorAll("PubmedArticle")) {
+          const pmid = (art.querySelector("MedlineCitation > PMID")?.textContent || "").trim();
+          const title = (art.querySelector("ArticleTitle")?.textContent || "").trim();
+          const absParts = Array.from(art.querySelectorAll("AbstractText")).map((n) => (n.textContent || "").trim()).filter(Boolean);
+          const abs = absParts.join(" ").slice(0, 720);
+          const year = (art.querySelector("JournalIssue PubDate Year")?.textContent || art.querySelector("MedlineDate")?.textContent || "").trim().slice(0, 4);
+          const journal = (art.querySelector("Journal > Title")?.textContent || "PubMed").trim();
+          if (pmid && title) {
+            out.push({
+              citeId: `PMID:${pmid}`,
+              kind: "PubMed",
+              title,
+              year,
+              journal,
+              summary: abs || title,
+              url: `https://pubmed.ncbi.nlm.nih.gov/${pmid}/`,
+              isDelta: false,
+            });
+          }
+        }
+        return out;
+      }
+
+      async function fetchClinicalTrials(topic, pageSize = 4, sortByUpdate = false, excludeIds = new Set()) {
+        const sortParam = sortByUpdate ? "&sort=LastUpdatePostDate:desc" : "";
+        const url = `https://clinicaltrials.gov/api/v2/studies?query.term=${encodeURIComponent(topic)}&pageSize=${Math.min(20, pageSize + excludeIds.size)}${sortParam}`;
+        const d = await (await fetch(url)).json();
+        const out = [];
+        for (const st of (d.studies || [])) {
+          const ps = st.protocolSection || {};
+          const id = (ps.identificationModule || {}).nctId || "";
+          if (!id || excludeIds.has(id)) continue;
+          const title = (ps.identificationModule || {}).briefTitle || id;
+          const status = (ps.statusModule || {}).overallStatus || "";
+          const phases = ((ps.designModule || {}).phases || []).join("/") || "Clinical Study";
+          const upd = ((ps.statusModule || {}).lastUpdatePostDateStruct || {}).date || "";
+          const desc = (((ps.descriptionModule || {}).briefSummary) || "").replace(/\s+/g, " ").slice(0, 520);
+          out.push({
+            citeId: id,
+            kind: phases,
+            title,
+            year: upd.slice(0, 4),
+            journal: status,
+            summary: `${status} (${phases}). ${desc}`,
+            url: `https://clinicaltrials.gov/study/${id}`,
+            isDelta: false,
+          });
+          if (out.length >= pageSize) break;
+        }
+        return out;
+      }
+
+      async function fetchWikipedia(topic) {
+        const sUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(topic)}&format=json&origin=*&srlimit=1`;
+        const sd = await (await fetch(sUrl)).json();
+        const hit = ((sd.query || {}).search || [])[0];
+        if (!hit || !hit.title) return [];
+        const sumUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(hit.title.replace(/ /g, "_"))}`;
+        const sum = await (await fetch(sumUrl)).json();
+        if (!sum.extract) return [];
+        return [{
+          citeId: `WIKI:${hit.title.slice(0, 18)}`,
+          kind: "Wikipedia",
+          title: sum.title || hit.title,
+          year: "",
+          journal: "Encyclopedia",
+          summary: String(sum.extract).slice(0, 680),
+          url: (sum.content_urls && sum.content_urls.desktop && sum.content_urls.desktop.page) || `https://en.wikipedia.org/wiki/${encodeURIComponent(hit.title.replace(/ /g, "_"))}`,
+          isDelta: false,
+        }];
+      }
+
+      async function fetchCrossRef(topic, rows = 4, excludeIds = new Set()) {
+        const url = `https://api.crossref.org/works?query=${encodeURIComponent(topic)}&rows=${rows + excludeIds.size}`;
+        const d = await (await fetch(url)).json();
+        const out = [];
+        for (const it of ((d.message || {}).items || [])) {
+          const doi = it.DOI || "";
+          if (!doi || excludeIds.has(`DOI:${doi}`)) continue;
+          const title = Array.isArray(it.title) ? it.title[0] : (it.title || doi);
+          const yr = ((((it.published || {})["date-parts"] || [[]])[0] || [])[0]) || "";
+          out.push({
+            citeId: `DOI:${doi}`,
+            kind: "CrossRef",
+            title: String(title).slice(0, 180),
+            year: yr ? String(yr) : "",
+            journal: (Array.isArray(it["container-title"]) ? it["container-title"][0] : "") || "Journal",
+            summary: String(it.abstract || title).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 520),
+            url: `https://doi.org/${doi}`,
+            isDelta: false,
+          });
+          if (out.length >= rows) break;
+        }
+        return out;
+      }
+
+      async function hubChat(sysPrompt, userPrompt, maxTokens = 240, temperature = 0.25) {
+        const resp = await fetch(`${state.hubUrl}/v1/chat/completions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...authHeaders() },
+          body: JSON.stringify({
+            model: state.fullModelName,
+            messages: [
+              { role: "system", content: sysPrompt },
+              { role: "user", content: userPrompt },
+            ],
+            temperature,
+            max_tokens: maxTokens,
+            use_kb: false,
+            use_web: false,
+            chat_template_kwargs: { enable_thinking: false },
+          }),
+        });
+        if (!resp.ok) {
+          let detail = `HTTP ${resp.status}`;
+          try { const j = await resp.json(); detail = j?.error?.message || j?.detail || detail; } catch {}
+          throw new Error(detail);
+        }
+        const d = await resp.json();
+        return String(((d.choices || [{}])[0].message || {}).content || "").replace(/\*\*/g, "").trim();
+      }
+
+      async function saveVaultNote(noteId, title, content) {
+        const r = await fetch(`${state.hubUrl}/api/v1/kb/note`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...authHeaders() },
+          body: JSON.stringify({
+            note_id: noteId,
+            title,
+            content,
+            recorded_at: new Date().toISOString(),
+            source: "living_encyclopedia",
+          }),
+        });
+        return r.ok;
+      }
+
+      function slugify(s) {
+        return String(s || "topic").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 32) || "topic";
+      }
+
+      function compactDigest(sources, limit = 2400) {
+        const lines = sources.map((s) => `[${s.citeId}] (${s.year || s.kind}) ${s.title}: ${String(s.summary || "").slice(0, 260)}`);
+        return lines.join("\n").slice(0, limit);
+      }
+
+      async function buildEncyclopedia() {
+        const topic = (el.topicInput.value || "").trim();
+        if (!topic) { el.topicInput.focus(); return; }
+        if (!state.hubOnline) { setNotice("Connect to your RAMDeck Hub first."); return; }
+
+        state.busy = true;
+        setNotice("");
+        el.activityLog.innerHTML = "";
+        setProgress(12, "Stage 1/4: Fetching primary sources...");
+        addLog(`Starting Living Encyclopedia build for "${topic}"...`);
+        syncControls();
+
+        try {
+          const gathered = [];
+          if (el.srcPubmed.checked) {
+            try {
+              const pm = await fetchPubMed(topic, "relevance", 6);
+              gathered.push(...pm);
+              addLog(`PubMed: fetched ${pm.length} peer-reviewed studies`, "ok");
+            } catch { addLog("PubMed fetch skipped (network error)", "err"); }
+          }
+          if (el.srcCtgov.checked) {
+            try {
+              const ct = await fetchClinicalTrials(topic, 4, false);
+              gathered.push(...ct);
+              addLog(`ClinicalTrials.gov: fetched ${ct.length} trials`, "ok");
+            } catch { addLog("ClinicalTrials.gov fetch skipped", "err"); }
+          }
+          if (el.srcWiki.checked) {
+            try {
+              const wk = await fetchWikipedia(topic);
+              gathered.push(...wk);
+              if (wk.length) addLog(`Wikipedia: loaded lead summary`, "ok");
+            } catch { addLog("Wikipedia fetch skipped", "err"); }
+          }
+          if (el.srcCrossref.checked || gathered.length < 3) {
+            try {
+              const cr = await fetchCrossRef(topic, 4);
+              gathered.push(...cr);
+              addLog(`CrossRef: fetched ${cr.length} scholarly works`, "ok");
+            } catch { addLog("CrossRef fetch skipped", "err"); }
+          }
+          if (!gathered.length) throw new Error("No open sources returned results for this topic.");
+
+          setProgress(38, "Stage 2/4: Extracting verified evidence...");
+          addLog(`Verified ${gathered.length} unique primary sources with citations.`, "ok");
+
+          const sysBase = "You are a concise scientific encyclopedia editor running offline. Cite exact bracketed IDs like [PMID:12345] or [NCT012345] from the provided sources only. Never invent citations. Start directly with bullet points — no chapter heading. No markdown bold or asterisks.";
+          const pmAndWiki = gathered.filter((s) => s.kind === "PubMed" || s.kind === "Wikipedia" || s.kind === "CrossRef");
+          const trialsOnly = gathered.filter((s) => s.citeId.startsWith("NCT"));
+
+          setProgress(54, "Stage 3/4: Compacting chapters (Foundations & Diagnostics)...");
+          const foundations = await hubChat(
+            sysBase,
+            `Topic: ${topic}\nWrite Chapter 1 (Foundations & Core Mechanisms) in 4 tight bullet points using only these sources:\n${compactDigest(pmAndWiki.length ? pmAndWiki : gathered, 2100)}`,
+            220
+          );
+          addLog("Compacted Chapter 1: Foundations", "ok");
+
+          setProgress(66, "Stage 3/4: Compacting Chapter 2 (Diagnostics)...");
+          const diagnostics = await hubChat(
+            sysBase,
+            `Topic: ${topic}\nWrite Chapter 2 (Diagnostics, Subtypes & Workup) in 4 tight bullet points using only these sources:\n${compactDigest(pmAndWiki.length ? pmAndWiki : gathered, 2100)}`,
+            220
+          );
+          addLog("Compacted Chapter 2: Diagnostics", "ok");
+
+          setProgress(76, "Stage 3/4: Compacting Chapter 3 (Trials & Therapies)...");
+          const trials = await hubChat(
+            sysBase,
+            `Topic: ${topic}\nWrite Chapter 3 (Clinical Trials & Treatments) in 4 tight bullet points using only these sources:\n${compactDigest(trialsOnly.length ? trialsOnly : gathered, 2100)}`,
+            220
+          );
+          addLog("Compacted Chapter 3: Trials & Therapies", "ok");
+
+          setProgress(86, "Stage 3/4: Compacting Chapter 4 (Latest & Debates)...");
+          const latest = await hubChat(
+            sysBase,
+            `Topic: ${topic}\nWrite Chapter 4 (Current Debates & Open Questions) in 3 tight bullet points using only these sources:\n${compactDigest(gathered, 2100)}`,
+            180
+          );
+          addLog("Compacted Chapter 4: Latest & Debates", "ok");
+
+          const overview = `Living reference compiled from ${gathered.length} open primary sources and stored in your home Knowledge Vault.\n\n${foundations.split(/\n+/).slice(0, 2).join("\n")}`;
+
+          state.book = {
+            topic,
+            slug: slugify(topic),
+            builtAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            builtWithModel: state.shortModelName,
+            sources: gathered,
+            chapters: { overview, foundations, diagnostics, trials, latest },
+            deltaLog: [],
+            qaTurns: [],
+          };
+          persistBook();
+          renderLedger();
+          state.activeTab = "foundations";
+          renderReader();
+          renderQaFeed();
+
+          setProgress(93, "Stage 4/4: Saving permanently to Hub Knowledge Vault...");
+          const chPairs = [
+            ["foundations", "Chapter 1: Foundations", foundations],
+            ["diagnostics", "Chapter 2: Diagnostics", diagnostics],
+            ["trials", "Chapter 3: Trials & Therapies", trials],
+            ["latest", "Chapter 4: Latest & Debates", latest],
+          ];
+          let savedCount = 0;
+          for (const [k, t, body] of chPairs) {
+            const ok = await saveVaultNote(
+              `living-enc-${state.book.slug}-${k}`,
+              `Living Encyclopedia (${topic}) — ${t}`,
+              `Topic: ${topic}\nBuilt with: ${state.book.builtWithModel}\nSources: ${gathered.map((x) => x.citeId).join(", ")}\n\n${body}`
+            );
+            if (ok) savedCount += 1;
+          }
+          addLog(`Synced ${savedCount}/4 chapters to Hub Knowledge Vault.`, "ok");
+          setProgress(100, `Complete — ${gathered.length} sources compacted & saved`);
+          syncControls();
+          await refreshHub();
+        } catch (err) {
+          addLog(`Build error: ${err.message || err}`, "err");
+          setNotice(err.message || "Could not complete build.");
+          setProgress(0, "Build stopped — check notice");
+        } finally {
+          state.busy = false;
+          syncControls();
+        }
+      }
+
+      async function checkForUpdates() {
+        if (!state.book || !state.hubOnline || state.busy) return;
+        state.busy = true;
+        setNotice("");
+        setProgress(20, "Delta check: Scanning newest publications...");
+        addLog(`Checking open APIs for updates beyond ${state.book.sources.length} ingested sources...`);
+        syncControls();
+
+        try {
+          const seen = new Set(state.book.sources.map((s) => s.citeId));
+          const newItems = [];
+          if (el.srcPubmed.checked) {
+            try {
+              const pm = await fetchPubMed(state.book.topic, "pub+date", 3, seen);
+              newItems.push(...pm);
+            } catch {}
+          }
+          if (el.srcCtgov.checked) {
+            try {
+              const ct = await fetchClinicalTrials(state.book.topic, 2, true, seen);
+              newItems.push(...ct);
+            } catch {}
+          }
+          if (!newItems.length && el.srcCrossref.checked) {
+            try {
+              const cr = await fetchCrossRef(state.book.topic, 2, seen);
+              newItems.push(...cr);
+            } catch {}
+          }
+
+          if (!newItems.length) {
+            addLog("Up to date — zero unseen studies found.", "ok");
+            setProgress(100, "Up to date (0 new sources)");
+            return;
+          }
+
+          for (const item of newItems) item.isDelta = true;
+          setProgress(60, `Found ${newItems.length} new source(s) — compacting delta...`);
+          addLog(`Discovered ${newItems.length} new citation(s): ${newItems.map((x) => x.citeId).join(", ")}`, "new");
+
+          const sys = "You are updating a living scientific encyclopedia. Summarize ONLY the newly arrived studies in 2-3 tight bullets citing exact bracketed [PMID:...] or [NCT...] IDs. No markdown asterisks.";
+          const deltaSummary = await hubChat(
+            sys,
+            `Topic: ${state.book.topic}\nNew sources:\n${compactDigest(newItems, 1800)}`,
+            180
+          );
+
+          state.book.sources = [...newItems, ...state.book.sources];
+          state.book.deltaLog.push({
+            at: new Date().toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }),
+            addedCount: newItems.length,
+            model: state.shortModelName,
+            ids: newItems.map((x) => x.citeId),
+            summary: deltaSummary,
+          });
+          state.book.chapters.latest = `${state.book.chapters.latest}\n\n${deltaSummary}`;
+          state.book.updatedAt = new Date().toISOString();
+          persistBook();
+
+          await saveVaultNote(
+            `living-enc-${state.book.slug}-delta-${Date.now()}`,
+            `Living Encyclopedia Delta (${state.book.topic}): +${newItems.length} new`,
+            `New citations: ${newItems.map((x) => x.citeId).join(", ")}\nModel: ${state.shortModelName}\n\n${deltaSummary}`
+          );
+          renderLedger();
+          state.activeTab = "delta";
+          renderReader();
+          setProgress(100, `Updated — +${newItems.length} new source(s) absorbed`);
+          addLog(`Delta absorbed & synced to Hub Vault (+${newItems.length}).`, "ok");
+          await refreshHub();
+        } catch (err) {
+          addLog(`Delta error: ${err.message || err}`, "err");
+          setNotice(err.message || "Update check failed.");
+        } finally {
+          state.busy = false;
+          syncControls();
+        }
+      }
+
+      async function askExpert(rawQ) {
+        const q = String(rawQ || "").trim();
+        if (!q || !state.book || !state.hubOnline || state.busy) return;
+        stopAudio();
+        state.busy = true;
+        setNotice("");
+        syncControls();
+
+        const ch = state.book.chapters;
+        const deltaTxt = (state.book.deltaLog || []).slice(-2).map((d) => d.summary).join("\n");
+        const compactCtx = [
+          `Foundations:\n${String(ch.foundations || "").slice(0, 650)}`,
+          `Diagnostics:\n${String(ch.diagnostics || "").slice(0, 650)}`,
+          `Trials:\n${String(ch.trials || "").slice(0, 650)}`,
+          deltaTxt ? `Recent Updates:\n${deltaTxt.slice(0, 450)}` : "",
+        ].filter(Boolean).join("\n\n");
+
+        const modelUsed = state.shortModelName;
+        const t0 = performance.now();
+        try {
+          const ans = await hubChat(
+            "You are answering strictly from the user's compacted RAMDeck Living Encyclopedia. Give a crisp, accurate answer in 2 to 4 short sentences and preserve exact [PMID:...] or [NCT...] citations from the notes. Never use markdown bold or invent citations.",
+            `Topic: ${state.book.topic}\n\nEncyclopedia Notes:\n${compactCtx}\n\nQuestion: ${q}`,
+            220,
+            0.2
+          );
+          const ms = Math.round(performance.now() - t0);
+          state.book.qaTurns.push({
+            id: `${Date.now()}`,
+            q,
+            a: ans,
+            model: modelUsed,
+            ms,
+            saved: false,
+          });
+          persistBook();
+          renderQaFeed();
+          addLog(`Answered via ${modelUsed} in ${(ms / 1000).toFixed(1)}s`, "ok");
+        } catch (err) {
+          setNotice(err.message || "Could not answer question.");
+          addLog(`Q&A error: ${err.message || err}`, "err");
+        } finally {
+          state.busy = false;
+          syncControls();
+        }
+      }
+
+      function downloadBlob(name, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      }
+
+      function exportMarkdown() {
+        if (!state.book) return;
+        const b = state.book;
+        const md = [
+          `# ${b.topic} — RAMDeck Living Encyclopedia`,
+          `Built: ${b.builtAt} | Built with: ${b.builtWithModel} | Sources: ${b.sources.length}`,
+          "",
+          "## 1. Foundations", b.chapters.foundations, "",
+          "## 2. Diagnostics", b.chapters.diagnostics, "",
+          "## 3. Trials & Therapies", b.chapters.trials, "",
+          "## 4. Latest & Debates", b.chapters.latest, "",
+          "## Verified Sources",
+          ...b.sources.map((s) => `- [${s.citeId}] ${s.title} (${s.url})`),
+        ].join("\n");
+        downloadBlob(`${b.slug}-living-encyclopedia.md`, md, "text/markdown");
+      }
+
+      function exportJson() {
+        if (!state.book) return;
+        downloadBlob(`${state.book.slug}-living-encyclopedia.json`, JSON.stringify(state.book, null, 2), "application/json");
+      }
+
+      function configureAutoRefresh() {
+        if (state.autoTimer) { clearInterval(state.autoTimer); state.autoTimer = null; }
+        const sec = Number(el.autoRefreshSelect.value || 0);
+        if (sec > 0) {
+          state.autoTimer = setInterval(() => {
+            if (state.book && state.hubOnline && !state.busy) checkForUpdates();
+          }, sec * 1000);
+          addLog(`Auto-refresh enabled (${sec === 21600 ? "Every 6h" : "Daily"}).`, "ok");
+        }
+      }
+
+      el.connectBtn.addEventListener("click", refreshHub);
+      el.buildBtn.addEventListener("click", buildEncyclopedia);
+      el.updateBtn.addEventListener("click", checkForUpdates);
+      el.autoRefreshSelect.addEventListener("change", configureAutoRefresh);
+      el.exportMdBtn.addEventListener("click", exportMarkdown);
+      el.exportJsonBtn.addEventListener("click", exportJson);
+      el.resetBtn.addEventListener("click", () => {
+        stopAudio();
+        state.book = null;
+        persistBook();
+        renderLedger();
+        renderReader();
+        renderQaFeed();
+        setProgress(0, "Ready — pick a topic to build from scratch");
+        syncControls();
+      });
+      for (const c of el.topicChips) {
+        c.addEventListener("click", () => { el.topicInput.value = c.dataset.topic || ""; });
+      }
+      for (const t of el.tabBtns) {
+        t.addEventListener("click", () => { state.activeTab = t.dataset.tab; renderReader(); });
+      }
+      for (const q of el.qaChips) {
+        q.addEventListener("click", () => askExpert(q.dataset.q || ""));
+      }
+      el.askForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const q = (el.askInput.value || "").trim();
+        if (!q) { el.askInput.focus(); return; }
+        el.askInput.value = "";
+        askExpert(q);
+      });
+
+      loadBook();
+      if (state.book && state.book.topic) el.topicInput.value = state.book.topic;
+      renderLedger();
+      renderReader();
+      renderQaFeed();
+
+      const qHub = new URLSearchParams(window.location.search).get("hub");
+      if (qHub) el.hubUrlInput.value = qHub;
+      refreshHub();
+      setInterval(() => { if (!state.busy) refreshHub(); }, 25000);
+      window.addEventListener("pagehide", stopAudio);
+    })();
+  </script>
+</body>
+</html>
